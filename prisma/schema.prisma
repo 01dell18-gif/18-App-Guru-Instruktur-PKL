@@ -1,0 +1,223 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Teacher {
+  id             String              @id @default(cuid())
+  name           String
+  nip            String              @default("")
+  email          String              @unique
+  passwordHash   String
+  role           String              @default("TEACHER") // ADMIN | TEACHER
+  isActive       Boolean             @default(true)
+  sessionVersion Int                 @default(1)
+  schoolName     String              @default("SMK Negeri 1 Nusantara")
+  schoolAddress  String              @default("Jl. Pendidikan No. 1")
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  students           Student[]
+  dudiPartners       DudiPartner[]
+  assessmentConfig   AssessmentConfig?
+  learningObjectives LearningObjective[]
+  auditLogs          AuditLog[]
+}
+
+model Student {
+  id              String   @id @default(cuid())
+  nis             String
+  name            String
+  className       String
+  concentration   String
+  programKeahlian String
+  teacherId       String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  teacher                Teacher                 @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  placements             Placement[]
+  assessments            Assessment[]
+  attendanceAndFinalNote AttendanceAndFinalNote?
+
+  @@unique([teacherId, nis])
+  @@index([teacherId])
+}
+
+model DudiPartner {
+  id                String    @id @default(cuid())
+  teacherId         String
+  name              String
+  address           String    @default("")
+  instructorName    String
+  instructorContact String    @default("")
+  concentration     String    @default("")
+  accessToken       String    @unique
+  pinCode           String // Encrypted at rest (enc:v1:...) via AES-256-GCM
+  pinVersion        Int       @default(1)
+  failedPinAttempts Int       @default(0)
+  pinLockedUntil    DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  teacher            Teacher             @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  placements         Placement[]
+  learningObjectives LearningObjective[]
+
+  @@index([teacherId])
+}
+
+model Placement {
+  id             String   @id @default(cuid())
+  studentId      String
+  dudiId         String
+  jobTitle       String   @default("")
+  startDate      DateTime
+  endDate        DateTime
+  status         String   @default("ACTIVE") // ACTIVE | COMPLETED | ROTATED
+  rotationOrder  Int      @default(1)
+  instructorNote String? // Isolated per-DUDI instructor final note (safe for TRS)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  student     Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  dudi        DudiPartner  @relation(fields: [dudiId], references: [id], onDelete: Cascade)
+  assessments Assessment[]
+
+  @@index([studentId])
+  @@index([dudiId])
+}
+
+model AssessmentConfig {
+  id                String   @id @default(cuid())
+  teacherId         String   @unique
+  minPassingScore   Float    @default(70)
+  followUpThreshold Float? // Optional separate threshold (e.g. 75 per PDF Hal. 192); null = minPassingScore
+  predicateMode     String   @default("KOMPETEN_BK") // KOMPETEN_BK | PREDIKAT_4_LEVEL
+  aggregationMode   String   @default("AVERAGE") // AVERAGE | WEIGHTED
+  roundingMode      String   @default("ONE_DECIMAL") // ONE_DECIMAL | INTEGER
+  academicYear      String   @default("2025/2026")
+  cityName          String   @default("Jakarta")
+  logoUrl           String? // Custom logo URL (Drive/HTTPS/data URI); null = default; "NONE" = icon fallback
+  letterheadUrl     String? // Custom kop surat URL (Drive/HTTPS/data URI); null = default; "NONE" = text kop
+  updatedAt         DateTime @updatedAt
+
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+}
+
+model LearningObjective {
+  id              String   @id @default(cuid())
+  teacherId       String
+  dudiId          String?
+  templateGroup   String? // FARMASI_2026 | TSM_2026 | CUSTOM
+  concentration   String? // Exact normalized match for TEACHER-role TPs
+  title           String
+  description     String?
+  assessorRole    String // INSTRUCTOR | TEACHER
+  defaultFollowUp String?
+  weight          Float    @default(1)
+  orderIndex      Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  teacher     Teacher      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  dudi        DudiPartner? @relation(fields: [dudiId], references: [id], onDelete: Cascade)
+  indicators  Indicator[]
+  assessments Assessment[]
+
+  @@index([teacherId])
+  @@index([dudiId])
+  @@index([assessorRole])
+}
+
+model Indicator {
+  id                  String   @id @default(cuid())
+  learningObjectiveId String
+  category            String?
+  description         String
+  orderIndex          Int      @default(0)
+  createdAt           DateTime @default(now())
+
+  learningObjective LearningObjective  @relation(fields: [learningObjectiveId], references: [id], onDelete: Cascade)
+  assessmentDetails AssessmentDetail[]
+
+  @@index([learningObjectiveId])
+}
+
+model Assessment {
+  id                     String   @id @default(cuid())
+  studentId              String
+  placementId            String?
+  learningObjectiveId    String
+  taskNumber             Int      @default(1)
+  assessedAt             DateTime @default(now())
+  score                  Float
+  predicate              String
+  notes                  String?
+  followUpRecommendation String?
+  assessedByRole         String // INSTRUCTOR | TEACHER
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  student           Student            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  placement         Placement?         @relation(fields: [placementId], references: [id], onDelete: Cascade)
+  learningObjective LearningObjective  @relation(fields: [learningObjectiveId], references: [id], onDelete: Cascade)
+  details           AssessmentDetail[]
+
+  @@index([studentId])
+  @@index([placementId])
+  @@index([learningObjectiveId])
+  @@unique([placementId, learningObjectiveId, taskNumber])
+}
+
+model AssessmentDetail {
+  id           String  @id @default(cuid())
+  assessmentId String
+  indicatorId  String
+  value        Int // 0 | 1
+  note         String?
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  indicator  Indicator  @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+
+  @@unique([assessmentId, indicatorId])
+  @@index([assessmentId])
+  @@index([indicatorId])
+}
+
+model AttendanceAndFinalNote {
+  id                     String    @id @default(cuid())
+  studentId              String    @unique
+  sickDays               Int       @default(0)
+  permitDays             Int       @default(0)
+  absentDays             Int       @default(0)
+  teacherFinalNote       String?
+  instructorFinalNote    String? // Optional teacher-edited consolidated note override
+  customDescriptionsJson String?
+  finalizedAt            DateTime?
+  updatedAt              DateTime  @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  teacherId  String
+  studentId  String?
+  actorRole  String // TEACHER | INSTRUCTOR
+  actorLabel String
+  action     String
+  entityType String
+  entityId   String?
+  summary    String
+  createdAt  DateTime @default(now())
+
+  teacher Teacher @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@index([teacherId, createdAt])
+  @@index([studentId, createdAt])
+}

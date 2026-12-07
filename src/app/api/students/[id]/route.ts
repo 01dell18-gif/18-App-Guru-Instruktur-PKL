@@ -1,0 +1,179 @@
+import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { requireTeacherApi } from "@/lib/auth";
+import { getStudentConsolidation } from "@/lib/consolidation";
+import { studentUpdateSchema } from "@/lib/validation";
+import { recordAuditLog } from "@/lib/audit";
+
+interface RouteContext {
+  params: Promise<{ id: string }>;
+}
+
+export async function GET(_req: Request, context: RouteContext) {
+  const { teacher, errorResponse } = await requireTeacherApi();
+  if (errorResponse) return errorResponse;
+
+  const { id } = await context.params;
+  const isAdmin = teacher.role === "ADMIN";
+  const consolidation = await getStudentConsolidation(
+    id,
+    isAdmin ? null : teacher.id
+  );
+  if (!consolidation) {
+    return NextResponse.json(
+      { error: "Data murid tidak ditemukan." },
+      { status: 404 }
+    );
+  }
+
+  const ownerTeacherId = consolidation.teacher.id;
+  const teacherObjectiveIds = consolidation.teacherRows.map(
+    (r) => r.learningObjectiveId
+  );
+  const [teacherObjectives, auditLogs] = await Promise.all([
+    prisma.learningObjective.findMany({
+      where: {
+        id: { in: teacherObjectiveIds },
+        teacherId: ownerTeacherId,
+        assessorRole: "TEACHER",
+      },
+      orderBy: [{ orderIndex: "asc" }, { createdAt: "asc" }],
+      include: {
+        indicators: { orderBy: [{ orderIndex: "asc" }, { createdAt: "asc" }] },
+        assessments: {
+          where: { studentId: id, assessedByRole: "TEACHER" },
+          orderBy: { taskNumber: "asc" },
+          include: {
+            details: true,
+          },
+        },
+      },
+    }),
+    prisma.auditLog.findMany({
+      where: { teacherId: ownerTeacherId, studentId: id },
+      orderBy: { createdAt: "desc" },
+      take: 25,
+    }),
+  ]);
+
+  return NextResponse.json({
+    consolidation,
+    teacherObjectives,
+    auditLogs,
+  });
+}
+
+export async function PATCH(req: Request, context: RouteContext) {
+  const { teacher, errorResponse } = await requireTeacherApi();
+  if (errorResponse) return errorResponse;
+
+  const { id } = await context.params;
+  const isAdmin = teacher.role === "ADMIN";
+  const existing = await prisma.student.findFirst({
+    where: isAdmin ? { id } : { id, teacherId: teacher.id },
+    include: {
+      attendanceAndFinalNote: { select: { finalizedAt: true } },
+    },
+  });
+  if (!existing) {
+    return NextResponse.json(
+      { error: "Data murid tidak ditemukan." },
+      { status: 404 }
+    );
+  }
+  if (existing.attendanceAndFinalNote?.finalizedAt) {
+    return NextResponse.json(
+      {
+        error:
+          "Rapor murid sudah difinalisasi dan terkunci. Buka kunci finalisasi di halaman Detail Murid sebelum mengubah identitas/konsentrasi murid.",
+      },
+      { status: 423 }
+    );
+  }
+
+  try {
+    const body = await req.json();
+    const parsed = studentUpdateSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? "Data tidak valid" },
+        { status: 400 }
+      );
+    }
+
+    const updated = await prisma.student.update({
+      where: { id },
+      data: parsed.data,
+    });
+
+    await recordAuditLog({
+      teacherId: existing.teacherId,
+      studentId: existing.id,
+      actorRole: isAdmin ? "ADMIN" : "TEACHER",
+      actorLabel: teacher.name,
+      action: "UPDATE_STUDENT",
+      entityType: "Student",
+      entityId: existing.id,
+      summary: `Data murid "${updated.name}" (NIS ${updated.nis}, ${updated.className}, ${updated.concentration}) diperbarui.`,
+    });
+
+    return NextResponse.json({ student: updated });
+  } catch (err) {
+    if (
+      err instanceof Prisma.PrismaClientKnownRequestError &&
+      err.code === "P2002"
+    ) {
+      return NextResponse.json(
+        { error: "NIS sudah digunakan murid lain pada Guru Pembimbing yang sama." },
+        { status: 409 }
+      );
+    }
+    return NextResponse.json(
+      { error: "Gagal memperbarui data murid." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(_req: Request, context: RouteContext) {
+  const { teacher, errorResponse } = await requireTeacherApi();
+  if (errorResponse) return errorResponse;
+
+  const { id } = await context.params;
+  const isAdmin = teacher.role === "ADMIN";
+  const existing = await prisma.student.findFirst({
+    where: isAdmin ? { id } : { id, teacherId: teacher.id },
+    include: {
+      attendanceAndFinalNote: { select: { finalizedAt: true } },
+    },
+  });
+  if (!existing) {
+    return NextResponse.json(
+      { error: "Data murid tidak ditemukan." },
+      { status: 404 }
+    );
+  }
+  if (existing.attendanceAndFinalNote?.finalizedAt) {
+    return NextResponse.json(
+      {
+        error: `Rapor murid "${existing.name}" sudah difinalisasi dan terkunci. Buka kunci finalisasi di halaman Detail Murid sebelum menghapus data murid.`,
+      },
+      { status: 423 }
+    );
+  }
+
+  await prisma.student.delete({ where: { id } });
+
+  await recordAuditLog({
+    teacherId: existing.teacherId,
+    actorRole: isAdmin ? "ADMIN" : "TEACHER",
+    actorLabel: teacher.name,
+    action: "DELETE_STUDENT",
+    entityType: "Student",
+    entityId: existing.id,
+    summary: `Data murid "${existing.name}" (NIS ${existing.nis}) dihapus permanen beserta seluruh nilainya.`,
+  });
+
+  return NextResponse.json({ ok: true });
+}
