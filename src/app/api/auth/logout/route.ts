@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { clearTeacherSessionCookie, getTeacherSession } from "@/lib/auth";
+import { clearAiGateCookie } from "@/lib/ai-config";
 
 export async function POST(req: Request) {
   const teacher = await getTeacherSession();
@@ -15,5 +16,6 @@ export async function POST(req: Request) {
   }
   const res = NextResponse.json({ ok: true });
   clearTeacherSessionCookie(res, req);
+  clearAiGateCookie(res, req);
   return res;
 }

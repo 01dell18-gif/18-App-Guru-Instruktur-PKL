@@ -4,8 +4,12 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
   Building2,
+  ClipboardCheck,
   Download,
   Edit3,
+  Eye,
+  LayoutGrid,
+  List,
   Lock,
   Plus,
   Printer,
@@ -93,6 +97,8 @@ export default function StudentsPage() {
 
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
+  const [viewingStudentId, setViewingStudentId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     msg: string;
@@ -162,6 +168,39 @@ export default function StudentsPage() {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("sim_pkl_students_view_mode");
+      if (saved === "grid" || saved === "table") setViewMode(saved);
+    } catch {
+      // ignore storage quota/privacy mode errors
+    }
+  }, []);
+
+  function changeViewMode(mode: "grid" | "table") {
+    setViewMode(mode);
+    try {
+      window.localStorage.setItem("sim_pkl_students_view_mode", mode);
+    } catch {
+      // ignore
+    }
+  }
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      if (placementModal) {
+        setPlacementModal(null);
+      } else if (studentModalOpen) {
+        setStudentModalOpen(false);
+      } else if (viewingStudentId) {
+        setViewingStudentId(null);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [placementModal, studentModalOpen, viewingStudentId]);
 
   function openAddStudentModal() {
     setEditingStudentId(null);
@@ -277,6 +316,7 @@ export default function StudentsPage() {
       });
       return;
     }
+    if (viewingStudentId === id) setViewingStudentId(null);
     setFeedback({ type: "ok", msg: `Murid ${name} telah dihapus.` });
     await loadAll();
   }
@@ -481,6 +521,10 @@ export default function StudentsPage() {
     ? dudis.filter((d) => d.teacherId === placementModal.ownerTeacherId)
     : [];
 
+  const viewingStudent = viewingStudentId
+    ? students.find((s) => s.student.id === viewingStudentId) ?? null
+    : null;
+
   return (
     <div className="space-y-6">
       {/* Blue -> Teal -> Green Hero Header */}
@@ -542,9 +586,9 @@ export default function StudentsPage() {
         </div>
       )}
 
-      {/* Search, Admin Teacher Filter & Bulk Delete */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
+      {/* Search, Admin Teacher Filter, View Toggle & Bulk Delete */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-brand-700 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -577,24 +621,73 @@ export default function StudentsPage() {
             </select>
           )}
         </div>
-        {scopedStudents.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setBulkDeleteOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-red-50 hover:bg-red-100 text-red-800 px-3.5 py-2.5 text-xs font-bold transition-colors whitespace-nowrap shrink-0"
-            title="Hapus seluruh data murid pada cakupan aktif (dengan konfirmasi 2-langkah)"
+
+        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+          {/* Ringkasan jumlah hasil */}
+          {!loading && students.length > 0 && (
+            <span className="text-[11px] font-medium text-muted hidden xl:inline mr-1 tabular-nums">
+              Menampilkan {filtered.length} dari {scopedStudents.length} murid
+            </span>
+          )}
+
+          {/* Toggle mode tampilan Kartu / Tabel */}
+          <div
+            className="inline-flex items-center rounded-xl border border-line bg-white p-1 shadow-2xs"
+            role="group"
+            aria-label="Mode tampilan daftar murid"
           >
-            <Trash2 className="w-3.5 h-3.5" />
-            Hapus Semua ({scopedStudents.length})
-          </button>
-        )}
+            <button
+              type="button"
+              onClick={() => changeViewMode("grid")}
+              aria-pressed={viewMode === "grid"}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                viewMode === "grid"
+                  ? "bg-brand-gradient text-white shadow-2xs"
+                  : "text-muted hover:text-brand-950 hover:bg-sky-50/70"
+              }`}
+              title="Tampilan kotak-kotak kartu ringkas"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              Kartu
+            </button>
+            <button
+              type="button"
+              onClick={() => changeViewMode("table")}
+              aria-pressed={viewMode === "table"}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all ${
+                viewMode === "table"
+                  ? "bg-brand-gradient text-white shadow-2xs"
+                  : "text-muted hover:text-brand-950 hover:bg-sky-50/70"
+              }`}
+              title="Tampilan tabel ringkas 1 baris per murid"
+            >
+              <List className="w-3.5 h-3.5" />
+              Tabel
+            </button>
+          </div>
+
+          {scopedStudents.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setBulkDeleteOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-red-50 hover:bg-red-100 text-red-800 px-3 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0"
+              title="Hapus seluruh data murid pada cakupan aktif (dengan konfirmasi 2-langkah)"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Hapus Semua ({scopedStudents.length})
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Cards */}
+      {/* Compact Student Grid or Table */}
       {loading ? (
-        <div className="space-y-3 animate-pulse">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-36 rounded-2xl bg-white/80 border border-line" />
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 animate-pulse">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="h-48 rounded-2xl bg-white/80 border border-line"
+            />
           ))}
         </div>
       ) : filtered.length === 0 ? (
@@ -603,30 +696,482 @@ export default function StudentsPage() {
             ? "Belum ada data murid PKL. Klik tombol Tambah Murid di kanan atas untuk memulai."
             : "Tidak ada murid yang cocok dengan pencarian atau filter Anda."}
         </div>
-      ) : (
-        <div className="space-y-4">
+      ) : viewMode === "grid" ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
           {filtered.map((c) => {
-            const eligibleDudiCount = dudis.filter(
-              (d) => d.teacherId === c.teacher.id
-            ).length;
             const firstPlacementDudiId = c.placements[0]?.dudiId;
+            const activePlacement =
+              c.placements.find((p) => p.status === "ACTIVE") ?? c.placements[0];
+            const extraPlacementCount = Math.max(0, c.placements.length - 1);
             const needsInstructorTp =
               c.placements.length > 0 && c.progress.instructorTotal === 0;
             const needsTeacherTp = c.progress.teacherTotal === 0;
+            const totalTp =
+              c.progress.instructorTotal + c.progress.teacherTotal;
+            const assessedTp =
+              c.progress.instructorAssessed + c.progress.teacherAssessed;
+            const progressPct =
+              totalTp > 0 ? Math.min(100, Math.round((assessedTp / totalTp) * 100)) : 0;
 
             return (
               <div
                 key={c.student.id}
-                className={`rounded-2xl border card-glass p-5 space-y-4 transition-all ${
+                className={`rounded-2xl border card-glass p-4 flex flex-col justify-between gap-3 transition-all hover:shadow-sm ${
                   c.hasBelowPassingTp
                     ? "border-red-300 ring-1 ring-red-200/60"
-                    : "border-line hover:border-brand-700/40"
+                    : c.isFinalized
+                      ? "border-emerald-300/90 hover:border-emerald-400"
+                      : "border-line hover:border-brand-700/45"
                 }`}
               >
-                <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                  <div className="space-y-1.5 min-w-0">
+                {/* Top: Identity + Compact Score */}
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => setViewingStudentId(c.student.id)}
+                        className="text-left text-sm font-extrabold text-brand-950 hover:text-brand-700 transition-colors line-clamp-1 block w-full"
+                        title={`Klik untuk melihat detail ${c.student.name}`}
+                      >
+                        {c.student.name}
+                      </button>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span className="font-mono text-[10px] font-semibold text-sky-900 bg-sky-50 border border-sky-200/80 px-1.5 py-0.5 rounded">
+                          {c.student.nis}
+                        </span>
+                        <span className="text-[10px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.5 rounded">
+                          {c.student.className}
+                        </span>
+                        {c.isTrsRotation && (
+                          <span
+                            className="inline-flex items-center gap-0.5 rounded bg-brand-gradient text-white px-1.5 py-0.5 text-[10px] font-bold"
+                            title={`Rotasi TRS: ${c.placements.length} mitra DUDI`}
+                          >
+                            <Repeat2 className="w-2.5 h-2.5" />
+                            TRS ×{c.placements.length}
+                          </span>
+                        )}
+                        {c.isFinalized && (
+                          <span
+                            className="inline-flex items-center gap-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 px-1.5 py-0.5 text-[10px] font-bold"
+                            title="Nilai sudah difinalisasi dan dikunci"
+                          >
+                            <Lock className="w-2.5 h-2.5" />
+                            Final
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0 rounded-xl bg-soft-gradient border border-line/80 px-2.5 py-1.5 min-w-[66px]">
+                      <p className="text-[9px] uppercase font-bold tracking-wide text-muted leading-none">
+                        {c.isComplete ? "Akhir" : "Nilai"}
+                      </p>
+                      <p
+                        className={`text-base font-extrabold font-mono tabular-nums leading-tight mt-0.5 ${
+                          c.finalEvaluation?.needsFollowUp
+                            ? "text-red-700"
+                            : "text-brand-950"
+                        }`}
+                      >
+                        {formatScoreDisplay(c.finalScore, c.config.roundingMode)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Jurusan & Admin guru badge */}
+                  <p
+                    className="text-[11px] text-muted truncate"
+                    title={`${c.student.programKeahlian} · ${c.student.concentration}`}
+                  >
+                    <strong className="text-ink/90 font-semibold">
+                      {c.student.concentration}
+                    </strong>
+                    {isAdminScope && (
+                      <span className="text-muted"> · {c.teacher.name}</span>
+                    )}
+                  </p>
+
+                  {/* Compact 1-line DUDI summary (click opens detail/TRS modal) */}
+                  <button
+                    type="button"
+                    onClick={() => setViewingStudentId(c.student.id)}
+                    className="w-full text-left rounded-xl border border-line/90 bg-soft-gradient hover:border-brand-700/40 px-2.5 py-1.5 flex items-center justify-between gap-2 transition-colors group"
+                    title="Klik untuk melihat riwayat & kelola penempatan DUDI"
+                  >
+                    <span className="inline-flex items-center gap-1.5 text-[11px] min-w-0">
+                      <Building2 className="w-3.5 h-3.5 text-brand-700 shrink-0" />
+                      {activePlacement ? (
+                        <span className="font-semibold text-brand-950 truncate">
+                          {activePlacement.dudiName}
+                          {extraPlacementCount > 0 && (
+                            <span className="text-muted font-medium">
+                              {" "}
+                              +{extraPlacementCount} DUDI
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="italic text-muted">
+                          Belum ditempatkan di DUDI
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-[10px] font-semibold text-brand-700 group-hover:underline shrink-0">
+                      Detail
+                    </span>
+                  </button>
+
+                  {/* Status + Progress Bar */}
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge
+                        predicate={c.finalEvaluation?.predicate}
+                        needsFollowUp={c.finalEvaluation?.needsFollowUp}
+                        severity={c.finalEvaluation?.severity}
+                        compact
+                      />
+                      {c.hasBelowPassingTp && <FollowUpAlertBadge compact />}
+                      {(needsInstructorTp || needsTeacherTp) && (
+                        <Link
+                          href={
+                            firstPlacementDudiId
+                              ? `/dashboard/rubrics?dudiId=${firstPlacementDudiId}&concentration=${encodeURIComponent(c.student.concentration)}&openPreset=1`
+                              : `/dashboard/rubrics?concentration=${encodeURIComponent(c.student.concentration)}&openPreset=1`
+                          }
+                          className="inline-flex items-center gap-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 px-2 py-0.5 text-[10px] font-semibold transition-colors"
+                          title="Rubrik TP belum tersedia — klik untuk memuat template TP"
+                        >
+                          <Sparkles className="w-2.5 h-2.5 text-amber-700" />
+                          Muat TP
+                        </Link>
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${
+                            c.hasBelowPassingTp
+                              ? "bg-red-500"
+                              : progressPct === 100
+                                ? "bg-emerald-500"
+                                : "bg-brand-gradient"
+                          }`}
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-[10px] text-muted tabular-nums">
+                        <span>
+                          DUDI {c.progress.instructorAssessed}/
+                          {c.progress.instructorTotal} · Guru{" "}
+                          {c.progress.teacherAssessed}/{c.progress.teacherTotal}
+                        </span>
+                        <span className="font-mono font-semibold text-ink/75">
+                          {progressPct}%
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Compact Footer Action Bar */}
+                <div className="pt-2.5 border-t border-line/80 flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setViewingStudentId(c.student.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-900 px-2.5 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap"
+                      title="Lihat detail biodata & kelola rotasi penempatan TRS"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      Lihat
+                    </button>
+                    <Link
+                      href={`/dashboard/students/${c.student.id}`}
+                      className="inline-flex items-center gap-1 rounded-lg bg-brand-gradient text-white px-2.5 py-1.5 text-[11px] font-bold shadow-2xs whitespace-nowrap transition-all"
+                      title="Buka halaman input nilai TP Guru & konsolidasi"
+                    >
+                      <ClipboardCheck className="w-3.5 h-3.5" />
+                      Nilai
+                    </Link>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <Link
+                      href={`/reports/${c.student.id}`}
+                      className="inline-flex items-center justify-center rounded-lg border border-line bg-white hover:bg-sky-50 hover:border-sky-300 text-brand-700 p-1.5 transition-colors"
+                      title="Cetak Daftar Nilai Akhir PKL (PDF A4)"
+                      aria-label={`Cetak PDF ${c.student.name}`}
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => openEditStudentModal(c)}
+                      className={`inline-flex items-center justify-center rounded-lg border p-1.5 transition-colors ${
+                        c.isFinalized
+                          ? "border-line bg-slate-50 text-muted cursor-not-allowed opacity-60"
+                          : "border-line bg-white hover:bg-sky-50 hover:border-sky-300 text-sky-900"
+                      }`}
+                      title={
+                        c.isFinalized
+                          ? "Buka kunci finalisasi di halaman Nilai untuk mengedit"
+                          : "Edit biodata murid"
+                      }
+                      aria-label={`Edit murid ${c.student.name}`}
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleDeleteStudent(c.student.id, c.student.name)
+                      }
+                      className="inline-flex items-center justify-center rounded-lg border border-line bg-white hover:bg-red-50 hover:border-red-300 text-muted hover:text-red-700 p-1.5 transition-colors"
+                      title="Hapus murid"
+                      aria-label={`Hapus murid ${c.student.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        /* Tabel Ringkas 1 baris per murid */
+        <div className="rounded-2xl border border-line bg-white shadow-2xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-soft-gradient border-b border-line text-[11px] uppercase tracking-wider text-muted font-bold">
+                  <th className="py-3 px-3 w-10 text-center">No</th>
+                  <th className="py-3 px-3">Murid &amp; NIS</th>
+                  <th className="py-3 px-3">Kelas &amp; Konsentrasi</th>
+                  <th className="py-3 px-3">Mitra DUDI (TRS)</th>
+                  <th className="py-3 px-3">Progres TP</th>
+                  <th className="py-3 px-3 text-right">Nilai</th>
+                  <th className="py-3 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line/80">
+                {filtered.map((c, idx) => {
+                  const activePlacement =
+                    c.placements.find((p) => p.status === "ACTIVE") ??
+                    c.placements[0];
+                  const extraCount = Math.max(0, c.placements.length - 1);
+                  const needsTp =
+                    (c.placements.length > 0 &&
+                      c.progress.instructorTotal === 0) ||
+                    c.progress.teacherTotal === 0;
+                  const firstPlacementDudiId = c.placements[0]?.dudiId;
+
+                  return (
+                    <tr
+                      key={c.student.id}
+                      className={`hover:bg-sky-50/40 transition-colors ${
+                        c.hasBelowPassingTp ? "bg-red-50/30" : ""
+                      }`}
+                    >
+                      <td className="py-2.5 px-3 text-center font-mono text-muted tabular-nums">
+                        {idx + 1}
+                      </td>
+                      <td className="py-2.5 px-3 min-w-[180px]">
+                        <button
+                          type="button"
+                          onClick={() => setViewingStudentId(c.student.id)}
+                          className="font-bold text-brand-950 hover:text-brand-700 text-left block"
+                        >
+                          {c.student.name}
+                        </button>
+                        <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                          <span className="font-mono text-[10px] text-sky-900 bg-sky-50 border border-sky-200/70 px-1.5 rounded">
+                            NIS {c.student.nis}
+                          </span>
+                          {c.isFinalized && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-900 bg-emerald-100 border border-emerald-300 px-1.5 rounded">
+                              <Lock className="w-2.5 h-2.5" />
+                              Final
+                            </span>
+                          )}
+                          {isAdminScope && (
+                            <span className="text-[10px] text-muted">
+                              · {c.teacher.name}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 min-w-[160px]">
+                        <span className="inline-block text-[10px] font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.5 rounded">
+                          {c.student.className}
+                        </span>
+                        <p className="text-[11px] text-muted mt-0.5 line-clamp-1">
+                          {c.student.concentration}
+                        </p>
+                      </td>
+                      <td className="py-2.5 px-3 min-w-[160px]">
+                        {activePlacement ? (
+                          <button
+                            type="button"
+                            onClick={() => setViewingStudentId(c.student.id)}
+                            className="text-left hover:underline"
+                          >
+                            <span className="font-semibold text-brand-950">
+                              {activePlacement.dudiName}
+                            </span>
+                            {extraCount > 0 && (
+                              <span className="ml-1 inline-flex items-center gap-0.5 rounded bg-brand-gradient text-white px-1.5 py-0.5 text-[9px] font-bold">
+                                <Repeat2 className="w-2.5 h-2.5" />+{extraCount}
+                              </span>
+                            )}
+                            <p className="text-[10px] text-muted">
+                              {activePlacement.instructorName}
+                            </p>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setViewingStudentId(c.student.id)}
+                            className="text-[11px] italic text-muted hover:text-brand-700"
+                          >
+                            Belum ditempatkan →
+                          </button>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <p className="font-mono text-[11px] text-ink/85 tabular-nums">
+                          D {c.progress.instructorAssessed}/
+                          {c.progress.instructorTotal} · G{" "}
+                          {c.progress.teacherAssessed}/{c.progress.teacherTotal}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                          <StatusBadge
+                            predicate={c.finalEvaluation?.predicate}
+                            needsFollowUp={c.finalEvaluation?.needsFollowUp}
+                            severity={c.finalEvaluation?.severity}
+                            compact
+                          />
+                          {needsTp && (
+                            <Link
+                              href={
+                                firstPlacementDudiId
+                                  ? `/dashboard/rubrics?dudiId=${firstPlacementDudiId}&concentration=${encodeURIComponent(c.student.concentration)}&openPreset=1`
+                                  : `/dashboard/rubrics?concentration=${encodeURIComponent(c.student.concentration)}&openPreset=1`
+                              }
+                              className="text-[10px] font-semibold text-amber-800 hover:underline"
+                            >
+                              Muat TP
+                            </Link>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <span
+                          className={`text-sm font-extrabold font-mono tabular-nums ${
+                            c.finalEvaluation?.needsFollowUp
+                              ? "text-red-700"
+                              : "text-brand-950"
+                          }`}
+                        >
+                          {formatScoreDisplay(
+                            c.finalScore,
+                            c.config.roundingMode
+                          )}
+                        </span>
+                        <p className="text-[9px] uppercase text-muted font-semibold">
+                          {c.isComplete ? "Akhir" : "Sementara"}
+                        </p>
+                      </td>
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setViewingStudentId(c.student.id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-900 px-2 py-1 text-[11px] font-bold transition-colors"
+                            title="Lihat detail & kelola penempatan TRS"
+                          >
+                            <Eye className="w-3 h-3" />
+                            Lihat
+                          </button>
+                          <Link
+                            href={`/dashboard/students/${c.student.id}`}
+                            className="rounded-lg bg-brand-gradient text-white px-2.5 py-1 text-[11px] font-bold"
+                            title="Input nilai TP Guru & konsolidasi"
+                          >
+                            Nilai
+                          </Link>
+                          <Link
+                            href={`/reports/${c.student.id}`}
+                            className="rounded-lg border border-line bg-white hover:bg-sky-50 text-brand-700 p-1.5"
+                            title="Cetak PDF A4"
+                            aria-label={`Cetak PDF ${c.student.name}`}
+                          >
+                            <Printer className="w-3 h-3" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => openEditStudentModal(c)}
+                            className={`rounded-lg border p-1.5 ${
+                              c.isFinalized
+                                ? "border-line bg-slate-50 text-muted cursor-not-allowed opacity-60"
+                                : "border-line bg-white hover:bg-sky-50 text-sky-900"
+                            }`}
+                            title="Edit biodata murid"
+                            aria-label={`Edit murid ${c.student.name}`}
+                          >
+                            <Edit3 className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleDeleteStudent(c.student.id, c.student.name)
+                            }
+                            className="rounded-lg border border-line bg-white hover:bg-red-50 text-muted hover:text-red-700 p-1.5"
+                            title="Hapus murid"
+                            aria-label={`Hapus murid ${c.student.name}`}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Lihat Detail Murid & Kelola Penempatan TRS */}
+      {viewingStudent && (() => {
+        const c = viewingStudent;
+        const eligibleDudiCount = dudis.filter(
+          (d) => d.teacherId === c.teacher.id
+        ).length;
+        const firstPlacementDudiId = c.placements[0]?.dudiId;
+        const needsInstructorTp =
+          c.placements.length > 0 && c.progress.instructorTotal === 0;
+        const needsTeacherTp = c.progress.teacherTotal === 0;
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setViewingStudentId(null);
+            }}
+          >
+            <div className="bg-white rounded-2xl border border-line max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+              <div className="h-1.5 w-full bg-accent-strip shrink-0" />
+              <div className="p-5 sm:p-6 space-y-4 overflow-y-auto">
+                {/* Header */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-base font-extrabold text-brand-950">
+                      <h2 className="text-lg font-extrabold text-brand-950">
                         {c.student.name}
                       </h2>
                       <span className="font-mono text-xs text-sky-900 bg-sky-50 border border-sky-200/80 px-2 py-0.5 rounded-md">
@@ -647,18 +1192,67 @@ export default function StudentsPage() {
                           Final · Terkunci
                         </span>
                       )}
-                      {isAdminScope && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-white border border-line text-muted px-2 py-0.5 text-[11px] font-medium">
-                          <UserCheck className="w-3 h-3 text-brand-700" />
-                          {c.teacher.name}
-                        </span>
-                      )}
                     </div>
                     <p className="text-xs text-muted">
                       Program: {c.student.programKeahlian} · Konsentrasi:{" "}
-                      <strong className="text-ink">{c.student.concentration}</strong>
+                      <strong className="text-ink">
+                        {c.student.concentration}
+                      </strong>
                     </p>
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {isAdminScope && (
+                      <p className="text-xs text-muted inline-flex items-center gap-1">
+                        <UserCheck className="w-3.5 h-3.5 text-brand-700" />
+                        Guru Pembimbing:{" "}
+                        <strong className="text-brand-950">
+                          {c.teacher.name}
+                        </strong>
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setViewingStudentId(null)}
+                    className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-slate-100 shrink-0"
+                    aria-label="Tutup detail murid"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Summary strip */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <div className="rounded-xl border border-line bg-soft-gradient p-3">
+                    <p className="text-[10px] uppercase font-bold text-muted">
+                      {c.isComplete ? "Nilai Akhir" : "Nilai Sementara"}
+                    </p>
+                    <p
+                      className={`text-2xl font-extrabold font-mono tabular-nums mt-0.5 ${
+                        c.finalEvaluation?.needsFollowUp
+                          ? "text-red-700"
+                          : "text-brand-950"
+                      }`}
+                    >
+                      {formatScoreDisplay(c.finalScore, c.config.roundingMode)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-line bg-white p-3">
+                    <p className="text-[10px] uppercase font-bold text-muted">
+                      Progres Asesmen
+                    </p>
+                    <p className="text-xs font-bold text-brand-950 mt-1 tabular-nums">
+                      DUDI: {c.progress.instructorAssessed}/
+                      {c.progress.instructorTotal} TP
+                    </p>
+                    <p className="text-xs font-bold text-brand-950 tabular-nums">
+                      Guru: {c.progress.teacherAssessed}/
+                      {c.progress.teacherTotal} TP
+                    </p>
+                  </div>
+                  <div className="col-span-2 sm:col-span-1 rounded-xl border border-line bg-white p-3 space-y-1">
+                    <p className="text-[10px] uppercase font-bold text-muted">
+                      Status Capaian
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1">
                       <StatusBadge
                         predicate={c.finalEvaluation?.predicate}
                         needsFollowUp={c.finalEvaluation?.needsFollowUp}
@@ -666,90 +1260,35 @@ export default function StudentsPage() {
                         compact
                       />
                       {c.hasBelowPassingTp && <FollowUpAlertBadge compact />}
-                      <span className="text-xs text-muted tabular-nums">
-                        Progres: DUDI {c.progress.instructorAssessed}/
-                        {c.progress.instructorTotal} · Guru{" "}
-                        {c.progress.teacherAssessed}/{c.progress.teacherTotal}
-                      </span>
-                      {(needsInstructorTp || needsTeacherTp) && (
-                        <Link
-                          href={
-                            firstPlacementDudiId
-                              ? `/dashboard/rubrics?dudiId=${firstPlacementDudiId}&concentration=${encodeURIComponent(c.student.concentration)}&openPreset=1`
-                              : `/dashboard/rubrics?concentration=${encodeURIComponent(c.student.concentration)}&openPreset=1`
-                          }
-                          className="inline-flex items-center gap-1 rounded-full bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 px-2.5 py-0.5 text-[11px] font-semibold transition-colors"
-                        >
-                          <Sparkles className="w-3 h-3 text-amber-700" />
-                          {needsInstructorTp && needsTeacherTp
-                            ? "Belum ada TP → Muat Template TP"
-                            : needsInstructorTp
-                              ? "TP DUDI belum ada → Muat Template"
-                              : "TP Guru belum ada → Muat Template"}
-                        </Link>
-                      )}
                     </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <div className="text-right pr-3 border-r border-line">
-                      <p className="text-[10px] uppercase font-bold text-muted">
-                        {c.isComplete ? "Nilai Akhir" : "Sementara"}
-                      </p>
-                      <p
-                        className={`text-xl font-extrabold font-mono tabular-nums leading-none mt-0.5 ${
-                          c.finalEvaluation?.needsFollowUp
-                            ? "text-red-700"
-                            : "text-brand-950"
-                        }`}
-                      >
-                        {formatScoreDisplay(c.finalScore, c.config.roundingMode)}
-                      </p>
-                    </div>
-                    <Link
-                      href={`/dashboard/students/${c.student.id}`}
-                      className="rounded-xl bg-brand-gradient text-white px-3.5 py-2 text-xs font-semibold shadow-2xs whitespace-nowrap transition-all"
-                    >
-                      Nilai Guru &amp; Konsolidasi
-                    </Link>
-                    <Link
-                      href={`/reports/${c.student.id}`}
-                      className="inline-flex items-center gap-1 rounded-xl border border-line bg-white hover:bg-sky-50 hover:border-sky-300 text-ink px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors"
-                    >
-                      <Printer className="w-3.5 h-3.5 text-brand-700" />
-                      Cetak PDF
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => openEditStudentModal(c)}
-                      className={`inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
-                        c.isFinalized
-                          ? "border-line bg-slate-50 text-muted cursor-not-allowed opacity-65"
-                          : "border-sky-200 bg-sky-50/80 hover:bg-sky-100 text-sky-900"
-                      }`}
-                      title={
-                        c.isFinalized
-                          ? "Buka kunci finalisasi di Detail Murid untuk mengedit"
-                          : "Edit biodata murid"
-                      }
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteStudent(c.student.id, c.student.name)}
-                      className="rounded-xl border border-line bg-white hover:bg-red-50 hover:border-red-300 text-muted hover:text-red-700 p-2 transition-colors"
-                      title="Hapus murid"
-                      aria-label={`Hapus murid ${c.student.name}`}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
                   </div>
                 </div>
 
-                {/* Placements / TRS Section */}
-                <div className="rounded-xl bg-soft-gradient border border-line p-3.5 space-y-2.5">
+                {(needsInstructorTp || needsTeacherTp) && (
+                  <div className="rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                      {needsInstructorTp && needsTeacherTp
+                        ? "TP Instruktur DUDI dan TP Guru belum dimuat."
+                        : needsInstructorTp
+                          ? "TP khusus Instruktur DUDI belum dimuat."
+                          : "TP khusus Guru Pembimbing belum dimuat."}
+                    </span>
+                    <Link
+                      href={
+                        firstPlacementDudiId
+                          ? `/dashboard/rubrics?dudiId=${firstPlacementDudiId}&concentration=${encodeURIComponent(c.student.concentration)}&openPreset=1`
+                          : `/dashboard/rubrics?concentration=${encodeURIComponent(c.student.concentration)}&openPreset=1`
+                      }
+                      className="rounded-lg bg-amber-200/80 hover:bg-amber-200 px-2.5 py-1 text-[11px] font-bold text-amber-950 transition-colors"
+                    >
+                      Muat Template TP →
+                    </Link>
+                  </div>
+                )}
+
+                {/* Placements / TRS full list */}
+                <div className="rounded-xl bg-soft-gradient border border-line p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-bold text-brand-950 flex items-center gap-1.5">
                       <Building2 className="w-3.5 h-3.5 text-brand-700" />
@@ -781,7 +1320,7 @@ export default function StudentsPage() {
                       )}
                     </p>
                   ) : (
-                    <div className="grid md:grid-cols-2 gap-2.5">
+                    <div className="space-y-2">
                       {c.placements.map((p) => {
                         const st = formatPlacementStatus(p.status);
                         const cleanedJob = cleanJobTitleDisplay(p.jobTitle);
@@ -795,7 +1334,7 @@ export default function StudentsPage() {
                                 <span className="font-mono text-[10px] font-bold bg-sky-50 border border-sky-200 text-sky-900 px-1.5 py-0.5 rounded">
                                   R{p.rotationOrder}
                                 </span>
-                                <span className="font-bold text-brand-950 truncate">
+                                <span className="font-bold text-brand-950">
                                   {p.dudiName}
                                 </span>
                                 <span
@@ -845,15 +1384,59 @@ export default function StudentsPage() {
                     </div>
                   )}
                 </div>
+
+                {/* Footer actions */}
+                <div className="pt-2 border-t border-line flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/dashboard/students/${c.student.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-brand-gradient text-white px-4 py-2 text-xs font-bold shadow-2xs"
+                    >
+                      <ClipboardCheck className="w-3.5 h-3.5" />
+                      Nilai Guru &amp; Konsolidasi
+                    </Link>
+                    <Link
+                      href={`/reports/${c.student.id}`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white hover:bg-sky-50 text-ink px-3.5 py-2 text-xs font-semibold"
+                    >
+                      <Printer className="w-3.5 h-3.5 text-brand-700" />
+                      Cetak PDF A4
+                    </Link>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openEditStudentModal(c)}
+                      className={`inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                        c.isFinalized
+                          ? "border-line bg-slate-50 text-muted cursor-not-allowed opacity-60"
+                          : "border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900"
+                      }`}
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      Edit Biodata
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleDeleteStudent(c.student.id, c.student.name)
+                      }
+                      className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 px-3 py-2 text-xs font-semibold"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Hapus
+                    </button>
+                  </div>
+                </div>
               </div>
-            );
-          })}
-        </div>
-      )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Modal Tambah / Edit Murid */}
       {studentModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-line max-w-lg w-full overflow-hidden shadow-2xl">
             <div className="h-1.5 w-full bg-accent-strip" />
             <div className="p-6 space-y-4">
@@ -1046,7 +1629,7 @@ export default function StudentsPage() {
 
       {/* Modal Tambah / Edit Penempatan / Rotasi TRS */}
       {placementModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-line max-w-lg w-full overflow-hidden shadow-2xl">
             <div className="h-1.5 w-full bg-accent-strip" />
             <div className="p-6 space-y-4">

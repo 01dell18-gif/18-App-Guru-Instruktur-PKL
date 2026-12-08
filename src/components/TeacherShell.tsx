@@ -8,6 +8,8 @@ import {
   Users,
   Building2,
   ClipboardList,
+  BookOpen,
+  KeyRound,
   Settings,
   LogOut,
   Menu,
@@ -33,6 +35,7 @@ const NAV_ITEMS = [
   { href: "/dashboard/students", label: "Murid & Nilai", icon: Users },
   { href: "/dashboard/dudi", label: "Mitra DUDI & PIN", icon: Building2 },
   { href: "/dashboard/rubrics", label: "Rubric Builder", icon: ClipboardList },
+  { href: "/dashboard/modules", label: "Generator Modul", icon: BookOpen },
   { href: "/dashboard/settings", label: "Pengaturan KKM", icon: Settings },
 ];
 
@@ -150,19 +153,37 @@ export function TeacherShell({
                 href="/dashboard/admin"
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all ${
-                  isActive("/dashboard/admin")
+                  isActive("/dashboard/admin", true)
                     ? "bg-brand-gradient text-white font-semibold shadow-sm"
                     : "text-muted hover:bg-white/80 hover:text-brand-950 font-medium"
                 }`}
               >
                 <ShieldCheck
                   className={`w-4 h-4 shrink-0 ${
-                    isActive("/dashboard/admin")
+                    isActive("/dashboard/admin", true)
                       ? "text-white"
                       : "text-sky-700"
                   }`}
                 />
                 <span>Kelola Guru &amp; Rekap</span>
+              </Link>
+              <Link
+                href="/dashboard/admin/ai-settings"
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all ${
+                  isActive("/dashboard/admin/ai-settings")
+                    ? "bg-brand-gradient text-white font-semibold shadow-sm"
+                    : "text-muted hover:bg-white/80 hover:text-brand-950 font-medium"
+                }`}
+              >
+                <KeyRound
+                  className={`w-4 h-4 shrink-0 ${
+                    isActive("/dashboard/admin/ai-settings")
+                      ? "text-white"
+                      : "text-sky-700"
+                  }`}
+                />
+                <span>API Key AI</span>
               </Link>
             </div>
           )}

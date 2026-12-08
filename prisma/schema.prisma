@@ -26,6 +26,7 @@ model Teacher {
   assessmentConfig   AssessmentConfig?
   learningObjectives LearningObjective[]
   auditLogs          AuditLog[]
+  teachingModules    TeachingModule[]
 }
 
 model Student {
@@ -67,6 +68,7 @@ model DudiPartner {
   teacher            Teacher             @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   placements         Placement[]
   learningObjectives LearningObjective[]
+  teachingModules    TeachingModule[]
 
   @@index([teacherId])
 }
@@ -220,4 +222,34 @@ model AuditLog {
 
   @@index([teacherId, createdAt])
   @@index([studentId, createdAt])
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model TeachingModule {
+  id               String   @id @default(cuid())
+  teacherId        String
+  dudiId           String
+  title            String
+  programKeahlian  String
+  concentration    String
+  phase            String   @default("F")
+  classSemester    String   @default("XII / 1–2")
+  duration         String   @default("Disesuaikan dengan kondisi pekerjaan")
+  sourceMode       String   @default("TEMPLATE") // TEMPLATE | AI_GEMINI
+  aiModelUsed      String?
+  objectiveIdsJson String   @default("[]")
+  contentJson      String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  teacher Teacher     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  dudi    DudiPartner @relation(fields: [dudiId], references: [id], onDelete: Cascade)
+
+  @@index([teacherId])
+  @@index([dudiId])
 }
