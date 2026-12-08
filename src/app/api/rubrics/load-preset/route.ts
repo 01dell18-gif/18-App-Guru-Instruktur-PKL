@@ -38,6 +38,7 @@ export async function POST(req: Request) {
     }
 
     let ownerTeacherId = teacher.id;
+    let targetDudiName = "";
     if (dudiId) {
       const dudi = await prisma.dudiPartner.findFirst({
         where: isAdmin ? { id: dudiId } : { id: dudiId, teacherId: teacher.id },
@@ -50,6 +51,7 @@ export async function POST(req: Request) {
       }
       // Always attach loaded TPs (both INSTRUCTOR and paired TEACHER TPs) to the DUDI's owning teacher
       ownerTeacherId = dudi.teacherId;
+      targetDudiName = dudi.name;
     } else if (isAdmin && requestedTeacherId) {
       const targetTeacher = await prisma.teacher.findUnique({
         where: { id: requestedTeacherId },
@@ -87,6 +89,7 @@ export async function POST(req: Request) {
 
     let createdCount = 0;
     let skippedCount = 0;
+    let skippedTeacherCount = 0;
 
     const presetConcentrationKey = normalizeConcentrationKey(preset.concentration);
 
@@ -112,6 +115,7 @@ export async function POST(req: Request) {
         });
         if (alreadyExists) {
           skippedCount++;
+          if (obj.assessorRole === "TEACHER") skippedTeacherCount++;
           continue;
         }
 
@@ -153,9 +157,15 @@ export async function POST(req: Request) {
       message:
         createdCount > 0
           ? `Berhasil memuat ${createdCount} TP dari template ${preset.id}${
-              skippedCount > 0 ? ` (${skippedCount} TP sudah ada & dilewati)` : ""
+              targetDudiName ? ` untuk ${targetDudiName}` : ""
+            }${
+              skippedTeacherCount > 0 && skippedTeacherCount === skippedCount
+                ? ` (${skippedTeacherCount} TP Guru Pembimbing ${preset.concentration} sudah ada & otomatis terhubung ke ${targetDudiName || "DUDI ini"})`
+                : skippedCount > 0
+                  ? ` (${skippedCount} TP sudah ada & dilewati)`
+                  : ""
             }.`
-          : `Semua TP terpilih (${skippedCount}) sudah ada sebelumnya.`,
+          : `Semua TP terpilih (${skippedCount}) sudah ada dan terhubung sebelumnya.`,
     });
   } catch (err) {
     console.error("POST /api/rubrics/load-preset error:", err);

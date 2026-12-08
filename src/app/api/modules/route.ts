@@ -2,9 +2,14 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireTeacherApi } from "@/lib/auth";
 import { getEffectiveAiConfig } from "@/lib/ai-config";
-import { matchesConcentration, normalizeConcentrationKey } from "@/lib/consolidation";
+import {
+  matchTeacherObjectivesForDudi,
+  resolveDudiDisplayConcentration,
+} from "@/lib/dudi-matching";
 import { moduleSaveSchema } from "@/lib/module-types";
 import { findProgramByConcentration } from "@/lib/concentrations";
+import { resolveTeacherBranding } from "@/lib/branding-server";
+import { formatDateShortId } from "@/lib/format";
 import { recordAuditLog } from "@/lib/audit";
 
 export async function GET(req: Request) {
@@ -41,7 +46,16 @@ export async function GET(req: Request) {
         where: scopeTeacherId ? { teacherId: scopeTeacherId } : undefined,
         orderBy: { name: "asc" },
         include: {
-          teacher: { select: { id: true, name: true, schoolName: true } },
+          teacher: {
+            select: {
+              id: true,
+              name: true,
+              nip: true,
+              schoolName: true,
+              schoolAddress: true,
+              assessmentConfig: true,
+            },
+          },
           placements: {
             select: {
               jobTitle: true,
@@ -81,85 +95,80 @@ export async function GET(req: Request) {
       getEffectiveAiConfig(),
     ]);
 
-  const dudiOptions = dudis.map((d) => {
-    const instObjs = allObjectives.filter(
-      (o) => o.dudiId === d.id && o.assessorRole === "INSTRUCTOR"
-    );
-    const inferredConcs = new Set<string>();
-    if (d.concentration.trim()) inferredConcs.add(d.concentration.trim());
-    else {
-      for (const o of instObjs) {
-        if (o.concentration?.trim()) inferredConcs.add(o.concentration.trim());
-      }
-      for (const p of d.placements) {
-        if (p.student.concentration?.trim()) {
-          inferredConcs.add(p.student.concentration.trim());
-        }
-      }
-    }
-    const targetConcs = Array.from(inferredConcs);
-    const ownerTeachObjs = allObjectives.filter(
-      (o) =>
-        o.teacherId === d.teacherId &&
-        o.assessorRole === "TEACHER" &&
-        (o.dudiId === d.id || o.dudiId === null)
-    );
-    const matchedTeachObjs = ownerTeachObjs.filter((o) => {
-      if (o.dudiId === d.id) return true;
-      if (!o.concentration?.trim()) return true;
-      if (targetConcs.length === 0) {
-        const distinct = new Set(
-          ownerTeachObjs
-            .map((x) => normalizeConcentrationKey(x.concentration))
-            .filter(Boolean)
-        );
-        return distinct.size <= 1;
-      }
-      return targetConcs.some((c) => matchesConcentration(o.concentration, c));
-    });
-
-    const primaryConc = d.concentration.trim() || targetConcs[0] || "";
-    const primaryProg =
-      d.placements[0]?.student.programKeahlian ||
-      findProgramByConcentration(primaryConc) ||
-      primaryConc;
-
-    let suggestedDuration = "Disesuaikan dengan kondisi pekerjaan";
-    if (d.placements.length > 0) {
-      const starts = d.placements.map((p) => p.startDate.getTime());
-      const ends = d.placements.map((p) => p.endDate.getTime());
-      const diffDays = Math.max(
-        1,
-        Math.round((Math.max(...ends) - Math.min(...starts)) / 86_400_000)
+  const brandingCache = new Map<string, string>();
+  const dudiOptions = await Promise.all(
+    dudis.map(async (d) => {
+      const instObjs = allObjectives.filter(
+        (o) => o.dudiId === d.id && o.assessorRole === "INSTRUCTOR"
       );
-      const months = Math.max(1, Math.round(diffDays / 30));
-      suggestedDuration = `± ${months} Bulan (${diffDays} hari kalender · menyesuaikan pekerjaan DUDI)`;
-    }
+      const placedStudentConcs = d.placements.map((p) => p.student.concentration);
+      const matchedTeachObjs = matchTeacherObjectivesForDudi(
+        d,
+        instObjs,
+        placedStudentConcs,
+        allObjectives
+      );
+      const displayConc = resolveDudiDisplayConcentration(
+        d,
+        instObjs,
+        placedStudentConcs
+      );
+      const primaryConc = displayConc.concentration;
+      const primaryProg =
+        d.placements[0]?.student.programKeahlian ||
+        findProgramByConcentration(primaryConc) ||
+        primaryConc;
 
-    return {
-      id: d.id,
-      teacherId: d.teacherId,
-      teacherName: d.teacher.name,
-      name: d.name,
-      address: d.address,
-      instructorName: d.instructorName,
-      concentration: primaryConc,
-      programKeahlian: primaryProg,
-      studentCount: d.placements.length,
-      suggestedDuration,
-      suggestedClass:
-        d.placements[0]?.student.className
-          ? `${d.placements[0].student.className} / Semester 1–2`
-          : "XII / 1–2",
-      objectives: [...instObjs, ...matchedTeachObjs].map((o) => ({
-        id: o.id,
-        title: o.title,
-        assessorRole: o.assessorRole,
-        weight: o.weight,
-        indicatorCount: o._count.indicators,
-      })),
-    };
-  });
+      let suggestedDuration =
+        "6 Bulan (24 Minggu · Orientasi 8 JP + Praktik Kerja DUDI)";
+      if (d.placements.length > 0) {
+        const starts = d.placements.map((p) => p.startDate.getTime());
+        const ends = d.placements.map((p) => p.endDate.getTime());
+        const minStart = new Date(Math.min(...starts));
+        const maxEnd = new Date(Math.max(...ends));
+        suggestedDuration = `6 Bulan (${formatDateShortId(minStart)} – ${formatDateShortId(maxEnd)} · Orientasi 8 JP + Praktik Kerja DUDI)`;
+      }
+
+      let letterheadUrl = brandingCache.get(d.teacherId);
+      if (letterheadUrl === undefined) {
+        const br = await resolveTeacherBranding(d.teacher.assessmentConfig);
+        letterheadUrl = br.letterheadUrl;
+        brandingCache.set(d.teacherId, letterheadUrl);
+      }
+
+      return {
+        id: d.id,
+        teacherId: d.teacherId,
+        teacherName: d.teacher.name,
+        teacherNip: d.teacher.nip,
+        schoolName: d.teacher.schoolName,
+        schoolAddress: d.teacher.schoolAddress,
+        academicYear: d.teacher.assessmentConfig?.academicYear ?? "2026/2027",
+        cityName: d.teacher.assessmentConfig?.cityName ?? "Klungkung",
+        kkm: Math.round(d.teacher.assessmentConfig?.minPassingScore ?? 70),
+        letterheadUrl,
+        name: d.name,
+        address: d.address,
+        instructorName: d.instructorName,
+        concentration: primaryConc,
+        sectorLabel: displayConc.sectorLabel,
+        programKeahlian: primaryProg,
+        studentCount: d.placements.length,
+        suggestedDuration,
+        suggestedClass:
+          d.placements[0]?.student.className
+            ? `${d.placements[0].student.className} / Semester 1–2`
+            : "XII / Semester 1–2",
+        objectives: [...instObjs, ...matchedTeachObjs].map((o) => ({
+          id: o.id,
+          title: o.title,
+          assessorRole: o.assessorRole,
+          weight: o.weight,
+          indicatorCount: o._count.indicators,
+        })),
+      };
+    })
+  );
 
   return NextResponse.json(
     {

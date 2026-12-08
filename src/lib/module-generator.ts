@@ -1,9 +1,11 @@
 import {
   getEffectiveAiConfig,
+  fetchCompatibleGeminiModels,
   redactSecret,
   DEFAULT_GEMINI_MODEL,
 } from "./ai-config";
 import {
+  PROFIL_LULUSAN_OPTIONS,
   teachingModuleContentSchema,
   type TeachingModuleContent,
 } from "./module-types";
@@ -488,12 +490,70 @@ export function buildTemplateTeachingModule(ctx: ModuleBuildContext): {
     primaryObjs.find((o) => o.defaultFollowUp?.trim())?.defaultFollowUp?.trim() ||
     `Mendapat pendampingan satu lawan satu (one-on-one mentoring) dari Instruktur ${ctx.dudiName} dan Guru Pembimbing, serta wajib mengulang penugasan pada indikator yang belum tuntas hingga mencapai skor minimal ${ctx.kkm}.`;
 
+  const instShort = (idx: number, fb: string) =>
+    instObjs[idx]?.title
+      ? `TP DUDI ${idx + 1}: ${instObjs[idx].title.slice(0, 48)}${
+          instObjs[idx].title.length > 48 ? "…" : ""
+        }`
+      : fb;
+  const teachShort = (idx: number, fb: string) =>
+    teachObjs[idx]?.title
+      ? `TP Guru ${idx + 1}: ${teachObjs[idx].title.slice(0, 48)}${
+          teachObjs[idx].title.length > 48 ? "…" : ""
+        }`
+      : fb;
+
+  const rencanaEnamBulan = [
+    {
+      bulanKe: "Bulan 1 (Minggu 1–4)",
+      fokusTahap: "Orientasi (8 JP), K3LH & Tahap Memahami",
+      keterkaitanTp: `${instShort(0, "TP DUDI 1 (Pengenalan POS & Dasar)")}; ${teachShort(0, "TP Guru 1 (Disiplin & Logbook)")}`,
+      kegiatanUtama: `Pengenalan struktur organisasi, alur bisnis, budaya kerja, POS & K3LH di ${ctx.dudiName}; demonstrasi instruktur; pengerjaan & validasi Asesmen Mandiri; observasi tugas awal dan mulai mengisi jurnal harian PKL.`,
+      targetBukti: "Hasil Asesmen Mandiri tervalidasi, catatan POS/K3LH, logbook Bulan 1 terverifikasi.",
+    },
+    {
+      bulanKe: "Bulan 2 (Minggu 5–8)",
+      fokusTahap: "Asistensi Terbimbing (Mengaplikasi Awal)",
+      keterkaitanTp: `${instShort(0, "TP DUDI 1")}; ${teachShort(0, "TP Guru 1 (Tanggung Jawab)")}`,
+      kegiatanUtama: `Keterlibatan bertahap pada tugas nyata tahap persiapan & pelaksanaan dasar di bawah supervisi ketat Instruktur ${ctx.instructorName}; pembiasaan disiplin hadir, dokumentasi pekerjaan, dan evaluasi formatif awal.`,
+      targetBukti: "Job Sheet Penugasan 1, skor observasi biner 0/1 Penugasan 1 (TP DUDI 1), logbook Bulan 2.",
+    },
+    {
+      bulanKe: "Bulan 3 (Minggu 9–12)",
+      fokusTahap: "Praktik Terawasi & Penguatan Mutu (Mengaplikasi)",
+      keterkaitanTp: `${instShort(0, "TP DUDI 1")}; ${instShort(1, "TP DUDI 2")}; ${teachShort(0, "TP Guru 1")}`,
+      kegiatanUtama: `Pelaksanaan alur kerja penuh pada kompetensi inti (${uniqueCategories.slice(0, 4).join(", ") || ctx.concentration}), pemeriksaan mutu (QC) mandiri sebelum serah terima, serta kunjungan monitoring tengah PKL oleh Guru Pembimbing (${ctx.teacherName}).`,
+      targetBukti: "Job Sheet Penugasan 2, skor observasi 0/1 (TP DUDI 1 & 2), catatan monitoring tengah PKL.",
+    },
+    {
+      bulanKe: "Bulan 4 (Minggu 13–16)",
+      fokusTahap: "Pendalaman Kompetensi, Pengulangan Indikator & Observasi Bisnis",
+      keterkaitanTp: `${instShort(1, "TP DUDI 2")}; ${teachShort(1, "TP Guru 2 (Alur Bisnis & Wirausaha)")}`,
+      kegiatanUtama: `Peningkatan variasi & kompleksitas pekerjaan nyata di ${ctx.dudiName}, tindak lanjut pengulangan khusus pada indikator yang masih bernilai 0, serta mulai mengumpulkan data observasi alur bisnis, pelanggan, dan peluang wirausaha.`,
+      targetBukti: "Job Sheet Penugasan 3, perbaikan indikator skor 0, kerangka laporan observasi bisnis.",
+    },
+    {
+      bulanKe: "Bulan 5 (Minggu 17–20)",
+      fokusTahap: "Kemandirian Kerja & Penyusunan Portofolio / Laporan PKL",
+      keterkaitanTp: `${instShort(0, "TP DUDI 1")}; ${instShort(1, "TP DUDI 2")}; ${teachShort(0, "TP Guru 1")}; ${teachShort(1, "TP Guru 2")}`,
+      kegiatanUtama: `Pelaksanaan pekerjaan secara mandiri terawasi sesuai target waktu & standar mutu industri, kompilasi portofolio hasil kerja non-rahasia, serta pembimbingan penyusunan draf Laporan Akhir PKL bersama Guru Pembimbing.`,
+      targetBukti: "Portofolio bukti kerja, skor observasi lanjutan TP DUDI, draf Laporan PKL & logbook Bulan 5.",
+    },
+    {
+      bulanKe: "Bulan 6 (Minggu 21–24)",
+      fokusTahap: "Refleksi, Asesmen Sumatif Akhir & Presentasi Hasil PKL",
+      keterkaitanTp: `Seluruh TP Aktif (${instObjs.length} TP DUDI + ${teachObjs.length} TP Guru)`,
+      kegiatanUtama: `Pengisian Jurnal Refleksi Murid, asesmen sumatif akhir TP DUDI oleh Instruktur, verifikasi kelengkapan logbook (TP Guru 1), presentasi laporan alur bisnis & peluang wirausaha (TP Guru 2), serta konsolidasi Daftar Nilai Akhir PKL.`,
+      targetBukti: "Jurnal Refleksi, Laporan Akhir & bahan presentasi, Daftar Nilai Akhir PKL tervalidasi.",
+    },
+  ];
+
   const content: TeachingModuleContent = {
     dimensiProfilLulusan: profile.dimensi,
-    kesiapanMurid: `Murid kelas ${ctx.classSemester} Fase F konsentrasi ${ctx.concentration} telah menuntaskan pembelajaran dasar kejuruan di ${ctx.schoolName}. Kesiapan teknis dan pemahaman K3LH di ${ctx.dudiName} dipetakan melalui Asesmen Mandiri awal sebelum terlibat langsung pada pekerjaan nyata.${
+    kesiapanMurid: `Murid kelas ${ctx.classSemester} Fase F konsentrasi ${ctx.concentration} telah menuntaskan pembelajaran dasar kejuruan di ${ctx.schoolName}. Kesiapan teknis, sikap kerja, dan pemahaman K3LH selama PKL 6 bulan di ${ctx.dudiName} dipetakan melalui Asesmen Mandiri awal sebelum terlibat langsung pada pekerjaan nyata.${
       ctx.focusTopic?.trim() ? ` Fokus penugasan khusus: ${ctx.focusTopic.trim()}.` : ""
     }`,
-    karakteristikMateri: `Materi esensial mencakup ${ctx.objectives.length} Tujuan Pembelajaran (${instObjs.length} TP teknis oleh Instruktur DUDI dan ${teachObjs.length} TP monitoring/refleksi oleh Guru Pembimbing) dengan total ${ctx.objectives.reduce(
+    karakteristikMateri: `Materi esensial program PKL 6 bulan mencakup ${ctx.objectives.length} Tujuan Pembelajaran (${instObjs.length} TP teknis oleh Instruktur DUDI dan ${teachObjs.length} TP monitoring/refleksi/alur bisnis oleh Guru Pembimbing) dengan total ${ctx.objectives.reduce(
       (a, o) => a + o.indicators.length,
       0
     )} indikator observasi biner (0/1). Lingkup utama meliputi: ${
@@ -503,31 +563,33 @@ export function buildTemplateTeachingModule(ctx: ModuleBuildContext): {
     }.`,
     posisiKerja: jobTitleText,
     lintasDisiplin: profile.lintasDisiplin,
-    praktikPedagogis: `Pembelajaran berbasis pengalaman kerja nyata (experiential learning) dan pembelajaran mendalam (berkesadaran, bermakna, menggembirakan) melalui ${profile.pedagogiFocus} di ${ctx.dudiName}.`,
+    praktikPedagogis: `Pembelajaran berbasis kontekstual pengalaman kerja nyata (experiential learning) selama 6 bulan dengan pendekatan Pembelajaran Mendalam (berkesadaran, bermakna, menggembirakan) melalui ${profile.pedagogiFocus} di ${ctx.dudiName}.`,
     lingkunganPembelajaran: `Dilaksanakan pada ${profile.lingkunganDesc} di ${ctx.dudiName}${
       ctx.dudiAddress ? ` (${ctx.dudiAddress})` : ""
-    }, terintegrasi dengan budaya kerja profesional, target kualitas, etika komunikasi, dan ruang refleksi bersama guru pembimbing.`,
+    }, terintegrasi dengan budaya kerja profesional, target kualitas, etika komunikasi, keselamatan kerja (K3LH), serta ruang refleksi dan pelaporan bersama guru pembimbing.`,
     kemitraanPembelajaran: [
-      `Instruktur Dunia Kerja (${ctx.instructorName} — ${ctx.dudiName}) sebagai mentor lapangan, pembimbing teknis harian, dan penilai TP observasi proses.`,
+      `Instruktur Dunia Kerja (${ctx.instructorName} — ${ctx.dudiName}) sebagai mentor lapangan, pembimbing teknis harian, dan penilai TP observasi proses selama 6 bulan.`,
       `Guru Pembimbing PKL (${ctx.teacherName}${
         ctx.teacherNip ? `, NIP. ${ctx.teacherNip}` : ""
-      } — ${ctx.schoolName}) sebagai fasilitator, pemantau logbook/kehadiran, pembimbing laporan, dan penilai TP refleksi/presentasi.`,
+      } — ${ctx.schoolName}) sebagai fasilitator, pemantau logbook/kehadiran berkala, pembimbing laporan, dan penilai TP refleksi/presentasi alur bisnis.`,
       `Tim guru produktif konsentrasi ${ctx.concentration} dan rekan kerja di unit operasional ${ctx.dudiName}.`,
     ],
     pemanfaatanDigital: [
       ...profile.digitalTools,
       "Portal SIM-Nilai PKL SMK (Magic Link + PIN 6-digit) untuk pencatatan rubrik observasi biner 0/1 oleh instruktur secara cepat dari HP.",
     ],
-    deskripsiPelaksanaan: `Perencanaan pembelajaran ini dirancang untuk memfasilitasi murid mencapai ${
+    deskripsiPelaksanaan: `Perencanaan pembelajaran PKL berdurasi 6 bulan (24 minggu) ini dirancang untuk memfasilitasi murid mencapai ${
       ctx.objectives.length
-    } Tujuan Pembelajaran PKL secara terarah di ${ctx.dudiName}. Diawali orientasi bisnis proses, POS, K3LH, dan validasi Asesmen Mandiri (tahap Memahami); dilanjutkan keterlibatan bertahap pada tugas kerja nyata ${
+    } Tujuan Pembelajaran (${instObjs.length} TP Instruktur DUDI dan ${teachObjs.length} TP Guru Pembimbing) secara terstruktur di ${ctx.dudiName}. Diawali Orientasi 8 JP pada Minggu 1 Bulan 1 mencakup bisnis proses, POS, K3LH, dan validasi Asesmen Mandiri (tahap Memahami); dilanjutkan keterlibatan bertahap sepanjang Bulan 1–5 pada tugas kerja nyata ${
       uniqueCategories.length > 0
         ? `(${uniqueCategories.slice(0, 4).join(", ")})`
         : ""
-    } melalui asistensi, praktik mandiri terawasi, dan umpan balik berulang (tahap Mengaplikasi); serta ditutup penelaahan jurnal refleksi, laporan PKL, identifikasi peluang wirausaha, dan presentasi akhir bersama guru pembimbing (tahap Merefleksi).`,
+    } melalui asistensi, praktik terawasi, praktik mandiri, pengulangan indikator bernilai 0, dan monitoring tengah PKL (tahap Mengaplikasi); serta ditutup pada Bulan 5–6 dengan penelaahan Jurnal Refleksi, verifikasi logbook, penyusunan laporan observasi alur bisnis & peluang wirausaha, presentasi akhir, dan konsolidasi nilai sumatif (tahap Merefleksi).`,
     orientasiLokasi: `${ctx.dudiName}${ctx.dudiAddress ? ` — ${ctx.dudiAddress}` : ""}`,
+    durasiOrientasi: "8 JP (Minggu 1 — Bulan 1)",
+    rencanaEnamBulan,
     aktivitasMemahami: {
-      judul: `Orientasi Alur Bisnis, POS & K3LH di ${ctx.dudiName}`,
+      judul: `Aktivitas 1: Orientasi 8 JP — Alur Bisnis, POS & K3LH di ${ctx.dudiName} (Bulan 1)`,
       prinsip: "Berkesadaran, Bermakna",
       langkah: [
         `Instruktur dunia kerja (${ctx.instructorName}) memperkenalkan struktur organisasi, alur bisnis, budaya kerja, dan tata tertib di ${ctx.dudiName}.`,
@@ -539,15 +601,15 @@ export function buildTemplateTeachingModule(ctx: ModuleBuildContext): {
       ],
     },
     aktivitasMengaplikasi: {
-      judul: `Praktik Kerja Nyata & Penugasan Terawasi (${jobTitleText})`,
+      judul: `Aktivitas 2: Praktik Kerja Nyata & Penugasan Terawasi (${jobTitleText} · Bulan 1–5)`,
       prinsip: "Berkesadaran, Bermakna, Menggembirakan",
       langkah: applySteps,
     },
     aktivitasMerefleksi: {
-      judul: "Refleksi Pengalaman Kerja, Laporan & Presentasi Observasi",
+      judul: "Aktivitas 3: Refleksi Pengalaman Kerja, Laporan & Presentasi Observasi (Bulan 5–6)",
       prinsip: "Berkesadaran, Bermakna, Menggembirakan",
       langkah: [
-        "Murid menelaah kembali pengalaman kerja, capaian kompetensi teknis (hard skills), dan sikap kerja (soft skills) yang diperoleh selama praktik di " + ctx.dudiName + ".",
+        "Murid menelaah kembali pengalaman kerja selama 6 bulan, capaian kompetensi teknis (hard skills), dan sikap kerja (soft skills) yang diperoleh di " + ctx.dudiName + ".",
         "Murid mengisi Jurnal Refleksi mengenai tantangan lapangan, solusi yang dilakukan, serta keterampilan yang perlu ditingkatkan.",
         "Instruktur dan Guru Pembimbing memfasilitasi diskusi umpan balik reflektif guna memperkuat kesiapan kerja dan kemandirian murid.",
         teachObjs.length > 0
@@ -641,7 +703,6 @@ export async function generateTeachingModuleWithGemini(
     };
   }
 
-  const model = aiCfg.model || DEFAULT_GEMINI_MODEL;
   const tpBrief = ctx.objectives
     .map((o, i) => {
       const inds = o.indicators
@@ -655,7 +716,7 @@ export async function generateTeachingModuleWithGemini(
     .join("\n\n");
 
   const prompt = `Anda adalah pakar kurikulum SMK Indonesia (Pusat Kurikulum dan Pembelajaran 2026).
-Susun **Modul Perencanaan Pembelajaran Mendalam PKL** berbahasa Indonesia formal, operasional, konkret, dan 100% spesifik untuk mitra dunia kerja berikut, mengacu pada *Panduan Mata Pelajaran Praktik Kerja Lapangan SMK Revisi 27 Agustus 2026* (Hal. 51–63, 79–97, 210–215).
+Susun **Modul Perencanaan Pembelajaran Mendalam PKL (Durasi 6 Bulan / 24 Minggu)** berbahasa Indonesia formal, operasional, konkret, dan 100% spesifik untuk mitra dunia kerja berikut, mengacu pada *Panduan Mata Pelajaran Praktik Kerja Lapangan SMK Revisi 27 Agustus 2026* (Hal. 40, 51–63, 75–97, 118–125, 210–215).
 
 DATA KONTEKS ASLI:
 - Sekolah: ${ctx.schoolName}
@@ -666,209 +727,100 @@ DATA KONTEKS ASLI:
 - Konsentrasi Keahlian: ${ctx.concentration}
 - Posisi/Job Title Murid: ${ctx.jobTitles.join(", ") || "Sesuai unit kerja DUDI"}
 - Kelas / Semester: ${ctx.classSemester} (Fase F)
-- Alokasi Waktu: ${ctx.duration}
+- Alokasi Waktu: ${ctx.duration} (Program PKL 6 Bulan · Orientasi 8 JP di Minggu 1)
 - KKM Sekolah: ${ctx.kkm}
 ${ctx.customTitle ? `- Permintaan Judul: ${ctx.customTitle}` : ""}
 ${ctx.focusTopic ? `- Fokus / Catatan Khusus Guru: ${ctx.focusTopic}` : ""}
 
-DAFTAR TUJUAN PEMBELAJARAN & INDIKATOR OBSERVASI (0/1) AKTUAL:
-${tpBrief || "(Belum ada TP terdaftar — buatlah aktivitas sesuai konsentrasi keahlian dan karakteristik DUDI tersebut.)"}
+DAFTAR TUJUAN PEMBELAJARAN & INDIKATOR OBSERVASI (0/1) AKTUAL (CAKUP TP DUDI DAN TP GURU):
+${tpBrief || "(Belum ada TP terdaftar — buatlah aktivitas 6 bulan sesuai konsentrasi keahlian dan karakteristik DUDI tersebut.)"}
 
 ATURAN OUTPUT:
-Kembalikan HANYA 1 objek JSON valid (tanpa teks pembuka/penutup) dengan struktur persis:
+Kembalikan HANYA 1 objek JSON valid (tanpa teks pembuka/penutup) dengan kunci PERSIS berikut:
 {
-  "title": "string judul modul ringkas & spesifik (maks 180 karakter)",
+  "title": "string judul modul ringkas (maks 180 karakter)",
   "dimensiProfilLulusan": ["pilih 4-6 dari: Keimanan dan Ketakwaan terhadap Tuhan YME, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Kesehatan, Komunikasi"],
-  "kesiapanMurid": "string 2-3 kalimat spesifik",
-  "karakteristikMateri": "string 2-3 kalimat spesifik",
-  "posisiKerja": "string ringkas",
-  "lintasDisiplin": ["3-4 mapel relevan + kaitannya"],
-  "praktikPedagogis": "string 2-4 kalimat",
-  "lingkunganPembelajaran": "string 2-3 kalimat menyebut nama DUDI",
-  "kemitraanPembelajaran": ["3-4 poin pihak mitra & perannya"],
-  "pemanfaatanDigital": ["3-5 poin software/alat digital nyata jurusan ini"],
-  "deskripsiPelaksanaan": "string 2 paragraf ringkas mencakup orientasi, praktik mengaplikasi, dan refleksi",
-  "orientasiLokasi": "string lokasi di DUDI",
-  "aktivitasMemahami": {
-    "judul": "string",
-    "prinsip": "Berkesadaran, Bermakna",
-    "langkah": ["5-7 langkah bernomor operasional"]
-  },
-  "aktivitasMengaplikasi": {
-    "judul": "string",
-    "prinsip": "Berkesadaran, Bermakna, Menggembirakan",
-    "langkah": ["6-9 langkah teknis spesifik mengacu indikator TP DUDI"]
-  },
-  "aktivitasMerefleksi": {
-    "judul": "string",
-    "prinsip": "Berkesadaran, Bermakna, Menggembirakan",
-    "langkah": ["3-5 langkah refleksi & evaluasi"]
-  },
-  "asesmenMandiri": [
-    {"category": "string", "statement": "pernyataan Benar/Salah kontekstual", "expectedAnswer": "Benar atau Salah"}
-  ],
-  "jurnalRefleksi": ["4-5 pertanyaan refleksi terbuka yang konkret"],
-  "jobSheet": {
-    "namaPekerjaan": "string nama proyek/tugas kerja nyata",
-    "estimasiDurasi": "string durasi realistis",
-    "ketentuanK3lh": ["3-5 poin K3LH/APD/NDA nyata"],
-    "langkahKerja": [
-      {"title": "nama tahap", "instruction": "instruksi isian lembar kerja murid"}
-    ]
-  },
-  "strategiAsesmen": {
-    "awal": "string",
-    "proses": "string",
-    "akhir": "string"
-  },
-  "tindakLanjut": {
-    "kompetenTinggi": "string (rentang 81-100)",
-    "kompetenPengulangan": "string (rentang ${ctx.kkm}-80)",
-    "belumKompeten": "string (rentang < ${ctx.kkm})"
-  }
+  "kesiapanMurid": "string 2-3 kalimat",
+  "karakteristikMateri": "string 2-3 kalimat",
+  "posisiKerja": "string",
+  "lintasDisiplin": ["3-4 mapel relevan"],
+  "praktikPedagogis": "string",
+  "lingkunganPembelajaran": "string",
+  "kemitraanPembelajaran": ["3-4 poin"],
+  "pemanfaatanDigital": ["3-5 poin"],
+  "deskripsiPelaksanaan": "string 2 paragraf ringkas (durasi 6 bulan)",
+  "orientasiLokasi": "string",
+  "durasiOrientasi": "8 JP (Minggu 1 — Bulan 1)",
+  "rencanaEnamBulan": [{"bulanKe":"Bulan 1 (Minggu 1–4)","fokusTahap":"...","keterkaitanTp":"...","kegiatanUtama":"...","targetBukti":"..."}],
+  "aktivitasMemahami": {"judul":"string","prinsip":"Berkesadaran, Bermakna","langkah":["5-6 langkah"]},
+  "aktivitasMengaplikasi": {"judul":"string","prinsip":"Berkesadaran, Bermakna, Menggembirakan","langkah":["6-8 langkah"]},
+  "aktivitasMerefleksi": {"judul":"string","prinsip":"Berkesadaran, Bermakna, Menggembirakan","langkah":["3-5 langkah"]},
+  "asesmenMandiri": [{"category":"string","statement":"pernyataan Benar/Salah","expectedAnswer":"Benar atau Salah"}],
+  "jurnalRefleksi": ["4-5 pertanyaan refleksi terbuka"],
+  "jobSheet": {"namaPekerjaan":"string","estimasiDurasi":"string","ketentuanK3lh":["3-5 poin"],"langkahKerja":[{"title":"string","instruction":"string"}]},
+  "strategiAsesmen": {"awal":"string","proses":"string","akhir":"string"},
+  "tindakLanjut": {"kompetenTinggi":"string (81-100)","kompetenPengulangan":"string (${ctx.kkm}-80)","belumKompeten":"string (< ${ctx.kkm})"}
 }
-Pastikan "asesmenMandiri" berisi 8 pernyataan (campuran 5-6 Benar dan 2-3 Salah sebagai pengecoh edukatif seperti contoh Panduan PKL Hal. 54 & 210), dan "jobSheet.langkahKerja" berisi 5-6 tahapan nyata. Jangan mengarang fakta pribadi atau data fiktif rahasia.`;
+Pastikan:
+1. "rencanaEnamBulan" berisi tepat 6 item: "Bulan 1 (Minggu 1–4)" s.d. "Bulan 6 (Minggu 21–24)", mengaitkan baik TP Instruktur DUDI maupun TP Guru Pembimbing.
+2. "asesmenMandiri" berisi 8 pernyataan (campuran 5-6 Benar dan 2-3 Salah sebagai pengecoh edukatif seperti contoh Panduan PKL Hal. 54 & 210).
+3. "jobSheet.langkahKerja" berisi 5-6 tahapan nyata.
+4. Jangan mengarang data pribadi rahasia; hindari tanda kutip ganda mentah di dalam nilai string.`;
+
+  const primaryModel = aiCfg.model || DEFAULT_GEMINI_MODEL;
+  const baseCandidates = [
+    primaryModel,
+    "gemini-3-flash-preview",
+    "gemini-3.5-flash",
+    "gemini-3.5-flash-lite",
+  ];
+  const modelCandidates = Array.from(new Set(baseCandidates));
+
+  const requestBodyJsonOnly = JSON.stringify({
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.35,
+      maxOutputTokens: 12288,
+      responseMimeType: "application/json",
+    },
+  });
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 55_000);
+  let model = primaryModel;
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      model
-    )}:generateContent?key=${encodeURIComponent(aiCfg.apiKey)}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 12288,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            required: [
-              "title",
-              "dimensiProfilLulusan",
-              "kesiapanMurid",
-              "karakteristikMateri",
-              "posisiKerja",
-              "lintasDisiplin",
-              "praktikPedagogis",
-              "lingkunganPembelajaran",
-              "kemitraanPembelajaran",
-              "pemanfaatanDigital",
-              "deskripsiPelaksanaan",
-              "orientasiLokasi",
-              "aktivitasMemahami",
-              "aktivitasMengaplikasi",
-              "aktivitasMerefleksi",
-              "asesmenMandiri",
-              "jurnalRefleksi",
-              "jobSheet",
-              "strategiAsesmen",
-              "tindakLanjut",
-            ],
-            properties: {
-              title: { type: "STRING" },
-              dimensiProfilLulusan: { type: "ARRAY", items: { type: "STRING" } },
-              kesiapanMurid: { type: "STRING" },
-              karakteristikMateri: { type: "STRING" },
-              posisiKerja: { type: "STRING" },
-              lintasDisiplin: { type: "ARRAY", items: { type: "STRING" } },
-              praktikPedagogis: { type: "STRING" },
-              lingkunganPembelajaran: { type: "STRING" },
-              kemitraanPembelajaran: { type: "ARRAY", items: { type: "STRING" } },
-              pemanfaatanDigital: { type: "ARRAY", items: { type: "STRING" } },
-              deskripsiPelaksanaan: { type: "STRING" },
-              orientasiLokasi: { type: "STRING" },
-              aktivitasMemahami: {
-                type: "OBJECT",
-                required: ["judul", "prinsip", "langkah"],
-                properties: {
-                  judul: { type: "STRING" },
-                  prinsip: { type: "STRING" },
-                  langkah: { type: "ARRAY", items: { type: "STRING" } },
-                },
-              },
-              aktivitasMengaplikasi: {
-                type: "OBJECT",
-                required: ["judul", "prinsip", "langkah"],
-                properties: {
-                  judul: { type: "STRING" },
-                  prinsip: { type: "STRING" },
-                  langkah: { type: "ARRAY", items: { type: "STRING" } },
-                },
-              },
-              aktivitasMerefleksi: {
-                type: "OBJECT",
-                required: ["judul", "prinsip", "langkah"],
-                properties: {
-                  judul: { type: "STRING" },
-                  prinsip: { type: "STRING" },
-                  langkah: { type: "ARRAY", items: { type: "STRING" } },
-                },
-              },
-              asesmenMandiri: {
-                type: "ARRAY",
-                items: {
-                  type: "OBJECT",
-                  required: ["category", "statement", "expectedAnswer"],
-                  properties: {
-                    category: { type: "STRING" },
-                    statement: { type: "STRING" },
-                    expectedAnswer: { type: "STRING", enum: ["Benar", "Salah"] },
-                  },
-                },
-              },
-              jurnalRefleksi: { type: "ARRAY", items: { type: "STRING" } },
-              jobSheet: {
-                type: "OBJECT",
-                required: ["namaPekerjaan", "estimasiDurasi", "ketentuanK3lh", "langkahKerja"],
-                properties: {
-                  namaPekerjaan: { type: "STRING" },
-                  estimasiDurasi: { type: "STRING" },
-                  ketentuanK3lh: { type: "ARRAY", items: { type: "STRING" } },
-                  langkahKerja: {
-                    type: "ARRAY",
-                    items: {
-                      type: "OBJECT",
-                      required: ["title", "instruction"],
-                      properties: {
-                        title: { type: "STRING" },
-                        instruction: { type: "STRING" },
-                      },
-                    },
-                  },
-                },
-              },
-              strategiAsesmen: {
-                type: "OBJECT",
-                required: ["awal", "proses", "akhir"],
-                properties: {
-                  awal: { type: "STRING" },
-                  proses: { type: "STRING" },
-                  akhir: { type: "STRING" },
-                },
-              },
-              tindakLanjut: {
-                type: "OBJECT",
-                required: ["kompetenTinggi", "kompetenPengulangan", "belumKompeten"],
-                properties: {
-                  kompetenTinggi: { type: "STRING" },
-                  kompetenPengulangan: { type: "STRING" },
-                  belumKompeten: { type: "STRING" },
-                },
-              },
-            },
-          },
-        },
-      }),
-      signal: controller.signal,
-      cache: "no-store",
-    });
+    let res: Response | null = null;
+    let rawText = "";
+    let lastErrDetail = "";
 
-    const rawText = await res.text();
-    if (!res.ok) {
+    const tried = new Set<string>();
+    const queue = [...modelCandidates];
+    let didDiscoverExtras = false;
+    let attemptCount = 0;
+
+    while (queue.length > 0 && attemptCount < 5) {
+      const nextModel = queue.shift()!;
+      if (tried.has(nextModel)) continue;
+      tried.add(nextModel);
+      attemptCount++;
+      model = nextModel;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        model
+      )}:generateContent?key=${encodeURIComponent(aiCfg.apiKey)}`;
+
+      // Gunakan JSON mode ringan terlebih dahulu (lebih cepat & tidak memicu 503 grammar compiler pada skema besar);
+      // jika 400 terkait MIME, coba body dengan responseSchema.
+      res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: requestBodyJsonOnly,
+        signal: controller.signal,
+        cache: "no-store",
+      });
+      rawText = await res.text();
+      if (res.ok) break;
+
       let detail = `HTTP ${res.status}`;
       try {
         const j = JSON.parse(rawText);
@@ -876,12 +828,61 @@ Pastikan "asesmenMandiri" berisi 8 pernyataan (campuran 5-6 Benar dan 2-3 Salah 
       } catch {
         // ignore
       }
+      lastErrDetail = detail;
+
+      // Bila 401/403 (API key tidak valid/diblokir), hentikan segera
+      if (res.status === 401 || res.status === 403) {
+        break;
+      }
+
+      // Bila 503 sesaat pada percobaan pertama primaryModel, tunggu 1,2 dtk lalu coba ulang 1x
+      if (res.status === 503 && attemptCount === 1) {
+        await new Promise((r) => setTimeout(r, 1200));
+        const retryRes = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: requestBodyJsonOnly,
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        const retryText = await retryRes.text();
+        if (retryRes.ok) {
+          res = retryRes;
+          rawText = retryText;
+          break;
+        }
+      }
+
+      // Bila gagal 404/503/429/500, perkaya antrean failover dari daftar model aktif kunci API ini
+      if ([503, 429, 404, 500].includes(res.status)) {
+        if (!didDiscoverExtras) {
+          didDiscoverExtras = true;
+          const discovered = await fetchCompatibleGeminiModels(aiCfg.apiKey).catch(
+            () => ({ ok: false, models: [] })
+          );
+          if (discovered.ok) {
+            for (const dm of discovered.models.slice(0, 6)) {
+              if (!tried.has(dm.id) && !queue.includes(dm.id)) {
+                queue.push(dm.id);
+              }
+            }
+          }
+        }
+        continue;
+      }
+      break;
+    }
+
+    if (!res || !res.ok) {
       return {
         ok: false,
         title: fallback.title,
         content: fallback.content,
         modelUsed: model,
-        warning: `Gagal memanggil Gemini (${redactSecret(detail, aiCfg.apiKey)}). Sistem menyediakan draf dari Template Lokal 2026 sebagai cadangan.`,
+        warning: `Gagal memanggil Gemini (${redactSecret(
+          lastErrDetail || "HTTP error",
+          aiCfg.apiKey
+        )}). Sistem menyediakan draf dari Template Lokal 2026 sebagai cadangan.`,
       };
     }
 
@@ -994,6 +995,19 @@ Pastikan "asesmenMandiri" berisi 8 pernyataan (campuran 5-6 Benar dan 2-3 Salah 
           .filter((st) => st.title.length >= 2 && st.instruction.length >= 3)
           .slice(0, 12)
       : [];
+    const clampedSixMonths = Array.isArray(rawObj.rencanaEnamBulan)
+      ? rawObj.rencanaEnamBulan
+          .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === "object"))
+          .map((m, idx) => ({
+            bulanKe: clampStr(m.bulanKe, `Bulan ${idx + 1}`, 80, 2),
+            fokusTahap: clampStr(m.fokusTahap, "", 200, 3),
+            keterkaitanTp: clampStr(m.keterkaitanTp, "", 500, 0),
+            kegiatanUtama: clampStr(m.kegiatanUtama, "", 700, 5),
+            targetBukti: clampStr(m.targetBukti, "", 400, 0),
+          }))
+          .filter((m) => m.fokusTahap.length >= 3 && m.kegiatanUtama.length >= 5)
+          .slice(0, 12)
+      : [];
 
     // Merge aman dengan fallback agar field opsional tetap valid, dan KUNCI snapshot `objectives` asli DB!
     const merged = {
@@ -1061,6 +1075,16 @@ Pastikan "asesmenMandiri" berisi 8 pernyataan (campuran 5-6 Benar dan 2-3 Salah 
         200,
         1
       ),
+      durasiOrientasi: clampStr(
+        rawObj.durasiOrientasi,
+        fallback.content.durasiOrientasi ?? "8 JP (Minggu 1 — Bulan 1)",
+        120,
+        2
+      ),
+      rencanaEnamBulan:
+        clampedSixMonths.length >= 4
+          ? clampedSixMonths
+          : fallback.content.rencanaEnamBulan,
       aktivitasMemahami: clampPhase(
         rawObj.aktivitasMemahami,
         fallback.content.aktivitasMemahami,
@@ -1220,6 +1244,37 @@ export function buildModuleWordHtml(params: {
   const li = (items: string[]) =>
     items.map((x) => `<li>${e(x)}</li>`).join("");
 
+  const instObjectives = c.objectives.filter((o) => o.assessorRole === "INSTRUCTOR");
+  const teachObjectives = c.objectives.filter((o) => o.assessorRole === "TEACHER");
+
+  const profilChecksHtml = PROFIL_LULUSAN_OPTIONS.map((dim) => {
+    const checked = c.dimensiProfilLulusan.some(
+      (d) => d.trim().toLowerCase() === dim.toLowerCase()
+    );
+    return `<td style="width:25%;border:1px solid #444;padding:4pt 6pt;font-size:9pt">${
+      checked ? "&#9745;" : "&#9744;"
+    } ${e(dim)}</td>`;
+  });
+  const profilRowsHtml = `<tr>${profilChecksHtml.slice(0, 4).join("")}</tr><tr>${profilChecksHtml
+    .slice(4, 8)
+    .join("")}</tr>`;
+
+  const sixMonthHtml =
+    c.rencanaEnamBulan && c.rencanaEnamBulan.length > 0
+      ? `<h3>8. Matriks Program Pembelajaran PKL 6 Bulan (24 Minggu)</h3>
+      <table>
+        <thead><tr><th style="width:105px">Periode</th><th style="width:130px">Tahap / Fokus</th><th style="width:135px">Keterkaitan TP</th><th>Kegiatan Utama di DUDI &amp; Sekolah</th><th style="width:125px">Target Bukti</th></tr></thead>
+        <tbody>
+          ${c.rencanaEnamBulan
+            .map(
+              (m) =>
+                `<tr><td><strong>${e(m.bulanKe)}</strong></td><td>${e(m.fokusTahap)}</td><td>${e(m.keterkaitanTp || "-")}</td><td>${e(m.kegiatanUtama)}</td><td>${e(m.targetBukti || "-")}</td></tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>`
+      : "";
+
   const tpHtml = c.objectives
     .map(
       (o, i) => `
@@ -1282,17 +1337,35 @@ export function buildModuleWordHtml(params: {
     <tr><td><strong>Guru Pembimbing PKL</strong></td><td>: ${e(params.teacherName)}${params.teacherNip ? ` (NIP. ${e(params.teacherNip)})` : ""}</td></tr>
   </table>
 
-  <h2>A. Identifikasi</h2>
-  <h3>1. Dimensi Profil Lulusan</h3>
-  <ol>${li(c.dimensiProfilLulusan)}</ol>
-  <h3>2. Kesiapan Murid</h3>
+  <h2>A. Identifikasi (Hal. 51 &amp; 75–77)</h2>
+  <h3>1. Kesiapan Murid</h3>
   <p>${e(c.kesiapanMurid)}</p>
-  <h3>3. Karakteristik Materi Pelajaran</h3>
+  <h3>2. Karakteristik Materi Pelajaran</h3>
   <p>${e(c.karakteristikMateri)}</p>
+  <h3>3. Dimensi Profil Lulusan</h3>
+  <table><tbody>${profilRowsHtml}</tbody></table>
 
-  <h2>B. Desain Pembelajaran</h2>
-  <h3>1. Tujuan Pembelajaran</h3>
-  <ol>${c.objectives.map((o) => `<li>${e(o.title)} <em>(${o.assessorRole === "INSTRUCTOR" ? "Instruktur DUDI" : "Guru Pembimbing"})</em></li>`).join("") || "<li>Sesuai kesepakatan unit kerja DUDI.</li>"}</ol>
+  <h2>B. Desain Pembelajaran (Hal. 51–53 &amp; 77)</h2>
+  <h3>1. Tujuan Pembelajaran (${instObjectives.length} TP DUDI + ${teachObjectives.length} TP Guru)</h3>
+  <table>
+    <thead><tr><th style="width:34px">No</th><th style="width:120px">Penilai</th><th>Rumusan Tujuan Pembelajaran</th><th style="width:65px">Indikator</th><th style="width:50px">Bobot</th></tr></thead>
+    <tbody>
+      ${
+        c.objectives.length > 0
+          ? c.objectives
+              .map(
+                (o, i) =>
+                  `<tr><td style="text-align:center">${i + 1}.</td><td><strong>${
+                    o.assessorRole === "INSTRUCTOR" ? "Instruktur DUDI" : "Guru Pembimbing"
+                  }</strong></td><td>${e(o.title)}</td><td style="text-align:center">${
+                    o.indicators.length
+                  }</td><td style="text-align:center">${o.weight}</td></tr>`
+              )
+              .join("")
+          : `<tr><td colspan="5">Sesuai kesepakatan unit kerja DUDI.</td></tr>`
+      }
+    </tbody>
+  </table>
   ${c.lintasDisiplin.length > 0 ? `<h3>2. Lintas Disiplin Ilmu</h3><ul>${li(c.lintasDisiplin)}</ul>` : ""}
   <h3>3. Praktik Pedagogis</h3>
   <p>${e(c.praktikPedagogis)}</p>
@@ -1302,10 +1375,11 @@ export function buildModuleWordHtml(params: {
   <ul>${li(c.kemitraanPembelajaran)}</ul>
   <h3>6. Pemanfaatan Digital</h3>
   <ul>${li(c.pemanfaatanDigital)}</ul>
-  <h3>7. Deskripsi Pelaksanaan Pembelajaran</h3>
+  <h3>7. Deskripsi Pelaksanaan Pembelajaran (6 Bulan)</h3>
   <p>${e(c.deskripsiPelaksanaan).replace(/\n+/g, "</p><p>")}</p>
+  ${sixMonthHtml}
 
-  <h2>C. Langkah-langkah Pembelajaran (Lokasi: ${e(c.orientasiLokasi)})</h2>
+  <h2>C. Langkah-langkah Pembelajaran (Lokasi: ${e(c.orientasiLokasi)} · Orientasi: ${e(c.durasiOrientasi || "8 JP (Minggu 1 — Bulan 1)")})</h2>
   <table>
     <thead><tr><th style="width:170px">Pengalaman &amp; Prinsip</th><th>Aktivitas Pembelajaran</th></tr></thead>
     <tbody>

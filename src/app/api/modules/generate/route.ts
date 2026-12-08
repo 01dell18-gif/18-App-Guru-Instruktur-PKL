@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireTeacherApi } from "@/lib/auth";
-import { matchesConcentration, normalizeConcentrationKey } from "@/lib/consolidation";
+import {
+  matchTeacherObjectivesForDudi,
+  resolveDudiDisplayConcentration,
+} from "@/lib/dudi-matching";
 import { findProgramByConcentration } from "@/lib/concentrations";
+import { formatDateShortId } from "@/lib/format";
 import { moduleGenerateRequestSchema } from "@/lib/module-types";
 import {
   buildTemplateTeachingModule,
@@ -76,19 +80,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const inferredConcs = new Set<string>();
-    if (dudi.concentration.trim()) inferredConcs.add(dudi.concentration.trim());
-    else {
-      for (const lo of dudi.learningObjectives) {
-        if (lo.concentration?.trim()) inferredConcs.add(lo.concentration.trim());
-      }
-      for (const pl of dudi.placements) {
-        if (pl.student.concentration?.trim()) {
-          inferredConcs.add(pl.student.concentration.trim());
-        }
-      }
-    }
-    const targetConcs = Array.from(inferredConcs);
+    const placedStudentConcs = dudi.placements.map(
+      (pl) => pl.student.concentration
+    );
 
     let matchedTeacherObjectives: typeof dudi.learningObjectives = [];
     if (d.includeTeacherTps) {
@@ -103,19 +97,12 @@ export async function POST(req: Request) {
           indicators: { orderBy: [{ orderIndex: "asc" }, { createdAt: "asc" }] },
         },
       });
-      matchedTeacherObjectives = rawT.filter((lo) => {
-        if (lo.dudiId === dudi.id) return true;
-        if (!lo.concentration?.trim()) return true;
-        if (targetConcs.length === 0) {
-          const distinct = new Set(
-            rawT
-              .map((x) => normalizeConcentrationKey(x.concentration))
-              .filter(Boolean)
-          );
-          return distinct.size <= 1;
-        }
-        return targetConcs.some((c) => matchesConcentration(lo.concentration, c));
-      });
+      matchedTeacherObjectives = matchTeacherObjectivesForDudi(
+        dudi,
+        dudi.learningObjectives,
+        placedStudentConcs,
+        rawT
+      );
     }
 
     const allEligible = [...dudi.learningObjectives, ...matchedTeacherObjectives];
@@ -152,9 +139,13 @@ export async function POST(req: Request) {
       );
     }
 
+    const displayConc = resolveDudiDisplayConcentration(
+      dudi,
+      dudi.learningObjectives,
+      placedStudentConcs
+    );
     const concentration =
-      dudi.concentration.trim() ||
-      targetConcs[0] ||
+      displayConc.concentration ||
       selectedObjectives[0]?.concentration?.trim() ||
       "Konsentrasi Keahlian SMK";
     const programKeahlian =
@@ -175,14 +166,11 @@ export async function POST(req: Request) {
       if (dudi.placements.length > 0) {
         const starts = dudi.placements.map((p) => p.startDate.getTime());
         const ends = dudi.placements.map((p) => p.endDate.getTime());
-        const diffDays = Math.max(
-          1,
-          Math.round((Math.max(...ends) - Math.min(...starts)) / 86_400_000)
-        );
-        const months = Math.max(1, Math.round(diffDays / 30));
-        duration = `± ${months} Bulan (${diffDays} hari kalender · menyesuaikan pekerjaan DUDI)`;
+        const minStart = new Date(Math.min(...starts));
+        const maxEnd = new Date(Math.max(...ends));
+        duration = `6 Bulan (${formatDateShortId(minStart)} – ${formatDateShortId(maxEnd)} · Orientasi 8 JP + Praktik Kerja DUDI)`;
       } else {
-        duration = "Disesuaikan dengan kondisi pekerjaan di dunia kerja";
+        duration = "6 Bulan (24 Minggu · Orientasi 8 JP + Praktik Kerja DUDI)";
       }
     }
 

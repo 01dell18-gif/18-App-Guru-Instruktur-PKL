@@ -357,7 +357,8 @@ export async function fetchCompatibleGeminiModels(
         supportedGenerationMethods?: string[];
       }>;
     };
-    const EXCLUDE_RE = /(tts|image|banana|transcribe|embedding|aqa|robotics|veo|imagen|audio)/i;
+    const EXCLUDE_RE =
+      /(tts|image|banana|transcribe|embedding|aqa|robotics|veo|imagen|audio|lyria|deep-research|computer-use|antigravity-preview|customtools|gemini-2\.5|gemini-2\.0|gemini-1\.)/i;
     const models: GeminiModelOption[] = (json.models ?? [])
       .filter(
         (m) =>
@@ -400,106 +401,198 @@ export async function fetchCompatibleGeminiModels(
 
 export async function testGeminiConnection(
   apiKey: string,
-  modelId: string
+  modelId: string,
+  options?: { autoSelectForKey?: boolean }
 ): Promise<{
   ok: boolean;
   statusCode: number | null;
   latencyMs: number;
   model: string;
+  requestedModel: string;
+  autoSelectedModel: boolean;
+  autoSelectReason?: string;
   replyPreview: string;
   error?: string;
   models: GeminiModelOption[];
 }> {
-  const safeModel = modelId.trim() || DEFAULT_GEMINI_MODEL;
-  const listPromise = fetchCompatibleGeminiModels(apiKey);
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20_000);
-  const started = Date.now();
-  try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      safeModel
-    )}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: "Balas singkat dalam 1 kalimat: Koneksi Gemini API aktif." }],
-          },
-        ],
-        generationConfig: {
-          maxOutputTokens: 256,
-          temperature: 0.1,
-        },
-      }),
-      signal: controller.signal,
-      cache: "no-store",
-    });
-    const latencyMs = Date.now() - started;
-    const raw = await res.text();
-    const listRes = await listPromise;
-    if (!res.ok) {
-      let errMsg = `HTTP ${res.status}`;
-      try {
-        const parsed = JSON.parse(raw);
-        if (parsed?.error?.message) {
-          errMsg = `HTTP ${res.status}: ${parsed.error.message}`;
-        }
-      } catch {
-        errMsg = `HTTP ${res.status}: ${raw.slice(0, 200)}`;
+  const requestedModel = modelId.trim() || DEFAULT_GEMINI_MODEL;
+  // Langkah 1: Deteksi daftar model aktual yang didukung oleh Kode API yang sedang diuji
+  const listRes = await fetchCompatibleGeminiModels(apiKey);
+  const discoveredModels = listRes.ok ? listRes.models : [];
+
+  // Tentukan urutan kandidat model yang akan diuji:
+  // - Bila sedang menguji key baru (autoSelectForKey) atau model pilihan tidak terdaftar pada key ini,
+  //   prioritaskan model paling direkomendasikan dari daftar kompatibel milik key tersebut.
+  const isRequestedSupported =
+    discoveredModels.length === 0 ||
+    discoveredModels.some((m) => m.id === requestedModel);
+
+  const candidates: string[] = [];
+  let initialReason: string | undefined;
+
+  if (discoveredModels.length > 0) {
+    if (options?.autoSelectForKey) {
+      // Pilih model terbaik dari key ini (utamakan pilihan saat ini bila ada di 3 besar dan cepat, selain itu top-1)
+      const topFastIds = new Set(
+        discoveredModels.slice(0, 3).map((m) => m.id)
+      );
+      if (isRequestedSupported && topFastIds.has(requestedModel)) {
+        candidates.push(requestedModel);
+      } else {
+        candidates.push(discoveredModels[0].id);
+        initialReason = `Dipilih otomatis model paling kompatibel & cepat untuk Kode API ini (${discoveredModels[0].id}).`;
       }
+    } else if (isRequestedSupported) {
+      candidates.push(requestedModel);
+    } else {
+      candidates.push(discoveredModels[0].id);
+      initialReason = `Model "${requestedModel}" tidak didukung oleh Kode API ini; dialihkan otomatis ke ${discoveredModels[0].id}.`;
+    }
+    // Tambahkan maksimal 2 kandidat cadangan tercepat bila ping pertama gagal 404/unsupported
+    for (const m of discoveredModels) {
+      if (candidates.length >= 3) break;
+      if (!candidates.includes(m.id)) candidates.push(m.id);
+    }
+  } else {
+    candidates.push(requestedModel);
+  }
+
+  let lastResult: {
+    ok: boolean;
+    statusCode: number | null;
+    latencyMs: number;
+    model: string;
+    replyPreview: string;
+    error?: string;
+  } = {
+    ok: false,
+    statusCode: null,
+    latencyMs: 0,
+    model: candidates[0] || requestedModel,
+    replyPreview: "",
+    error: listRes.error || "Gagal menguji koneksi Gemini.",
+  };
+
+  for (let i = 0; i < candidates.length; i++) {
+    const safeModel = candidates[i];
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20_000);
+    const started = Date.now();
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        safeModel
+      )}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [
+                { text: "Balas singkat dalam 1 kalimat: Koneksi Gemini API aktif." },
+              ],
+            },
+          ],
+          generationConfig: {
+            maxOutputTokens: 256,
+            temperature: 0.1,
+          },
+        }),
+        signal: controller.signal,
+        cache: "no-store",
+      });
+      const latencyMs = Date.now() - started;
+      const raw = await res.text();
+      if (!res.ok) {
+        let errMsg = `HTTP ${res.status}`;
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed?.error?.message) {
+            errMsg = `HTTP ${res.status}: ${parsed.error.message}`;
+          }
+        } catch {
+          errMsg = `HTTP ${res.status}: ${raw.slice(0, 200)}`;
+        }
+        lastResult = {
+          ok: false,
+          statusCode: res.status,
+          latencyMs,
+          model: safeModel,
+          replyPreview: "",
+          error: redactSecret(errMsg, apiKey),
+        };
+        // Jika 401/403 (API key tidak valid/diblokir), jangan coba model lain
+        if (res.status === 401 || res.status === 403) {
+          break;
+        }
+        // Jika 404/400 (model tidak kompatibel/deprecated), lanjut ke kandidat berikutnya
+        if (res.status === 404 || res.status === 400) {
+          continue;
+        }
+        break;
+      }
+
+      const parsed = JSON.parse(raw) as {
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+        }>;
+      };
+      const reply =
+        parsed.candidates?.[0]?.content?.parts
+          ?.filter((p) => !p.thought)
+          .map((p) => p.text ?? "")
+          .join("")
+          .trim() || "OK (tanpa teks respons)";
+
+      const autoSelectedModel = safeModel !== requestedModel;
+      const autoSelectReason = autoSelectedModel
+        ? initialReason ||
+          `Model "${requestedModel}" tidak tersedia pada Kode API ini; otomatis memilih ${safeModel}.`
+        : undefined;
+
       return {
-        ok: false,
+        ok: true,
         statusCode: res.status,
         latencyMs,
         model: safeModel,
-        replyPreview: "",
-        error: redactSecret(errMsg, apiKey),
-        models: listRes.models,
+        requestedModel,
+        autoSelectedModel,
+        autoSelectReason,
+        replyPreview: reply.slice(0, 200),
+        models: discoveredModels,
       };
+    } catch (err) {
+      const latencyMs = Date.now() - started;
+      const rawMsg =
+        err instanceof Error
+          ? err.name === "AbortError"
+            ? "Timeout saat menguji generateContent (20 detik)."
+            : err.message
+          : "Gagal menguji koneksi Gemini.";
+      lastResult = {
+        ok: false,
+        statusCode: null,
+        latencyMs,
+        model: safeModel,
+        replyPreview: "",
+        error: redactSecret(rawMsg, apiKey),
+      };
+      // Jika timeout pada model lambat dan ada kandidat cepat lain, coba kandidat berikutnya
+      if (err instanceof Error && err.name === "AbortError" && i + 1 < candidates.length) {
+        continue;
+      }
+      break;
+    } finally {
+      clearTimeout(timer);
     }
-
-    const parsed = JSON.parse(raw) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string; thought?: boolean }> };
-      }>;
-    };
-    const reply =
-      parsed.candidates?.[0]?.content?.parts
-        ?.filter((p) => !p.thought)
-        .map((p) => p.text ?? "")
-        .join("")
-        .trim() || "OK (tanpa teks respons)";
-
-    return {
-      ok: true,
-      statusCode: res.status,
-      latencyMs,
-      model: safeModel,
-      replyPreview: reply.slice(0, 200),
-      models: listRes.models,
-    };
-  } catch (err) {
-    const latencyMs = Date.now() - started;
-    const listRes = await listPromise.catch(() => ({ ok: false, models: [] as GeminiModelOption[] }));
-    const rawMsg =
-      err instanceof Error
-        ? err.name === "AbortError"
-          ? "Timeout saat menguji generateContent (20 detik)."
-          : err.message
-        : "Gagal menguji koneksi Gemini.";
-    return {
-      ok: false,
-      statusCode: null,
-      latencyMs,
-      model: safeModel,
-      replyPreview: "",
-      error: redactSecret(rawMsg, apiKey),
-      models: listRes.models,
-    };
-  } finally {
-    clearTimeout(timer);
   }
+
+  return {
+    ...lastResult,
+    requestedModel,
+    autoSelectedModel: lastResult.model !== requestedModel,
+    autoSelectReason: initialReason,
+    models: discoveredModels,
+  };
 }

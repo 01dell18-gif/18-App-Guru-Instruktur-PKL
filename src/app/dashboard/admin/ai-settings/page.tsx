@@ -60,6 +60,7 @@ export default function AdminAiSettingsPage() {
   // Unlock gate state
   const [gatePassword, setGatePassword] = useState("");
   const [gateConfirm, setGateConfirm] = useState("");
+  const [showGatePw, setShowGatePw] = useState(false);
   const [gateError, setGateError] = useState<string | null>(null);
   const [unlocking, setUnlocking] = useState(false);
 
@@ -354,6 +355,19 @@ export default function AdminAiSettingsPage() {
         setModels(data.models);
         setModelsDiscovered(Boolean(data.modelsDiscovered));
       }
+      // Sinkronkan otomatis Model AI Generator agar 100% sesuai dengan Kode API yang diuji
+      if (typeof data.model === "string" && data.model.trim()) {
+        if (data.ok || data.autoSelectedModel) {
+          setModel(data.model.trim());
+        } else if (
+          data.modelsDiscovered &&
+          Array.isArray(data.models) &&
+          data.models.length > 0 &&
+          !data.models.some((m: GeminiModelOption) => m.id === model)
+        ) {
+          setModel(data.models[0].id);
+        }
+      }
       if (data.testedAt) setLastTestedAt(data.testedAt);
       if (typeof data.latencyMs === "number") setLastLatencyMs(data.latencyMs);
 
@@ -367,14 +381,34 @@ export default function AdminAiSettingsPage() {
                 {
                   time: nowTimeLabel(),
                   level: "INFO" as const,
-                  text: `Deteksi model: ${data.models.length} model teks kompatibel ditemukan.`,
+                  text: `Deteksi otomatis: ${data.models.length} model teks kompatibel dari Kode API ini.`,
+                },
+              ]
+            : []),
+          ...(data.autoSelectedModel
+            ? [
+                {
+                  time: nowTimeLabel(),
+                  level: "OK" as const,
+                  text:
+                    data.autoSelectReason ||
+                    `Model otomatis disesuaikan ke ${data.model} agar sesuai Kode API.`,
+                },
+              ]
+            : []),
+          ...(data.modelPersisted
+            ? [
+                {
+                  time: nowTimeLabel(),
+                  level: "INFO" as const,
+                  text: `Model aktif (${data.model}) otomatis diperbarui di database.`,
                 },
               ]
             : []),
           {
             time: nowTimeLabel(),
             level: "OK",
-            text: `HTTP ${data.statusCode ?? 200} OK · Latensi ${data.latencyMs} ms.`,
+            text: `HTTP ${data.statusCode ?? 200} OK · Model: ${data.model} · Latensi ${data.latencyMs} ms.`,
           },
           {
             time: nowTimeLabel(),
@@ -386,7 +420,7 @@ export default function AdminAiSettingsPage() {
                 {
                   time: nowTimeLabel(),
                   level: "INFO" as const,
-                  text: "Klik tombol 'Simpan Kode API' untuk menyimpan key ini secara permanen.",
+                  text: `Model telah disesuaikan ke ${data.model}. Klik 'Simpan Kode API' untuk menyimpan key & model ini secara permanen.`,
                 },
               ]
             : []),
@@ -520,15 +554,32 @@ export default function AdminAiSettingsPage() {
                   <KeyRound className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     id="aiGatePw"
-                    type="password"
+                    type={showGatePw ? "text" : "password"}
                     required
                     autoFocus
                     minLength={passwordConfigured ? 1 : 6}
                     value={gatePassword}
                     onChange={(e) => setGatePassword(e.target.value)}
                     placeholder="Masukkan password menu..."
-                    className="w-full rounded-xl bg-white pl-10 pr-3 py-2.5 text-sm text-ink"
+                    className="w-full rounded-xl bg-white pl-10 pr-10 py-2.5 text-sm text-ink"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowGatePw((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-muted hover:text-brand-950 hover:bg-slate-100 transition-colors"
+                    aria-label={
+                      showGatePw ? "Sembunyikan password" : "Tampilkan password"
+                    }
+                    title={
+                      showGatePw ? "Sembunyikan password" : "Tampilkan password"
+                    }
+                  >
+                    {showGatePw ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
                 </div>
               </div>
 
@@ -709,6 +760,12 @@ export default function AdminAiSettingsPage() {
                     if (!isEditingKey && !revealed && keyInput.includes("•")) {
                       setKeyInput("");
                       setIsEditingKey(true);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (isEditingKey && !keyInput.trim() && hasKey && maskedKey) {
+                      setKeyInput(maskedKey);
+                      setIsEditingKey(false);
                     }
                   }}
                   onChange={(e) => {

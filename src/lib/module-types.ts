@@ -25,6 +25,14 @@ export const jobSheetStepSchema = z.object({
   instruction: z.string().trim().min(3).max(500),
 });
 
+export const monthlyPhaseSchema = z.object({
+  bulanKe: z.string().trim().min(2).max(80),
+  fokusTahap: z.string().trim().min(3).max(200),
+  keterkaitanTp: z.string().trim().max(500).optional().default(""),
+  kegiatanUtama: z.string().trim().min(5).max(700),
+  targetBukti: z.string().trim().max(400).optional().default(""),
+});
+
 export const moduleObjectiveSnapshotSchema = z.object({
   id: z.string().optional(),
   title: z.string().trim().min(3).max(400),
@@ -66,6 +74,13 @@ export const teachingModuleContentSchema = z.object({
 
   // C. Langkah-langkah Pembelajaran (Memahami, Mengaplikasi, Merefleksi)
   orientasiLokasi: z.string().trim().max(200).default("Tempat PKL"),
+  durasiOrientasi: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .default("8 JP (Minggu 1 — Bulan 1)"),
+  rencanaEnamBulan: z.array(monthlyPhaseSchema).max(12).optional().default([]),
   aktivitasMemahami: z.object({
     judul: z.string().trim().min(2).max(200),
     prinsip: z.string().trim().max(160).default("Berkesadaran, Bermakna"),

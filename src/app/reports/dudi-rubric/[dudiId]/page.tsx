@@ -1,9 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import { getTeacherSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { matchesConcentration, normalizeConcentrationKey } from "@/lib/consolidation";
 import { normalizeScoringConfig } from "@/lib/scoring";
 import { resolveTeacherBranding } from "@/lib/branding-server";
+import {
+  matchTeacherObjectivesForDudi,
+  resolveDudiDisplayConcentration,
+} from "@/lib/dudi-matching";
 import {
   DudiRubricPrintClient,
   type DudiRubricPrintData,
@@ -88,38 +91,18 @@ export default async function DudiRubricReportPage({
     },
   });
 
-  // Cegah kebocoran TP Guru lintas jurusan jika dudi.concentration kosong:
-  // gunakan konsentrasi DUDI; jika kosong, ambil konsentrasi unik dari TP DUDI / murid ditempatkan.
-  const dudiConc = dudi.concentration.trim();
-  const inferredConcentrations = new Set<string>();
-  if (dudiConc) {
-    inferredConcentrations.add(dudiConc);
-  } else {
-    for (const lo of dudi.learningObjectives) {
-      if (lo.concentration?.trim()) inferredConcentrations.add(lo.concentration.trim());
-    }
-    for (const pl of dudi.placements) {
-      if (pl.student.concentration?.trim()) {
-        inferredConcentrations.add(pl.student.concentration.trim());
-      }
-    }
-  }
-  const targetConcentrations = Array.from(inferredConcentrations);
-
-  const teacherObjectives = rawTeacherObjectives.filter((lo) => {
-    if (lo.dudiId === dudi.id) return true;
-    if (!lo.concentration || lo.concentration.trim() === "") return true;
-    if (targetConcentrations.length === 0) {
-      // Tidak ada petunjuk jurusan: tampilkan hanya jika semua TP guru memiliki 1 jurusan yang sama
-      const distinct = new Set(
-        rawTeacherObjectives
-          .map((x) => normalizeConcentrationKey(x.concentration))
-          .filter(Boolean)
-      );
-      return distinct.size <= 1;
-    }
-    return targetConcentrations.some((c) => matchesConcentration(lo.concentration, c));
-  });
+  const placedStudentConcs = dudi.placements.map((pl) => pl.student.concentration);
+  const teacherObjectives = matchTeacherObjectivesForDudi(
+    dudi,
+    dudi.learningObjectives,
+    placedStudentConcs,
+    rawTeacherObjectives
+  );
+  const resolvedDisplay = resolveDudiDisplayConcentration(
+    dudi,
+    dudi.learningObjectives,
+    placedStudentConcs
+  );
 
   const rawCfg = dudi.teacher.assessmentConfig;
   const scoringConfig = normalizeScoringConfig(rawCfg);
@@ -150,7 +133,8 @@ export default async function DudiRubricReportPage({
       address: dudi.address,
       instructorName: dudi.instructorName,
       instructorContact: dudi.instructorContact,
-      concentration: dudi.concentration || targetConcentrations[0] || "",
+      concentration:
+        resolvedDisplay.concentration || dudi.concentration || "",
     },
     teacher: {
       id: dudi.teacher.id,

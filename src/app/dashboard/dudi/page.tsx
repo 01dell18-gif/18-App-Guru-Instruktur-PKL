@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
+  BookOpen,
   Building2,
   Check,
   Copy,
@@ -671,6 +672,14 @@ export default function DudiPartnersPage() {
                   >
                     <Printer className="w-3.5 h-3.5 text-brand-700" />
                     Cetak TP
+                  </Link>
+                  <Link
+                    href={`/dashboard/modules?dudiId=${d.id}`}
+                    className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-950 px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors"
+                    title="Buat modul ajar 6 bulan untuk DUDI ini"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-emerald-700" />
+                    Modul
                   </Link>
                   <button
                     type="button"

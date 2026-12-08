@@ -87,11 +87,14 @@ export async function POST(req: Request) {
       );
     }
 
-    const result = await testGeminiConnection(candidateKey, modelToTest);
+    const result = await testGeminiConnection(candidateKey, modelToTest, {
+      autoSelectForKey: isUsingCandidate,
+    });
     const testedAt = new Date().toISOString();
+    let modelPersisted = false;
 
     if (!isUsingCandidate) {
-      await Promise.all([
+      const updates: Array<Promise<void>> = [
         upsertSetting(SETTING_KEYS.LAST_TESTED_AT, testedAt),
         upsertSetting(SETTING_KEYS.LAST_STATUS, result.ok ? "OK" : "ERROR"),
         upsertSetting(
@@ -101,13 +104,20 @@ export async function POST(req: Request) {
             : (result.error ?? "Uji koneksi gagal").slice(0, 260)
         ),
         upsertSetting(SETTING_KEYS.LAST_LATENCY_MS, String(result.latencyMs)),
-      ]);
+      ];
+      // Bila model teruji berhasil & berbeda dari model lama (baik auto-select maupun pilihan manual), sinkronkan ke DB
+      if (result.ok && result.model && result.model !== saved.model) {
+        updates.push(upsertSetting(SETTING_KEYS.MODEL, result.model));
+        modelPersisted = true;
+      }
+      await Promise.all(updates);
     }
 
     return NextResponse.json(
       {
         ...result,
         testedAt,
+        modelPersisted,
         testedSource: isUsingCandidate ? "INPUT_BELUM_DISIMPAN" : saved.source,
         models:
           result.models.length > 0 ? result.models : FALLBACK_GEMINI_MODELS,

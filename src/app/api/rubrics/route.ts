@@ -39,6 +39,11 @@ export async function GET(req: Request) {
           instructorName: true,
           teacherId: true,
           teacher: { select: { id: true, name: true } },
+          placements: {
+            select: {
+              student: { select: { concentration: true } },
+            },
+          },
         },
       }),
       isAdmin
@@ -61,7 +66,21 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     rubrics,
-    dudiPartners,
+    dudiPartners: dudiPartners.map((d) => ({
+      id: d.id,
+      name: d.name,
+      concentration: d.concentration,
+      instructorName: d.instructorName,
+      teacherId: d.teacherId,
+      teacher: d.teacher,
+      studentConcentrations: Array.from(
+        new Set(
+          d.placements
+            .map((p) => p.student.concentration?.trim())
+            .filter((s): s is string => Boolean(s))
+        )
+      ),
+    })),
     isAdminScope: isAdmin,
     viewerId: teacher.id,
     teacherOptions,

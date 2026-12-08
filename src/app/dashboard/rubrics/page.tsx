@@ -13,6 +13,8 @@ import {
   ChevronDown,
   ChevronRight,
   Edit3,
+  Layers,
+  List,
   ListChecks,
   Plus,
   Printer,
@@ -24,6 +26,12 @@ import {
 } from "lucide-react";
 import { RoleBadge } from "@/components/StatusBadge";
 import { CONCENTRATION_OPTIONS } from "@/lib/concentrations";
+import {
+  findMatchingDudisForTeacherObjective,
+  inferCanonicalConcentrationFromText,
+  matchTeacherObjectivesForDudi,
+  resolveDudiDisplayConcentration,
+} from "@/lib/dudi-matching";
 
 interface IndicatorItem {
   id?: string;
@@ -62,6 +70,7 @@ interface DudiOption {
   concentration: string;
   instructorName: string;
   teacher?: { id: string; name: string };
+  studentConcentrations?: string[];
 }
 
 interface TeacherOption {
@@ -379,6 +388,8 @@ function RubricsContent() {
     Record<string, "AVERAGE" | "WEIGHTED">
   >({});
   const [teacherFilter, setTeacherFilter] = useState("ALL");
+  const [dudiFilter, setDudiFilter] = useState("ALL");
+  const [viewMode, setViewMode] = useState<"by_dudi" | "list">("by_dudi");
   const [loading, setLoading] = useState(true);
   const [roleFilter, setRoleFilter] = useState<"ALL" | "INSTRUCTOR" | "TEACHER">("ALL");
   const [rubricSearch, setRubricSearch] = useState("");
@@ -498,17 +509,33 @@ function RubricsContent() {
     }
   }, [loading, presets, dudis, searchParams]);
 
-  function openPresetModal(presetId?: string) {
-    const resolvedId =
-      presetId && presets.some((x) => x.id === presetId)
-        ? presetId
-        : presets.some((x) => x.id === DEFAULT_PRESET_ID)
-          ? DEFAULT_PRESET_ID
-          : (presets[0]?.id ?? "");
-    const p = presets.find((x) => x.id === resolvedId);
-    setCategoryFilter("ALL");
+  function openPresetModal(
+    presetIdOrOpts?:
+      | string
+      | { dudiId?: string; concentration?: string; presetId?: string }
+  ) {
+    const opts =
+      typeof presetIdOrOpts === "string"
+        ? { presetId: presetIdOrOpts }
+        : (presetIdOrOpts ?? {});
+    const targetDudi = opts.dudiId
+      ? dudis.find((d) => d.id === opts.dudiId)
+      : undefined;
+    if (targetDudi) {
+      setPresetDudiId(targetDudi.id);
+    }
+    const inferredId =
+      opts.presetId && presets.some((x) => x.id === opts.presetId)
+        ? opts.presetId
+        : targetDudi || opts.concentration
+          ? inferPresetIdForDudi(targetDudi, presets, opts.concentration)
+          : presets.some((x) => x.id === DEFAULT_PRESET_ID)
+            ? DEFAULT_PRESET_ID
+            : (presets[0]?.id ?? "");
+    const p = presets.find((x) => x.id === inferredId) ?? presets[0];
+    setCategoryFilter(targetDudi || opts.concentration ? (p?.category ?? "ALL") : "ALL");
     setPresetSearch("");
-    setSelectedPresetId(resolvedId);
+    setSelectedPresetId(p?.id ?? "");
     setSelectedCodes(p ? p.objectives.map((o) => o.code) : []);
     setExpandedPresetCode(null);
     setModalError(null);
@@ -747,10 +774,71 @@ function RubricsContent() {
   const teacherScopedRubrics = rubrics.filter((r) =>
     isAdminScope && teacherFilter !== "ALL" ? r.teacherId === teacherFilter : true
   );
+  const teacherScopedDudis = dudis.filter((d) =>
+    isAdminScope && teacherFilter !== "ALL" ? d.teacherId === teacherFilter : true
+  );
+
+  // Peta konsentrasi murid yang ditempatkan pada setiap DUDI (untuk pencocokan TP Guru akurat)
+  const dudiStudentConcsMap = new Map<string, string[]>(
+    dudis.map((d) => [d.id, d.studentConcentrations ?? []])
+  );
+
+  function getRubricsForDudi(d: DudiOption): {
+    instructorTps: RubricRow[];
+    teacherTps: RubricRow[];
+  } {
+    const instructorTps = rubrics.filter(
+      (r) => r.assessorRole === "INSTRUCTOR" && r.dudiId === d.id
+    );
+    const teacherTps = matchTeacherObjectivesForDudi(
+      d,
+      instructorTps,
+      d.studentConcentrations ?? [],
+      rubrics
+    );
+    return { instructorTps, teacherTps };
+  }
+
+  function getLinkedDudisForTeacherTp(r: RubricRow): DudiOption[] {
+    return findMatchingDudisForTeacherObjective(
+      r,
+      dudis,
+      rubrics,
+      dudiStudentConcsMap
+    );
+  }
+
+  const effectiveDudiFilter =
+    dudiFilter !== "ALL" && teacherScopedDudis.some((d) => d.id === dudiFilter)
+      ? dudiFilter
+      : "ALL";
+
+  const selectedFilterDudi =
+    effectiveDudiFilter !== "ALL"
+      ? teacherScopedDudis.find((d) => d.id === effectiveDudiFilter) ?? null
+      : null;
+
+  const selectedDudiAllowedIds = selectedFilterDudi
+    ? (() => {
+        const pair = getRubricsForDudi(selectedFilterDudi);
+        return new Set([
+          ...pair.instructorTps.map((x) => x.id),
+          ...pair.teacherTps.map((x) => x.id),
+        ]);
+      })()
+    : null;
+
   const normRubricSearch = rubricSearch.trim().toLowerCase();
   const filtered = teacherScopedRubrics.filter((r) => {
     if (roleFilter !== "ALL" && r.assessorRole !== roleFilter) return false;
+    if (selectedDudiAllowedIds && !selectedDudiAllowedIds.has(r.id)) return false;
     if (!normRubricSearch) return true;
+    const linkedDudiNames =
+      r.assessorRole === "TEACHER"
+        ? getLinkedDudisForTeacherTp(r)
+            .map((d) => `${d.name} ${d.concentration}`)
+            .join(" ")
+        : "";
     const hay = [
       r.title,
       r.concentration ?? "",
@@ -758,6 +846,7 @@ function RubricsContent() {
       r.dudi?.name ?? "",
       r.dudi?.concentration ?? "",
       r.teacher?.name ?? "",
+      linkedDudiNames,
     ]
       .join(" ")
       .toLowerCase();
@@ -796,7 +885,11 @@ function RubricsContent() {
     currentPreset &&
       targetDudiObj &&
       targetDudiObj.concentration.trim() !== "" &&
-      normConc(targetDudiObj.concentration) !== normConc(currentPreset.concentration)
+      normConc(targetDudiObj.concentration) !==
+        normConc(currentPreset.concentration) &&
+      normConc(
+        inferCanonicalConcentrationFromText(targetDudiObj.concentration)
+      ) !== normConc(currentPreset.concentration)
   );
   const existingDifferentTeacherTpsCount =
     currentPreset && selectedHasTeacher && effectiveOwnerTeacherId
@@ -837,9 +930,6 @@ function RubricsContent() {
     : 0;
   const currentTotalWeight = currentInstructorWeight + currentTeacherWeight;
 
-  const teacherScopedDudis = dudis.filter((d) =>
-    isAdminScope && teacherFilter !== "ALL" ? d.teacherId === teacherFilter : true
-  );
   const normPrintDudiQuery = printDudiSearch.trim().toLowerCase();
   const visiblePrintDudis = teacherScopedDudis.filter((d) => {
     if (!normPrintDudiQuery) return true;
@@ -870,39 +960,233 @@ function RubricsContent() {
   }
 
   function countDudiRubrics(d: DudiOption) {
-    const instCount = rubrics.filter(
-      (r) => r.assessorRole === "INSTRUCTOR" && r.dudiId === d.id
-    ).length;
-    const dudiConc = normConc(d.concentration);
-    const inferredConc =
-      dudiConc ||
-      normConc(
-        rubrics.find(
-          (r) =>
-            r.assessorRole === "INSTRUCTOR" &&
-            r.dudiId === d.id &&
-            r.concentration?.trim()
-        )?.concentration
+    const { instructorTps, teacherTps } = getRubricsForDudi(d);
+    return {
+      instCount: instructorTps.length,
+      teachCount: teacherTps.length,
+    };
+  }
+
+  // Kumpulan DUDI yang tampil pada mode "Per Mitra DUDI"
+  const groupedDudiSections = teacherScopedDudis
+    .filter((d) =>
+      effectiveDudiFilter === "ALL" ? true : d.id === effectiveDudiFilter
+    )
+    .map((d) => {
+      const { instructorTps, teacherTps } = getRubricsForDudi(d);
+      const display = resolveDudiDisplayConcentration(
+        d,
+        instructorTps,
+        d.studentConcentrations ?? []
       );
-    const ownerTeacherTps = rubrics.filter(
-      (r) =>
-        r.teacherId === d.teacherId &&
-        r.assessorRole === "TEACHER" &&
-        (r.dudiId === d.id || r.dudiId === null)
+      const matchSearch = (r: RubricRow) => {
+        if (!normRubricSearch) return true;
+        const hay = [
+          d.name,
+          d.instructorName,
+          d.concentration,
+          display.concentration,
+          r.title,
+          r.concentration ?? "",
+          r.templateGroup ?? "",
+          r.teacher?.name ?? "",
+        ]
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(normRubricSearch);
+      };
+      const visibleInstructorTps =
+        roleFilter === "TEACHER" ? [] : instructorTps.filter(matchSearch);
+      const visibleTeacherTps =
+        roleFilter === "INSTRUCTOR" ? [] : teacherTps.filter(matchSearch);
+      const dudiNameMatchesSearch =
+        !normRubricSearch ||
+        `${d.name} ${d.instructorName} ${d.concentration} ${display.concentration}`
+          .toLowerCase()
+          .includes(normRubricSearch);
+
+      return {
+        dudi: d,
+        displayConcentration: display.concentration,
+        sectorLabel: display.sectorLabel,
+        allInstCount: instructorTps.length,
+        allTeachCount: teacherTps.length,
+        instructorTps: visibleInstructorTps,
+        teacherTps: visibleTeacherTps,
+        keep:
+          visibleInstructorTps.length > 0 ||
+          visibleTeacherTps.length > 0 ||
+          (dudiNameMatchesSearch && roleFilter === "ALL"),
+      };
+    })
+    .filter((sec) => sec.keep);
+
+  // TP Guru yang belum terhubung ke DUDI mana pun (agar tetap terlihat di mode Per Mitra DUDI)
+  const linkedTeacherTpIdSet = new Set<string>();
+  for (const d of teacherScopedDudis) {
+    const { teacherTps } = getRubricsForDudi(d);
+    for (const t of teacherTps) linkedTeacherTpIdSet.add(t.id);
+  }
+  const unlinkedTeacherTps =
+    effectiveDudiFilter === "ALL" && roleFilter !== "INSTRUCTOR"
+      ? filtered.filter(
+          (r) => r.assessorRole === "TEACHER" && !linkedTeacherTpIdSet.has(r.id)
+        )
+      : [];
+
+  function renderRubricRowCard(
+    r: RubricRow,
+    opts?: { keyPrefix?: string; contextDudiId?: string }
+  ) {
+    const expandKey = opts?.keyPrefix ? `${opts.keyPrefix}:${r.id}` : r.id;
+    const isOpen = expandedId === expandKey;
+    const linkedDudis =
+      r.assessorRole === "TEACHER" ? getLinkedDudisForTeacherTp(r) : [];
+    const isSharedAcrossMultipleDudis =
+      r.assessorRole === "TEACHER" && !r.dudiId && linkedDudis.length > 1;
+
+    return (
+      <div
+        key={expandKey}
+        className="rounded-xl border border-line bg-white overflow-hidden hover:border-brand-700/40 transition-colors"
+      >
+        <div className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setExpandedId(isOpen ? null : expandKey)}
+            className="flex items-start gap-2.5 text-left min-w-0 flex-1"
+          >
+            {isOpen ? (
+              <ChevronDown className="w-4 h-4 text-brand-700 shrink-0 mt-0.5" />
+            ) : (
+              <ChevronRight className="w-4 h-4 text-muted shrink-0 mt-0.5" />
+            )}
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <RoleBadge role={r.assessorRole} />
+                {r.dudi && !opts?.contextDudiId && (
+                  <span className="rounded bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-ink">
+                    {r.dudi.name}
+                  </span>
+                )}
+                {r.assessorRole === "TEACHER" && opts?.contextDudiId && (
+                  <span
+                    className={`rounded px-2 py-0.5 text-[10.5px] font-semibold border ${
+                      r.dudiId === opts.contextDudiId
+                        ? "bg-sky-50 border-sky-200 text-sky-900"
+                        : "bg-emerald-50 border-emerald-200 text-emerald-900"
+                    }`}
+                  >
+                    {r.dudiId === opts.contextDudiId
+                      ? "Khusus DUDI ini"
+                      : linkedDudis.length > 1
+                        ? `Berlaku bersama ${linkedDudis.length} DUDI (${r.concentration || "Umum"})`
+                        : `Berlaku u/ DUDI ini (${r.concentration || "Umum"})`}
+                  </span>
+                )}
+                {r.assessorRole === "TEACHER" && !opts?.contextDudiId && (
+                  <>
+                    {linkedDudis.length > 0 ? (
+                      linkedDudis.map((d) => (
+                        <span
+                          key={d.id}
+                          className="inline-flex items-center gap-1 rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-900"
+                          title={`TP Guru Pembimbing ini aktif untuk mitra ${d.name}`}
+                        >
+                          <Building2 className="w-2.5 h-2.5 text-emerald-700" />
+                          {d.name}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10.5px] text-amber-900 font-medium">
+                        {r.concentration || "Umum"} · Belum ada DUDI cocok
+                      </span>
+                    )}
+                  </>
+                )}
+                {r.templateGroup &&
+                  r.templateGroup !== "CUSTOM" &&
+                  !isSharedAcrossMultipleDudis && (
+                    <span className="rounded bg-brand-50 border border-brand-200 text-brand-900 px-1.5 py-0.5 text-[10px] font-mono font-semibold">
+                      {r.templateGroup}
+                    </span>
+                  )}
+                {isAdminScope && r.teacher && !opts?.contextDudiId && (
+                  <span className="inline-flex items-center gap-1 rounded bg-white border border-line text-muted px-2 py-0.5 text-[10px] font-medium">
+                    <UserCheck className="w-2.5 h-2.5 text-brand-700" />
+                    {r.teacher.name}
+                  </span>
+                )}
+              </div>
+              <h3 className="text-sm font-bold text-brand-950 leading-snug">
+                {r.title}
+              </h3>
+              <p className="text-xs text-muted tabular-nums">
+                <strong className="text-ink">
+                  {r.indicators.length} indikator
+                </strong>{" "}
+                · Bobot:{" "}
+                <strong className="font-mono text-ink">{r.weight}</strong> ·{" "}
+                {r._count.assessments} rekaman penilaian
+              </p>
+            </div>
+          </button>
+
+          <div className="flex items-center gap-1.5 shrink-0 pl-6 sm:pl-0">
+            <button
+              type="button"
+              onClick={() => openEditModal(r)}
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-ink"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              Edit / Bobot
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDelete(r)}
+              className="rounded-lg border border-line bg-white hover:bg-red-50 hover:border-red-300 text-muted hover:text-red-700 p-1.5"
+              title="Hapus TP"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {isOpen && (
+          <div className="border-t border-line bg-canvas px-5 py-4 space-y-3">
+            {r.description && (
+              <p className="text-xs text-muted italic">{r.description}</p>
+            )}
+            <div className="rounded-lg border border-line bg-white divide-y divide-line">
+              {r.indicators.map((ind, i) => (
+                <div
+                  key={ind.id}
+                  className="px-3.5 py-2.5 flex items-start gap-3 text-xs"
+                >
+                  <span className="font-mono font-bold text-muted w-6 shrink-0 tabular-nums">
+                    {i + 1}.
+                  </span>
+                  <div className="min-w-0">
+                    {ind.category && (
+                      <span className="inline-block text-[10px] font-bold uppercase tracking-wide text-brand-800 bg-brand-50 px-1.5 py-0.5 rounded mr-2">
+                        {ind.category}
+                      </span>
+                    )}
+                    <span className="text-ink">{ind.description}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {r.defaultFollowUp && (
+              <p className="text-[11px] text-muted">
+                <strong>Tindak lanjut default (&lt; KKM):</strong>{" "}
+                {r.defaultFollowUp}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     );
-    const teachCount = ownerTeacherTps.filter((r) => {
-      if (r.dudiId === d.id) return true;
-      const rc = normConc(r.concentration);
-      if (!rc) return true;
-      if (!inferredConc) {
-        const distinct = new Set(
-          ownerTeacherTps.map((x) => normConc(x.concentration)).filter(Boolean)
-        );
-        return distinct.size <= 1;
-      }
-      return rc === inferredConc;
-    }).length;
-    return { instCount, teachCount };
   }
 
   return (
@@ -967,44 +1251,84 @@ function RubricsContent() {
         </div>
       )}
 
-      {/* Filter Tabs & Admin Teacher Filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              { key: "ALL", label: `Semua TP (${teacherScopedRubrics.length})` },
-              {
-                key: "INSTRUCTOR",
-                label: `TP Instruktur DUDI (${
-                  teacherScopedRubrics.filter((r) => r.assessorRole === "INSTRUCTOR")
-                    .length
-                })`,
-              },
-              {
-                key: "TEACHER",
-                label: `TP Guru Pembimbing (${
-                  teacherScopedRubrics.filter((r) => r.assessorRole === "TEACHER")
-                    .length
-                })`,
-              },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setRoleFilter(tab.key)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                roleFilter === tab.key
-                  ? "bg-brand-gradient text-white shadow-2xs"
-                  : "text-muted hover:bg-white hover:text-brand-950"
-              }`}
+      {/* Filter Tabs, View Mode (Per DUDI / Daftar), DUDI Filter & Admin Teacher Filter */}
+      <div className="flex flex-col gap-3 border-b border-line pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { key: "ALL", label: `Semua TP (${teacherScopedRubrics.length})` },
+                {
+                  key: "INSTRUCTOR",
+                  label: `TP Instruktur DUDI (${
+                    teacherScopedRubrics.filter((r) => r.assessorRole === "INSTRUCTOR")
+                      .length
+                  })`,
+                },
+                {
+                  key: "TEACHER",
+                  label: `TP Guru Pembimbing (${
+                    teacherScopedRubrics.filter((r) => r.assessorRole === "TEACHER")
+                      .length
+                  })`,
+                },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setRoleFilter(tab.key)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                  roleFilter === tab.key
+                    ? "bg-brand-gradient text-white shadow-2xs"
+                    : "text-muted hover:bg-white hover:text-brand-950"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {teacherScopedDudis.length > 0 && (
+            <div
+              className="inline-flex items-center rounded-xl border border-line bg-white p-1 shadow-2xs"
+              role="group"
+              aria-label="Mode tampilan daftar TP"
             >
-              {tab.label}
-            </button>
-          ))}
+              <button
+                type="button"
+                onClick={() => setViewMode("by_dudi")}
+                aria-pressed={viewMode === "by_dudi"}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
+                  viewMode === "by_dudi"
+                    ? "bg-brand-gradient text-white shadow-2xs"
+                    : "text-muted hover:text-brand-950 hover:bg-sky-50/70"
+                }`}
+                title="Kelompokkan TP DUDI & TP Guru berdasarkan masing-masing mitra DUDI"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                Per Mitra DUDI
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                aria-pressed={viewMode === "list"}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
+                  viewMode === "list"
+                    ? "bg-brand-gradient text-white shadow-2xs"
+                    : "text-muted hover:text-brand-950 hover:bg-sky-50/70"
+                }`}
+                title="Tampilkan semua TP dalam satu daftar datar dengan badge DUDI"
+              >
+                <List className="w-3.5 h-3.5" />
+                Daftar Semua
+              </button>
+            </div>
+          )}
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 sm:flex-initial sm:w-64">
+          <div className="relative flex-1 min-w-[200px] sm:max-w-xs">
             <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -1025,6 +1349,26 @@ function RubricsContent() {
               </button>
             )}
           </div>
+          {teacherScopedDudis.length > 0 && (
+            <select
+              value={effectiveDudiFilter}
+              onChange={(e) => setDudiFilter(e.target.value)}
+              className="rounded-xl border border-line bg-white/95 px-3 py-1.5 text-xs font-semibold text-brand-950 shadow-2xs"
+              aria-label="Filter TP berdasarkan Mitra DUDI"
+            >
+              <option value="ALL">
+                Semua Mitra DUDI ({teacherScopedDudis.length} DUDI)
+              </option>
+              {teacherScopedDudis.map((d) => {
+                const cnt = countDudiRubrics(d);
+                return (
+                  <option key={d.id} value={d.id}>
+                    {d.name} ({cnt.instCount} DUDI + {cnt.teachCount} Guru)
+                  </option>
+                );
+              })}
+            </select>
+          )}
           {isAdminScope && teacherOptions.length > 0 && (
             <select
               value={teacherFilter}
@@ -1051,125 +1395,177 @@ function RubricsContent() {
             <div key={i} className="h-24 bg-white border border-line rounded-xl" />
           ))}
         </div>
+      ) : viewMode === "by_dudi" && teacherScopedDudis.length > 0 ? (
+        groupedDudiSections.length === 0 && unlinkedTeacherTps.length === 0 ? (
+          <div className="rounded-xl border border-line bg-white p-10 text-center text-sm text-muted">
+            Tidak ada Tujuan Pembelajaran yang cocok dengan filter atau pencarian.
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {groupedDudiSections.map((sec) => {
+              const totalActive = sec.allInstCount + sec.allTeachCount;
+              return (
+                <section
+                  key={sec.dudi.id}
+                  className="rounded-2xl border border-line card-glass overflow-hidden shadow-2xs"
+                >
+                  {/* Header Kartu Mitra DUDI */}
+                  <div className="bg-soft-gradient border-b border-line px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Building2 className="w-4 h-4 text-brand-700 shrink-0" />
+                        <h2 className="text-sm sm:text-base font-extrabold text-brand-950">
+                          {sec.dudi.name}
+                        </h2>
+                        <span className="rounded-full bg-sky-100 text-sky-900 border border-sky-200 px-2 py-0.5 text-[10.5px] font-bold">
+                          {sec.allInstCount} TP DUDI
+                        </span>
+                        <span className="rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 px-2 py-0.5 text-[10.5px] font-bold">
+                          {sec.allTeachCount} TP Guru
+                        </span>
+                        <span className="rounded-full bg-white text-brand-950 border border-line px-2 py-0.5 text-[10.5px] font-mono font-bold">
+                          Total {totalActive} TP
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted">
+                        Konsentrasi:{" "}
+                        <strong className="text-ink">
+                          {sec.displayConcentration || "Belum diatur"}
+                        </strong>
+                        {sec.sectorLabel ? (
+                          <span> · Bidang: {sec.sectorLabel}</span>
+                        ) : null}{" "}
+                        · Instruktur: {sec.dudi.instructorName}
+                        {isAdminScope && sec.dudi.teacher ? (
+                          <span> · Guru: {sec.dudi.teacher.name}</span>
+                        ) : null}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openPrintDudiModal(sec.dudi.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-line bg-white hover:bg-sky-50 text-brand-950 px-2.5 py-1.5 text-[11px] font-bold"
+                      >
+                        <Printer className="w-3.5 h-3.5 text-brand-700" />
+                        Cetak TP
+                      </button>
+                      <Link
+                        href={`/dashboard/modules?dudiId=${sec.dudi.id}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 px-2.5 py-1.5 text-[11px] font-bold"
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        Buat Modul
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openPresetModal({
+                            dudiId: sec.dudi.id,
+                            concentration: sec.displayConcentration || sec.dudi.concentration,
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 px-2.5 py-1.5 text-[11px] font-bold"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Template
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="p-4 space-y-4">
+                    {/* Sub-bagian 1: TP Instruktur DUDI */}
+                    {roleFilter !== "TEACHER" && (
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-sky-900 flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-sky-600" />
+                          TP Instruktur DUDI — {sec.dudi.name} ({sec.instructorTps.length})
+                        </p>
+                        {sec.instructorTps.length === 0 ? (
+                          <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                            <span>
+                              Belum ada TP Instruktur DUDI untuk {sec.dudi.name}.
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openPresetModal({
+                                  dudiId: sec.dudi.id,
+                                  concentration:
+                                    sec.displayConcentration || sec.dudi.concentration,
+                                })
+                              }
+                              className="rounded-lg bg-amber-900 text-white px-2.5 py-1 text-[11px] font-bold"
+                            >
+                              Muat Template 4 TP
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            {sec.instructorTps.map((r) =>
+                              renderRubricRowCard(r, {
+                                keyPrefix: `dudi-${sec.dudi.id}`,
+                                contextDudiId: sec.dudi.id,
+                              })
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Sub-bagian 2: TP Guru Pembimbing yang berlaku untuk DUDI ini */}
+                    {roleFilter !== "INSTRUCTOR" && (
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                          TP Guru Pembimbing — Berlaku untuk {sec.dudi.name} ({sec.teacherTps.length})
+                        </p>
+                        {sec.teacherTps.length === 0 ? (
+                          <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-xs text-amber-900">
+                            Belum ada TP Guru Pembimbing yang cocok untuk konsentrasi{" "}
+                            <strong>{sec.displayConcentration || sec.dudi.concentration || "DUDI ini"}</strong>.
+                            Muat template atau tambahkan TP Guru Pembimbing.
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            {sec.teacherTps.map((r) =>
+                              renderRubricRowCard(r, {
+                                keyPrefix: `dudi-${sec.dudi.id}`,
+                                contextDudiId: sec.dudi.id,
+                              })
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </section>
+              );
+            })}
+
+            {unlinkedTeacherTps.length > 0 && (
+              <section className="rounded-2xl border border-amber-300 bg-amber-50/40 overflow-hidden">
+                <div className="px-5 py-3 border-b border-amber-200 flex items-center justify-between gap-2">
+                  <p className="text-xs font-extrabold text-amber-950">
+                    TP Guru Pembimbing Belum Terhubung ke Mitra DUDI ({unlinkedTeacherTps.length})
+                  </p>
+                </div>
+                <div className="p-4 space-y-2">
+                  {unlinkedTeacherTps.map((r) =>
+                    renderRubricRowCard(r, { keyPrefix: "unlinked" })
+                  )}
+                </div>
+              </section>
+            )}
+          </div>
+        )
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border border-line bg-white p-10 text-center text-sm text-muted">
           Belum ada Tujuan Pembelajaran pada kategori ini.
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((r) => {
-            const isOpen = expandedId === r.id;
-            return (
-              <div
-                key={r.id}
-                className="rounded-2xl border border-line card-glass overflow-hidden hover:border-brand-700/40 transition-colors"
-              >
-                <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setExpandedId(isOpen ? null : r.id)}
-                    className="flex items-start gap-3 text-left min-w-0 flex-1"
-                  >
-                    {isOpen ? (
-                      <ChevronDown className="w-4 h-4 text-brand-700 shrink-0 mt-1" />
-                    ) : (
-                      <ChevronRight className="w-4 h-4 text-muted shrink-0 mt-1" />
-                    )}
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <RoleBadge role={r.assessorRole} />
-                        {r.dudi && (
-                          <span className="rounded bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-ink">
-                            {r.dudi.name}
-                          </span>
-                        )}
-                        {!r.dudi && r.concentration && (
-                          <span className="rounded bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] text-muted">
-                            {r.concentration}
-                          </span>
-                        )}
-                        {r.templateGroup && r.templateGroup !== "CUSTOM" && (
-                          <span className="rounded bg-brand-50 border border-brand-200 text-brand-900 px-1.5 py-0.5 text-[10px] font-mono font-semibold">
-                            {r.templateGroup}
-                          </span>
-                        )}
-                        {isAdminScope && r.teacher && (
-                          <span className="inline-flex items-center gap-1 rounded bg-white border border-line text-muted px-2 py-0.5 text-[10px] font-medium">
-                            <UserCheck className="w-2.5 h-2.5 text-brand-700" />
-                            {r.teacher.name}
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="text-sm font-bold text-brand-950 leading-snug">
-                        {r.title}
-                      </h3>
-                      <p className="text-xs text-muted tabular-nums">
-                        <strong className="text-ink">
-                          {r.indicators.length} indikator
-                        </strong>{" "}
-                        · Bobot:{" "}
-                        <strong className="font-mono text-ink">{r.weight}</strong>{" "}
-                        · {r._count.assessments} rekaman penilaian
-                      </p>
-                    </div>
-                  </button>
-
-                  <div className="flex items-center gap-1.5 shrink-0 pl-7 sm:pl-0">
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(r)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-ink"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      Edit / Bobot
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(r)}
-                      className="rounded-lg border border-line bg-white hover:bg-red-50 hover:border-red-300 text-muted hover:text-red-700 p-1.5"
-                      title="Hapus TP"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {isOpen && (
-                  <div className="border-t border-line bg-canvas px-5 py-4 space-y-3">
-                    {r.description && (
-                      <p className="text-xs text-muted italic">{r.description}</p>
-                    )}
-                    <div className="rounded-lg border border-line bg-white divide-y divide-line">
-                      {r.indicators.map((ind, i) => (
-                        <div
-                          key={ind.id}
-                          className="px-3.5 py-2.5 flex items-start gap-3 text-xs"
-                        >
-                          <span className="font-mono font-bold text-muted w-6 shrink-0 tabular-nums">
-                            {i + 1}.
-                          </span>
-                          <div className="min-w-0">
-                            {ind.category && (
-                              <span className="inline-block text-[10px] font-bold uppercase tracking-wide text-brand-800 bg-brand-50 px-1.5 py-0.5 rounded mr-2">
-                                {ind.category}
-                              </span>
-                            )}
-                            <span className="text-ink">{ind.description}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    {r.defaultFollowUp && (
-                      <p className="text-[11px] text-muted">
-                        <strong>Tindak lanjut default (&lt; KKM):</strong>{" "}
-                        {r.defaultFollowUp}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {filtered.map((r) => renderRubricRowCard(r))}
         </div>
       )}
 

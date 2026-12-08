@@ -3,13 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Lock, Mail, AlertCircle } from "lucide-react";
+import { ArrowLeft, Lock, Mail, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { BrandLogo } from "./BrandImages";
 
 export function LoginFormClient({ logoUrl }: { logoUrl?: string | null }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -111,13 +112,36 @@ export function LoginFormClient({ logoUrl }: { logoUrl?: string | null }) {
                   <Lock className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     id="password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     required
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Masukkan password"
-                    className="w-full rounded-xl border border-line bg-white pl-10 pr-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-700/25 focus:border-brand-700"
+                    className="w-full rounded-xl border border-line bg-white pl-10 pr-11 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-700/25 focus:border-brand-700"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-muted hover:text-brand-950 hover:bg-slate-100 transition-colors"
+                    aria-label={
+                      showPassword
+                        ? "Sembunyikan password"
+                        : "Tampilkan password"
+                    }
+                    aria-pressed={showPassword}
+                    title={
+                      showPassword
+                        ? "Sembunyikan password"
+                        : "Tampilkan password"
+                    }
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
                 </div>
               </div>
 
