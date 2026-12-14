@@ -53,6 +53,7 @@ model Student {
   assessments            Assessment[]
   attendanceAndFinalNote AttendanceAndFinalNote?
   logbooks               StudentLogbook[]
+  taskSubmissions        StudentTaskSubmission[]
 
   @@unique([teacherId, nis])
   @@index([teacherId])
@@ -138,8 +139,9 @@ model LearningObjective {
 
   teacher     Teacher      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   dudi        DudiPartner? @relation(fields: [dudiId], references: [id], onDelete: Cascade)
-  indicators  Indicator[]
-  assessments Assessment[]
+  indicators      Indicator[]
+  assessments     Assessment[]
+  taskSubmissions StudentTaskSubmission[]
 
   @@index([teacherId])
   @@index([dudiId])
@@ -277,4 +279,26 @@ model StudentLogbook {
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
   @@index([studentId, entryDate])
+}
+
+model StudentTaskSubmission {
+  id                  String   @id @default(cuid())
+  studentId           String
+  learningObjectiveId String?
+  taskType            String // JOB_SHEET | SELF_ASSESSMENT | REFLECTION | PORTFOLIO_BUSINESS
+  taskNumber          Int      @default(1)
+  title               String
+  workDate            DateTime @default(now())
+  payloadJson         String // JSON terstruktur sesuai jenis tugas Panduan 2026
+  evidenceUrl         String   @default("")
+  status              String   @default("SUBMITTED") // SUBMITTED | REVIEWED
+  reviewerNote        String   @default("")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  student           Student            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  learningObjective LearningObjective? @relation(fields: [learningObjectiveId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, taskType])
+  @@index([learningObjectiveId])
 }

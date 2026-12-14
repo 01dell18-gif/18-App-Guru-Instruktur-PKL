@@ -1274,7 +1274,7 @@ export function buildModuleWordHtml(params: {
     c.rencanaEnamBulan && c.rencanaEnamBulan.length > 0
       ? `<h3>8. Matriks Program Pembelajaran PKL 6 Bulan (24 Minggu)</h3>
       <table>
-        <thead><tr><th style="width:95pt;">Periode</th><th style="width:110pt;">Tahap / Fokus</th><th style="width:115pt;">Keterkaitan TP</th><th>Kegiatan Utama di DUDI &amp; Sekolah</th><th style="width:110pt;">Target Bukti</th></tr></thead>
+        <thead><tr><th style="width:14%;">Periode</th><th style="width:16%;">Tahap / Fokus</th><th style="width:20%;">Keterkaitan TP</th><th style="width:32%;">Kegiatan Utama di DUDI &amp; Sekolah</th><th style="width:18%;">Target Bukti</th></tr></thead>
         <tbody>
           ${c.rencanaEnamBulan
             .map(

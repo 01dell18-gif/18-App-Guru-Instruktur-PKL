@@ -3,8 +3,9 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireTeacherApi } from "@/lib/auth";
 import { getStudentConsolidation } from "@/lib/consolidation";
-import { studentUpdateSchema } from "@/lib/validation";
 import { recordAuditLog } from "@/lib/audit";
+import { studentUpdateSchema } from "@/lib/validation";
+import { parseSubmissionPayload } from "@/lib/student-deliverables";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -31,36 +32,47 @@ export async function GET(_req: Request, context: RouteContext) {
   const teacherObjectiveIds = consolidation.teacherRows.map(
     (r) => r.learningObjectiveId
   );
-  const [teacherObjectives, auditLogs, studentLogbooks] = await Promise.all([
-    prisma.learningObjective.findMany({
-      where: {
-        id: { in: teacherObjectiveIds },
-        teacherId: ownerTeacherId,
-        assessorRole: "TEACHER",
-      },
-      orderBy: [{ orderIndex: "asc" }, { createdAt: "asc" }],
-      include: {
-        indicators: { orderBy: [{ orderIndex: "asc" }, { createdAt: "asc" }] },
-        assessments: {
-          where: { studentId: id, assessedByRole: "TEACHER" },
-          orderBy: { taskNumber: "asc" },
-          include: {
-            details: true,
+  const [teacherObjectives, auditLogs, studentLogbooks, studentSubmissions] =
+    await Promise.all([
+      prisma.learningObjective.findMany({
+        where: {
+          id: { in: teacherObjectiveIds },
+          teacherId: ownerTeacherId,
+          assessorRole: "TEACHER",
+        },
+        orderBy: [{ orderIndex: "asc" }, { createdAt: "asc" }],
+        include: {
+          indicators: { orderBy: [{ orderIndex: "asc" }, { createdAt: "asc" }] },
+          assessments: {
+            where: { studentId: id, assessedByRole: "TEACHER" },
+            orderBy: { taskNumber: "asc" },
+            include: {
+              details: true,
+            },
           },
         },
-      },
-    }),
-    prisma.auditLog.findMany({
-      where: { teacherId: ownerTeacherId, studentId: id },
-      orderBy: { createdAt: "desc" },
-      take: 25,
-    }),
-    prisma.studentLogbook.findMany({
-      where: { studentId: id },
-      orderBy: [{ entryDate: "desc" }, { createdAt: "desc" }],
-      take: 60,
-    }),
-  ]);
+      }),
+      prisma.auditLog.findMany({
+        where: { teacherId: ownerTeacherId, studentId: id },
+        orderBy: { createdAt: "desc" },
+        take: 25,
+      }),
+      prisma.studentLogbook.findMany({
+        where: { studentId: id },
+        orderBy: [{ entryDate: "desc" }, { createdAt: "desc" }],
+        take: 60,
+      }),
+      prisma.studentTaskSubmission.findMany({
+        where: { studentId: id },
+        orderBy: [{ workDate: "desc" }, { createdAt: "desc" }],
+        take: 60,
+        include: {
+          learningObjective: {
+            select: { id: true, title: true, assessorRole: true },
+          },
+        },
+      }),
+    ]);
 
   return NextResponse.json({
     consolidation,
@@ -73,6 +85,21 @@ export async function GET(_req: Request, context: RouteContext) {
       description: l.activityDetail,
       reflection: l.reflection,
       createdAt: l.createdAt.toISOString(),
+    })),
+    studentSubmissions: studentSubmissions.map((s) => ({
+      id: s.id,
+      taskType: s.taskType,
+      learningObjectiveId: s.learningObjectiveId,
+      learningObjectiveTitle: s.learningObjective?.title ?? null,
+      learningObjectiveRole: s.learningObjective?.assessorRole ?? null,
+      taskNumber: s.taskNumber,
+      title: s.title,
+      workDate: s.workDate.toISOString(),
+      payload: parseSubmissionPayload(s.payloadJson),
+      evidenceUrl: s.evidenceUrl,
+      status: s.status,
+      reviewerNote: s.reviewerNote,
+      updatedAt: s.updatedAt.toISOString(),
     })),
   });
 }

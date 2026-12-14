@@ -5,17 +5,22 @@ import Link from "next/link";
 import {
   ArrowLeft,
   BookOpen,
+  Briefcase,
   Building2,
   Calendar,
   CheckCircle2,
   ClipboardCheck,
+  ExternalLink,
   Eye,
   EyeOff,
+  FileDown,
   GraduationCap,
   KeyRound,
   Lock,
   LogOut,
+  MessageSquareText,
   Plus,
+  Printer,
   ShieldCheck,
   Trash2,
   UserCheck,
@@ -74,6 +79,7 @@ interface StudentMePayload {
   }>;
   rows: Array<{
     rowKey: string;
+    learningObjectiveId: string;
     title: string;
     assessorRole: "INSTRUCTOR" | "TEACHER";
     dudiName: string | null;
@@ -127,6 +133,23 @@ interface StudentMePayload {
     description: string;
     reflection: string | null;
   }>;
+  submissions: Array<{
+    id: string;
+    taskType: "JOB_SHEET" | "SELF_ASSESSMENT" | "REFLECTION" | "PORTFOLIO_BUSINESS";
+    learningObjectiveId: string | null;
+    learningObjectiveTitle: string | null;
+    learningObjectiveRole: "INSTRUCTOR" | "TEACHER" | null;
+    taskNumber: number;
+    title: string;
+    workDate: string;
+    payload: Record<string, unknown>;
+    evidenceUrl: string | null;
+    status: "SUBMITTED" | "REVIEWED";
+    reviewerNote: string | null;
+    updatedAt: string;
+  }>;
+  defaultSelfAssessment: Array<{ category?: string; statement: string }>;
+  defaultReflectionQuestions: string[];
 }
 
 export default function StudentPortalPage() {
@@ -139,9 +162,54 @@ export default function StudentPortalPage() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [submittingLogin, setSubmittingLogin] = useState(false);
 
-  const [tab, setTab] = useState<"overview" | "scores" | "modules" | "logbook">(
-    "overview"
-  );
+  const [tab, setTab] = useState<
+    "overview" | "scores" | "modules" | "tasks" | "logbook"
+  >("overview");
+  const [taskSubTab, setTaskSubTab] = useState<
+    "JOB_SHEET" | "SELF_ASSESSMENT" | "REFLECTION" | "PORTFOLIO_BUSINESS"
+  >("JOB_SHEET");
+  const [savingTask, setSavingTask] = useState(false);
+  const [taskFeedback, setTaskFeedback] = useState<{
+    type: "ok" | "err";
+    msg: string;
+  } | null>(null);
+
+  const [jobForm, setJobForm] = useState({
+    learningObjectiveId: "",
+    taskNumber: 1,
+    title: "",
+    workDate: toIsoDateInput(new Date()),
+    briefSummary: "",
+    toolsUsed: "",
+    k3lhText: "",
+    workStepsResult: "",
+    challengesAndSolution: "",
+    evidenceUrl: "",
+  });
+
+  const [saTitle, setSaTitle] = useState("Asesmen Mandiri Awal / Kesiapan PKL");
+  const [saDate, setSaDate] = useState(toIsoDateInput(new Date()));
+  const [saItems, setSaItems] = useState<
+    Array<{ category?: string; statement: string; answer: "BENAR" | "SALAH" }>
+  >([]);
+
+  const [reflTitle, setReflTitle] = useState("Jurnal Refleksi Berkala PKL");
+  const [reflDate, setReflDate] = useState(toIsoDateInput(new Date()));
+  const [reflAnswers, setReflAnswers] = useState<
+    Array<{ question: string; answer: string }>
+  >([]);
+
+  const [bizForm, setBizForm] = useState({
+    learningObjectiveId: "",
+    title: "Observasi Alur Bisnis, SOP & Peluang Wirausaha",
+    workDate: toIsoDateInput(new Date()),
+    businessFlowObservation: "",
+    teamAndSopNotes: "",
+    portfolioSummary: "",
+    entrepreneurshipIdea: "",
+    evidenceUrl: "",
+  });
+
   const [logForm, setLogForm] = useState({
     activityDate: toIsoDateInput(new Date()),
     title: "",
@@ -161,6 +229,51 @@ export default function StudentPortalPage() {
       if (res.ok) {
         const data = (await res.json()) as StudentMePayload;
         setMe(data);
+
+        const modSa = data.modules?.[0]?.content?.asesmenMandiri;
+        const baseSa =
+          modSa && modSa.length > 0 ? modSa : data.defaultSelfAssessment ?? [];
+        setSaItems((prev) =>
+          prev.length > 0
+            ? prev
+            : baseSa.map((item) => ({
+                category: item.category ?? "",
+                statement: item.statement,
+                answer: "BENAR",
+              }))
+        );
+
+        const modRefl = data.modules?.[0]?.content?.jurnalRefleksi;
+        const baseRefl =
+          modRefl && modRefl.length > 0
+            ? modRefl
+            : data.defaultReflectionQuestions ?? [];
+        setReflAnswers((prev) =>
+          prev.length > 0
+            ? prev
+            : baseRefl.map((q) => ({ question: q, answer: "" }))
+        );
+
+        const firstDudiTp = data.rows.find(
+          (r) => r.assessorRole === "INSTRUCTOR"
+        );
+        if (firstDudiTp) {
+          setJobForm((prev) =>
+            prev.learningObjectiveId
+              ? prev
+              : { ...prev, learningObjectiveId: firstDudiTp.learningObjectiveId }
+          );
+        }
+        const firstTeacherTp = data.rows.find(
+          (r) => r.assessorRole === "TEACHER"
+        );
+        if (firstTeacherTp) {
+          setBizForm((prev) =>
+            prev.learningObjectiveId
+              ? prev
+              : { ...prev, learningObjectiveId: firstTeacherTp.learningObjectiveId }
+          );
+        }
       } else {
         setMe(null);
       }
@@ -198,6 +311,8 @@ export default function StudentPortalPage() {
   async function handleLogout() {
     await fetch("/api/student-portal/logout", { method: "POST" });
     setMe(null);
+    setSaItems([]);
+    setReflAnswers([]);
   }
 
   async function handleAddLogbook(e: React.FormEvent) {
@@ -245,6 +360,153 @@ export default function StudentPortalPage() {
     });
     if (res.ok) {
       await loadSession();
+    }
+  }
+
+  async function submitTaskDeliverable(bodyPayload: Record<string, unknown>, successMsg: string, onReset?: () => void) {
+    setTaskFeedback(null);
+    setSavingTask(true);
+    try {
+      const res = await fetch("/api/student-portal/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bodyPayload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setTaskFeedback({
+          type: "err",
+          msg: data.error ?? "Gagal menyimpan tugas.",
+        });
+        return;
+      }
+      if (onReset) onReset();
+      setTaskFeedback({ type: "ok", msg: successMsg });
+      await loadSession();
+    } finally {
+      setSavingTask(false);
+    }
+  }
+
+  async function handleSubmitJobSheet(e: React.FormEvent) {
+    e.preventDefault();
+    const k3lhList = jobForm.k3lhText
+      .split(/\r?\n|,/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 2);
+    await submitTaskDeliverable(
+      {
+        taskType: "JOB_SHEET",
+        learningObjectiveId: jobForm.learningObjectiveId || null,
+        taskNumber: jobForm.taskNumber,
+        title: jobForm.title,
+        workDate: jobForm.workDate,
+        evidenceUrl: jobForm.evidenceUrl,
+        payload: {
+          briefSummary: jobForm.briefSummary,
+          toolsUsed: jobForm.toolsUsed,
+          k3lhChecklist: k3lhList,
+          workStepsResult: jobForm.workStepsResult,
+          challengesAndSolution: jobForm.challengesAndSolution,
+        },
+      },
+      "Lembar Kerja / Job Sheet berhasil dikirim dan tertaut ke TP DUDI.",
+      () =>
+        setJobForm((prev) => ({
+          ...prev,
+          title: "",
+          briefSummary: "",
+          toolsUsed: "",
+          k3lhText: "",
+          workStepsResult: "",
+          challengesAndSolution: "",
+          evidenceUrl: "",
+        }))
+    );
+  }
+
+  async function handleSubmitSelfAssessment(e: React.FormEvent) {
+    e.preventDefault();
+    const moduleTitle =
+      me?.modules?.[0]?.title ?? "Asesmen Mandiri PKL";
+    await submitTaskDeliverable(
+      {
+        taskType: "SELF_ASSESSMENT",
+        taskNumber: 1,
+        title: saTitle,
+        workDate: saDate,
+        payload: {
+          moduleTitle,
+          items: saItems,
+        },
+      },
+      "Asesmen Mandiri (Benar/Salah) berhasil dikirim ke Guru Pembimbing."
+    );
+  }
+
+  async function handleSubmitReflection(e: React.FormEvent) {
+    e.preventDefault();
+    const moduleTitle =
+      me?.modules?.[0]?.title ?? "Jurnal Refleksi PKL";
+    await submitTaskDeliverable(
+      {
+        taskType: "REFLECTION",
+        taskNumber: 1,
+        title: reflTitle,
+        workDate: reflDate,
+        payload: {
+          moduleTitle,
+          answers: reflAnswers,
+        },
+      },
+      "Jurnal Refleksi Berkala berhasil dikirim.",
+      () =>
+        setReflAnswers((prev) => prev.map((x) => ({ ...x, answer: "" })))
+    );
+  }
+
+  async function handleSubmitBizPortfolio(e: React.FormEvent) {
+    e.preventDefault();
+    await submitTaskDeliverable(
+      {
+        taskType: "PORTFOLIO_BUSINESS",
+        learningObjectiveId: bizForm.learningObjectiveId || null,
+        taskNumber: 1,
+        title: bizForm.title,
+        workDate: bizForm.workDate,
+        evidenceUrl: bizForm.evidenceUrl,
+        payload: {
+          businessFlowObservation: bizForm.businessFlowObservation,
+          teamAndSopNotes: bizForm.teamAndSopNotes,
+          portfolioSummary: bizForm.portfolioSummary,
+          entrepreneurshipIdea: bizForm.entrepreneurshipIdea,
+        },
+      },
+      "Laporan Observasi Alur Bisnis & Kewirausahaan berhasil dikirim.",
+      () =>
+        setBizForm((prev) => ({
+          ...prev,
+          businessFlowObservation: "",
+          teamAndSopNotes: "",
+          portfolioSummary: "",
+          entrepreneurshipIdea: "",
+          evidenceUrl: "",
+        }))
+    );
+  }
+
+  async function handleDeleteSubmission(subId: string) {
+    const res = await fetch(`/api/student-portal/submissions/${subId}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      await loadSession();
+    } else {
+      const d = await res.json().catch(() => ({}));
+      setTaskFeedback({
+        type: "err",
+        msg: d.error ?? "Gagal menghapus kiriman tugas.",
+      });
     }
   }
 
@@ -384,14 +646,30 @@ export default function StudentPortalPage() {
               </h1>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-ink shrink-0"
-          >
-            <LogOut className="w-3.5 h-3.5 text-muted" />
-            Keluar
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              href="/murid/report"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50/70 hover:bg-brand-100 px-3 py-2 text-xs font-bold text-brand-900"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Cetak PDF Tugas</span>
+            </Link>
+            <a
+              href="/api/student-portal/export-word"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 px-3 py-2 text-xs font-bold text-sky-900"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Unduh .doc</span>
+            </a>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-ink"
+            >
+              <LogOut className="w-3.5 h-3.5 text-muted" />
+              Keluar
+            </button>
+          </div>
         </div>
       </header>
 
@@ -411,8 +689,12 @@ export default function StudentPortalPage() {
               label: `3. Modul & Job Sheet (${me.modules.length})`,
             },
             {
+              id: "tasks" as const,
+              label: `4. Tugas & Lembar Kerja (${me.submissions.length})`,
+            },
+            {
               id: "logbook" as const,
-              label: `4. Jurnal Harian (${me.logbooks.length})`,
+              label: `5. Jurnal Harian (${me.logbooks.length})`,
             },
           ].map((t) => (
             <button
@@ -684,7 +966,651 @@ export default function StudentPortalPage() {
           </section>
         )}
 
-        {/* TAB 4: LOGBOOK */}
+        {/* TAB 4: TUGAS & LEMBAR KERJA PANDUAN 2026 */}
+        {tab === "tasks" && (
+          <section className="space-y-5">
+            <div className="rounded-2xl border border-line bg-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+              <div>
+                <h2 className="text-sm font-extrabold text-brand-950 flex items-center gap-2">
+                  <Briefcase className="w-4 h-4 text-brand-700" />
+                  Tugas &amp; Lembar Kerja Murid Sesuai Panduan PKL 2026
+                </h2>
+                <p className="text-xs text-muted mt-0.5">
+                  Lengkapi Job Sheet (tertaut ke TP DUDI), Asesmen Mandiri (B/S), Jurnal Refleksi, dan Observasi Alur Bisnis &amp; Wirausaha, lalu ekspor ke PDF A4 atau Word (.doc).
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href="/murid/report"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-gradient text-white px-3.5 py-2 text-xs font-bold shadow-xs"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Cetak PDF Tugas &amp; Jurnal
+                </Link>
+                <a
+                  href="/api/student-portal/export-word"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 px-3.5 py-2 text-xs font-bold"
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                  Unduh Word (.doc)
+                </a>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5 bg-white/85 p-1.5 rounded-2xl border border-line w-fit">
+              {[
+                { id: "JOB_SHEET" as const, label: "A. Job Sheet (TP DUDI)" },
+                { id: "SELF_ASSESSMENT" as const, label: "B. Asesmen Mandiri (B/S)" },
+                { id: "REFLECTION" as const, label: "C. Jurnal Refleksi" },
+                { id: "PORTFOLIO_BUSINESS" as const, label: "D. Alur Bisnis & Wirausaha (TP 3–4)" },
+              ].map((st) => (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => {
+                    setTaskSubTab(st.id);
+                    setTaskFeedback(null);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    taskSubTab === st.id
+                      ? "bg-brand-900 text-white"
+                      : "text-muted hover:text-brand-950 hover:bg-sky-50"
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
+            </div>
+
+            {taskFeedback && (
+              <div
+                className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2 ${
+                  taskFeedback.type === "ok"
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                    : "bg-red-50 border-red-200 text-red-900"
+                }`}
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{taskFeedback.msg}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-6 rounded-2xl border border-line bg-white p-5 shadow-2xs">
+                {taskSubTab === "JOB_SHEET" && (
+                  <form onSubmit={handleSubmitJobSheet} className="space-y-3">
+                    <h3 className="text-sm font-extrabold text-brand-950">
+                      Buat Lembar Kerja / Job Sheet Peserta Didik
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-semibold mb-1">
+                          Keterkaitan TP DUDI / Konsentrasi
+                        </label>
+                        <select
+                          value={jobForm.learningObjectiveId}
+                          onChange={(e) =>
+                            setJobForm({ ...jobForm, learningObjectiveId: e.target.value })
+                          }
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        >
+                          <option value="">-- Tugas Umum Penempatan DUDI --</option>
+                          {me.rows.map((r) => (
+                            <option key={r.rowKey} value={r.learningObjectiveId}>
+                              [{r.assessorRole === "INSTRUCTOR" ? `DUDI: ${r.dudiName ?? ""}` : "Guru"}]{" "}
+                              {r.title.slice(0, 75)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          Tugas Ke-
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={20}
+                          value={jobForm.taskNumber}
+                          onChange={(e) =>
+                            setJobForm({
+                              ...jobForm,
+                              taskNumber: Math.max(1, Number(e.target.value) || 1),
+                            })
+                          }
+                          className="w-full rounded-xl px-3 py-2 text-xs font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-semibold mb-1">
+                          Judul Job Sheet / Pekerjaan *
+                        </label>
+                        <input
+                          required
+                          minLength={3}
+                          maxLength={200}
+                          value={jobForm.title}
+                          onChange={(e) =>
+                            setJobForm({ ...jobForm, title: e.target.value })
+                          }
+                          placeholder="Contoh: Desain Kemasan Kopi & Proofing Cetak"
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          Tanggal Kerja *
+                        </label>
+                        <input
+                          type="date"
+                          required
+                          value={jobForm.workDate}
+                          onChange={(e) =>
+                            setJobForm({ ...jobForm, workDate: e.target.value })
+                          }
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        Ringkasan Brief / Instruksi Instruktur DUDI *
+                      </label>
+                      <textarea
+                        required
+                        minLength={5}
+                        rows={2}
+                        value={jobForm.briefSummary}
+                        onChange={(e) =>
+                          setJobForm({ ...jobForm, briefSummary: e.target.value })
+                        }
+                        placeholder="Jelaskan spesifikasi order, target ukuran/format, atau SOP instruktur..."
+                        className="w-full rounded-xl px-3 py-2 text-xs"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          Alat, Bahan &amp; Software yang Dipakai
+                        </label>
+                        <input
+                          value={jobForm.toolsUsed}
+                          onChange={(e) =>
+                            setJobForm({ ...jobForm, toolsUsed: e.target.value })
+                          }
+                          placeholder="Misal: CorelDRAW, Illustrator, Mesin Offset..."
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          Penerapan K3LH (pisahkan koma/baris)
+                        </label>
+                        <input
+                          value={jobForm.k3lhText}
+                          onChange={(e) =>
+                            setJobForm({ ...jobForm, k3lhText: e.target.value })
+                          }
+                          placeholder="Misal: Masker, Area kerja bersih, Kabel aman"
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        Langkah Kerja &amp; Hasil Akhir yang Dicapai *
+                      </label>
+                      <textarea
+                        required
+                        minLength={10}
+                        rows={3}
+                        value={jobForm.workStepsResult}
+                        onChange={(e) =>
+                          setJobForm({ ...jobForm, workStepsResult: e.target.value })
+                        }
+                        placeholder="Uraikan tahapan pengerjaan dari persiapan, eksekusi, QC, hingga hasil final..."
+                        className="w-full rounded-xl px-3 py-2 text-xs"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          Kendala &amp; Solusi (Opsional)
+                        </label>
+                        <input
+                          value={jobForm.challengesAndSolution}
+                          onChange={(e) =>
+                            setJobForm({
+                              ...jobForm,
+                              challengesAndSolution: e.target.value,
+                            })
+                          }
+                          placeholder="Jika ada revisi/kendala teknis..."
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          Tautan Karya / Google Drive (Opsional)
+                        </label>
+                        <input
+                          type="url"
+                          value={jobForm.evidenceUrl}
+                          onChange={(e) =>
+                            setJobForm({ ...jobForm, evidenceUrl: e.target.value })
+                          }
+                          placeholder="https://drive.google.com/..."
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={savingTask}
+                      className="w-full rounded-xl bg-brand-gradient text-white py-2.5 text-xs font-bold shadow-sm disabled:opacity-60"
+                    >
+                      {savingTask ? "Menyimpan..." : "Simpan & Kirim Job Sheet"}
+                    </button>
+                  </form>
+                )}
+
+                {taskSubTab === "SELF_ASSESSMENT" && (
+                  <form onSubmit={handleSubmitSelfAssessment} className="space-y-3">
+                    <h3 className="text-sm font-extrabold text-brand-950">
+                      Asesmen Mandiri Awal / Kesiapan PKL (Benar / Salah)
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-semibold mb-1">
+                          Judul Asesmen *
+                        </label>
+                        <input
+                          required
+                          minLength={3}
+                          value={saTitle}
+                          onChange={(e) => setSaTitle(e.target.value)}
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          Tanggal *
+                        </label>
+                        <input
+                          type="date"
+                          required
+                          value={saDate}
+                          onChange={(e) => setSaDate(e.target.value)}
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+                      {saItems.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-xl border border-line bg-canvas/50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        >
+                          <div className="text-xs text-ink">
+                            <span className="font-bold text-brand-900">
+                              {idx + 1}.
+                            </span>{" "}
+                            {item.category && (
+                              <span className="text-[10px] font-bold uppercase text-sky-800 mr-1">
+                                [{item.category}]
+                              </span>
+                            )}
+                            {item.statement}
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {(["BENAR", "SALAH"] as const).map((ans) => (
+                              <button
+                                key={ans}
+                                type="button"
+                                onClick={() =>
+                                  setSaItems((prev) =>
+                                    prev.map((x, j) =>
+                                      j === idx ? { ...x, answer: ans } : x
+                                    )
+                                  )
+                                }
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                                  item.answer === ans
+                                    ? ans === "BENAR"
+                                      ? "bg-emerald-600 text-white border-emerald-600"
+                                      : "bg-amber-600 text-white border-amber-600"
+                                    : "bg-white text-muted border-line"
+                                }`}
+                              >
+                                {ans === "BENAR" ? "Benar / Siap" : "Belum / Salah"}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={savingTask || saItems.length === 0}
+                      className="w-full rounded-xl bg-brand-gradient text-white py-2.5 text-xs font-bold shadow-sm disabled:opacity-60"
+                    >
+                      {savingTask ? "Mengirim..." : "Kirim Asesmen Mandiri"}
+                    </button>
+                  </form>
+                )}
+
+                {taskSubTab === "REFLECTION" && (
+                  <form onSubmit={handleSubmitReflection} className="space-y-3">
+                    <h3 className="text-sm font-extrabold text-brand-950">
+                      Jurnal Refleksi Berkala Murid (Panduan PKL 2026)
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-semibold mb-1">
+                          Judul Periode Refleksi *
+                        </label>
+                        <input
+                          required
+                          minLength={3}
+                          value={reflTitle}
+                          onChange={(e) => setReflTitle(e.target.value)}
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          Tanggal *
+                        </label>
+                        <input
+                          type="date"
+                          required
+                          value={reflDate}
+                          onChange={(e) => setReflDate(e.target.value)}
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      {reflAnswers.map((qa, idx) => (
+                        <div key={idx}>
+                          <label className="block text-xs font-semibold text-brand-950 mb-1">
+                            {idx + 1}. {qa.question} *
+                          </label>
+                          <textarea
+                            required
+                            minLength={5}
+                            rows={2}
+                            value={qa.answer}
+                            onChange={(e) =>
+                              setReflAnswers((prev) =>
+                                prev.map((x, j) =>
+                                  j === idx ? { ...x, answer: e.target.value } : x
+                                )
+                              )
+                            }
+                            placeholder="Tuliskan refleksi jujur sesuai pengalaman Anda di tempat PKL..."
+                            className="w-full rounded-xl px-3 py-2 text-xs"
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={savingTask || reflAnswers.length === 0}
+                      className="w-full rounded-xl bg-brand-gradient text-white py-2.5 text-xs font-bold shadow-sm disabled:opacity-60"
+                    >
+                      {savingTask ? "Menyimpan..." : "Simpan Jurnal Refleksi"}
+                    </button>
+                  </form>
+                )}
+
+                {taskSubTab === "PORTFOLIO_BUSINESS" && (
+                  <form onSubmit={handleSubmitBizPortfolio} className="space-y-3">
+                    <h3 className="text-sm font-extrabold text-brand-950">
+                      Observasi Alur Bisnis, SOP &amp; Peluang Wirausaha (TP 3 &amp; TP 4)
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-semibold mb-1">
+                          Judul Laporan Observasi *
+                        </label>
+                        <input
+                          required
+                          minLength={3}
+                          value={bizForm.title}
+                          onChange={(e) =>
+                            setBizForm({ ...bizForm, title: e.target.value })
+                          }
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          Tanggal *
+                        </label>
+                        <input
+                          type="date"
+                          required
+                          value={bizForm.workDate}
+                          onChange={(e) =>
+                            setBizForm({ ...bizForm, workDate: e.target.value })
+                          }
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        1. Alur Bisnis &amp; Proses Kerja Dunia Kerja (TP 4) *
+                      </label>
+                      <textarea
+                        required
+                        minLength={10}
+                        rows={2}
+                        value={bizForm.businessFlowObservation}
+                        onChange={(e) =>
+                          setBizForm({
+                            ...bizForm,
+                            businessFlowObservation: e.target.value,
+                          })
+                        }
+                        placeholder="Jelaskan alur mulai dari pesanan pelanggan, pembagian tugas, produksi, QC, hingga serah terima..."
+                        className="w-full rounded-xl px-3 py-2 text-xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        2. Budaya Kerja, Disiplin Tim &amp; SOP (TP 3)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={bizForm.teamAndSopNotes}
+                        onChange={(e) =>
+                          setBizForm({
+                            ...bizForm,
+                            teamAndSopNotes: e.target.value,
+                          })
+                        }
+                        placeholder="Catat etika komunikasi, budaya kerja tim, ketepatan waktu, dan kepatuhan SOP..."
+                        className="w-full rounded-xl px-3 py-2 text-xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        3. Ringkasan Portofolio / Karya Terbaik Selama PKL *
+                      </label>
+                      <textarea
+                        required
+                        minLength={5}
+                        rows={2}
+                        value={bizForm.portfolioSummary}
+                        onChange={(e) =>
+                          setBizForm({
+                            ...bizForm,
+                            portfolioSummary: e.target.value,
+                          })
+                        }
+                        placeholder="Daftar produk/jasa/proyek yang telah dikerjakan selama di DUDI..."
+                        className="w-full rounded-xl px-3 py-2 text-xs"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          4. Gagasan Peluang Usaha / Karier Mandiri *
+                        </label>
+                        <input
+                          required
+                          minLength={5}
+                          value={bizForm.entrepreneurshipIdea}
+                          onChange={(e) =>
+                            setBizForm({
+                              ...bizForm,
+                              entrepreneurshipIdea: e.target.value,
+                            })
+                          }
+                          placeholder="Ide usaha atau jasa mandiri yang relevan..."
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          Tautan Slide/Portofolio (Opsional)
+                        </label>
+                        <input
+                          type="url"
+                          value={bizForm.evidenceUrl}
+                          onChange={(e) =>
+                            setBizForm({
+                              ...bizForm,
+                              evidenceUrl: e.target.value,
+                            })
+                          }
+                          placeholder="https://..."
+                          className="w-full rounded-xl px-3 py-2 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={savingTask}
+                      className="w-full rounded-xl bg-brand-gradient text-white py-2.5 text-xs font-bold shadow-sm disabled:opacity-60"
+                    >
+                      {savingTask
+                        ? "Mengirim..."
+                        : "Simpan Laporan Alur Bisnis & Wirausaha"}
+                    </button>
+                  </form>
+                )}
+              </div>
+
+              {/* Submitted Tasks History */}
+              <div className="lg:col-span-6 space-y-3">
+                <h3 className="text-sm font-extrabold text-brand-950">
+                  Riwayat Kiriman Tugas &amp; Lembar Kerja ({me.submissions.length})
+                </h3>
+                {me.submissions.length === 0 ? (
+                  <div className="rounded-2xl border border-line bg-white p-8 text-center text-xs text-muted">
+                    Belum ada kiriman tugas. Pilih salah satu jenis tugas (Job Sheet, Asesmen Mandiri, Refleksi, atau Alur Bisnis) di sebelah kiri untuk mulai mengisi.
+                  </div>
+                ) : (
+                  me.submissions.map((sub) => (
+                    <div
+                      key={sub.id}
+                      className="rounded-2xl border border-line bg-white p-4 space-y-2 shadow-2xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-full bg-sky-50 border border-sky-200 px-2 py-0.5 text-[10px] font-bold text-sky-900">
+                              {sub.taskType === "JOB_SHEET"
+                                ? `Job Sheet #${sub.taskNumber}`
+                                : sub.taskType === "SELF_ASSESSMENT"
+                                  ? "Asesmen Mandiri B/S"
+                                  : sub.taskType === "REFLECTION"
+                                    ? "Jurnal Refleksi"
+                                    : "Alur Bisnis & Wirausaha"}
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${
+                                sub.status === "REVIEWED"
+                                  ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                                  : "bg-slate-50 border-line text-muted"
+                              }`}
+                            >
+                              {sub.status === "REVIEWED"
+                                ? "Diperiksa Guru"
+                                : "Terkirim"}
+                            </span>
+                            <span className="font-mono text-[10px] text-muted">
+                              {formatDateShortId(sub.workDate)}
+                            </span>
+                          </div>
+                          <h4 className="text-sm font-bold text-brand-950">
+                            {sub.title}
+                          </h4>
+                          {sub.learningObjectiveTitle && (
+                            <p className="text-[11px] text-brand-700 font-medium">
+                              TP: {sub.learningObjectiveTitle}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSubmission(sub.id)}
+                          className="p-1.5 rounded-lg text-muted hover:text-red-700 hover:bg-red-50 shrink-0"
+                          title="Hapus tugas ini"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      {sub.evidenceUrl && (
+                        <a
+                          href={sub.evidenceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 hover:underline"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          Lihat Tautan Bukti Karya
+                        </a>
+                      )}
+
+                      {sub.reviewerNote && (
+                        <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] text-emerald-950 flex items-start gap-2">
+                          <MessageSquareText className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-700" />
+                          <span>
+                            <strong>Catatan Guru:</strong> {sub.reviewerNote}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* TAB 5: LOGBOOK */}
         {tab === "logbook" && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <form
@@ -779,9 +1705,27 @@ export default function StudentPortalPage() {
             </form>
 
             <div className="lg:col-span-7 space-y-3">
-              <h2 className="text-sm font-extrabold text-brand-950">
-                Riwayat Jurnal Harian Anda ({me.logbooks.length})
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-extrabold text-brand-950">
+                  Riwayat Jurnal Harian Anda ({me.logbooks.length})
+                </h2>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/murid/report"
+                    className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-900"
+                  >
+                    <Printer className="w-3 h-3" />
+                    Cetak PDF
+                  </Link>
+                  <a
+                    href="/api/student-portal/export-word"
+                    className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-900"
+                  >
+                    <FileDown className="w-3 h-3" />
+                    Unduh .doc
+                  </a>
+                </div>
+              </div>
               {me.logbooks.length === 0 ? (
                 <div className="rounded-2xl border border-line bg-white p-8 text-center text-xs text-muted">
                   Belum ada catatan jurnal. Mulai catat kegiatan PKL harian Anda

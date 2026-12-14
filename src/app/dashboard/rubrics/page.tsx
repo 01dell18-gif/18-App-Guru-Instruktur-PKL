@@ -1240,6 +1240,26 @@ function RubricsContent() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {teacherScopedRubrics.some(
+            (r) =>
+              Boolean(r.templateGroup) &&
+              r._count.assessments === 0 &&
+              ((r.assessorRole === "INSTRUCTOR" && r.indicators.length < 12) ||
+                (r.assessorRole === "TEACHER" && r.indicators.length < 8))
+          ) && (
+            <button
+              type="button"
+              disabled={syncingDudiId !== null}
+              onClick={() => handleSyncPresetIndicators()}
+              title="Upgrade semua TP preset (yang masih 0 nilai) ke standar 12 DUDI / 8 Guru indikator"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-950 px-3.5 py-2.5 text-xs font-bold shadow-sm transition-colors whitespace-nowrap disabled:opacity-60"
+            >
+              <RefreshCw className="w-4 h-4" />
+              {syncingDudiId === "ALL"
+                ? "Meng-upgrade..."
+                : "Upgrade Semua 12/8 (0 Nilai)"}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => openPresetModal()}
@@ -1490,6 +1510,19 @@ function RubricsContent() {
                     r._count.assessments === 0 &&
                     r.indicators.length < 8
                 );
+              const hasLockedScoreTps =
+                sec.instructorTps.some(
+                  (r) =>
+                    Boolean(r.templateGroup) &&
+                    r._count.assessments > 0 &&
+                    r.indicators.length < 12
+                ) ||
+                sec.teacherTps.some(
+                  (r) =>
+                    Boolean(r.templateGroup) &&
+                    r._count.assessments > 0 &&
+                    r.indicators.length < 8
+                );
 
               return (
                 <section
@@ -1531,6 +1564,14 @@ function RubricsContent() {
                           <span className="rounded-full bg-white text-brand-950 border border-line px-2 py-0.5 text-[10.5px] font-mono font-bold">
                             Total {totalActive} TP · {totalIndCount} Indikator
                           </span>
+                          {hasLockedScoreTps && (
+                            <span
+                              className="rounded-full bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 text-[10px] font-semibold"
+                              title="Sebagian TP lama telah memiliki nilai murid sehingga jumlah indikator lamanya tetap dijaga demi integritas skor"
+                            >
+                              Indikator Tetap (Ada Nilai)
+                            </span>
+                          )}
                         </div>
                         <p className="text-[11px] text-muted">
                           Konsentrasi:{" "}

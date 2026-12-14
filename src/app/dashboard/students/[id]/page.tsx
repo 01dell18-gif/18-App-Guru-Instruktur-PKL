@@ -90,6 +90,22 @@ interface StudentLogbookEntry {
   } | null;
 }
 
+interface StudentTaskSubmissionEntry {
+  id: string;
+  taskType: "JOB_SHEET" | "SELF_ASSESSMENT" | "REFLECTION" | "PORTFOLIO_BUSINESS";
+  learningObjectiveId: string | null;
+  learningObjectiveTitle: string | null;
+  learningObjectiveRole: "INSTRUCTOR" | "TEACHER" | null;
+  taskNumber: number;
+  title: string;
+  workDate: string;
+  payload: Record<string, unknown>;
+  evidenceUrl: string | null;
+  status: "SUBMITTED" | "REVIEWED";
+  reviewerNote: string | null;
+  updatedAt: string;
+}
+
 export default function StudentDetailPage({
   params,
 }: {
@@ -105,6 +121,13 @@ export default function StudentDetailPage({
   const [studentLogbooks, setStudentLogbooks] = useState<StudentLogbookEntry[]>(
     []
   );
+  const [studentSubmissions, setStudentSubmissions] = useState<
+    StudentTaskSubmissionEntry[]
+  >([]);
+  const [submissionNotes, setSubmissionNotes] = useState<Record<string, string>>(
+    {}
+  );
+  const [savingSubId, setSavingSubId] = useState<string | null>(null);
   const [generatingKey, setGeneratingKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<
@@ -173,6 +196,13 @@ export default function StudentDetailPage({
         setTeacherObjectives(tos);
         setAuditLogs(data.auditLogs ?? []);
         setStudentLogbooks(data.studentLogbooks ?? []);
+        const subs: StudentTaskSubmissionEntry[] = data.studentSubmissions ?? [];
+        setStudentSubmissions(subs);
+        const noteMap: Record<string, string> = {};
+        for (const s of subs) {
+          noteMap[s.id] = s.reviewerNote ?? "";
+        }
+        setSubmissionNotes(noteMap);
 
         setSickDays(c.attendance.sickDays);
         setPermitDays(c.attendance.permitDays);
@@ -316,6 +346,42 @@ export default function StudentDetailPage({
       });
     } finally {
       setGeneratingKey(null);
+    }
+  }
+
+  async function handleSaveSubmissionReview(
+    submissionId: string,
+    status: "SUBMITTED" | "REVIEWED"
+  ) {
+    setSavingSubId(submissionId);
+    setFeedback(null);
+    try {
+      const res = await fetch(
+        `/api/students/${id}/submissions/${submissionId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status,
+            reviewerNote: submissionNotes[submissionId] ?? "",
+          }),
+        }
+      );
+      const body = await res.json();
+      if (!res.ok) {
+        setFeedback({
+          type: "err",
+          msg: body.error ?? "Gagal menyimpan verifikasi tugas murid.",
+        });
+        return;
+      }
+      setFeedback({
+        type: "ok",
+        msg: "Verifikasi dan umpan balik tugas murid berhasil disimpan.",
+      });
+      await loadData(activeLoId, activeTaskNum);
+    } finally {
+      setSavingSubId(null);
     }
   }
 
@@ -1536,6 +1602,205 @@ export default function StudentDetailPage({
                 </Link>
               </div>
             </div>
+          </section>
+
+          {/* Student Task Submissions from Portal Murid */}
+          <section className="rounded-xl border border-line bg-white p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                <h3 className="text-sm font-extrabold text-ink">
+                  Tugas, Job Sheet &amp; Portofolio Murid (Portal Murid ·{" "}
+                  {studentSubmissions.length})
+                </h3>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/reports/student-portfolio/${consolidation.student.id}`}
+                  className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-900 px-3 py-1.5 text-xs font-bold"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Cetak PDF Tugas Murid
+                </Link>
+                <a
+                  href={`/api/reports/student-portfolio/${consolidation.student.id}/export-word`}
+                  className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 px-3 py-1.5 text-xs font-bold"
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                  Unduh Word (.doc)
+                </a>
+              </div>
+            </div>
+
+            {studentSubmissions.length === 0 ? (
+              <p className="text-xs text-muted italic">
+                Murid belum mengirimkan Tugas (Job Sheet TP DUDI, Asesmen Mandiri, Jurnal Refleksi, atau Observasi Alur Bisnis) di Portal Murid.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {studentSubmissions.map((sub) => {
+                  const p = sub.payload as Record<string, unknown>;
+                  return (
+                    <div
+                      key={sub.id}
+                      className="rounded-xl border border-line bg-canvas/50 p-3.5 space-y-2 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-full bg-sky-100 text-sky-900 px-2 py-0.5 text-[10px] font-bold">
+                            {sub.taskType === "JOB_SHEET"
+                              ? `Job Sheet #${sub.taskNumber}`
+                              : sub.taskType === "SELF_ASSESSMENT"
+                                ? "Asesmen Mandiri B/S"
+                                : sub.taskType === "REFLECTION"
+                                  ? "Jurnal Refleksi"
+                                  : "Alur Bisnis & Wirausaha"}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              sub.status === "REVIEWED"
+                                ? "bg-emerald-100 text-emerald-900"
+                                : "bg-amber-100 text-amber-900"
+                            }`}
+                          >
+                            {sub.status === "REVIEWED"
+                              ? "Sudah Diperiksa"
+                              : "Menunggu Pemeriksaan"}
+                          </span>
+                          <strong className="text-brand-950">{sub.title}</strong>
+                        </div>
+                        <span className="font-mono text-[10px] text-muted">
+                          {formatDateShortId(sub.workDate)}
+                        </span>
+                      </div>
+
+                      {sub.learningObjectiveTitle && (
+                        <p className="text-[11px] font-semibold text-brand-700">
+                          Terkait TP: {sub.learningObjectiveTitle}
+                        </p>
+                      )}
+
+                      {sub.taskType === "JOB_SHEET" && (
+                        <div className="space-y-1 text-ink bg-white/80 rounded-lg border border-line p-2.5">
+                          <p>
+                            <strong>Brief:</strong> {String(p.briefSummary ?? "-")}
+                          </p>
+                          {Boolean(p.toolsUsed) && (
+                            <p>
+                              <strong>Alat/Software:</strong> {String(p.toolsUsed)}
+                            </p>
+                          )}
+                          <p className="whitespace-pre-line">
+                            <strong>Langkah &amp; Hasil:</strong>{" "}
+                            {String(p.workStepsResult ?? "-")}
+                          </p>
+                        </div>
+                      )}
+
+                      {sub.taskType === "SELF_ASSESSMENT" && Array.isArray(p.items) && (
+                        <div className="bg-white/80 rounded-lg border border-line p-2.5 text-[11px]">
+                          <p className="font-bold mb-1">
+                            Ringkasan Jawaban ({p.items.length} Pernyataan):
+                          </p>
+                          <p className="text-muted">
+                            Siap/Benar:{" "}
+                            <strong>
+                              {
+                                p.items.filter(
+                                  (it: { answer?: string }) =>
+                                    it.answer === "BENAR"
+                                ).length
+                              }
+                            </strong>{" "}
+                            · Belum/Salah:{" "}
+                            <strong>
+                              {
+                                p.items.filter(
+                                  (it: { answer?: string }) =>
+                                    it.answer === "SALAH"
+                                ).length
+                              }
+                            </strong>
+                          </p>
+                        </div>
+                      )}
+
+                      {sub.taskType === "REFLECTION" && Array.isArray(p.answers) && (
+                        <div className="space-y-1 bg-white/80 rounded-lg border border-line p-2.5">
+                          {p.answers.map(
+                            (
+                              qa: { question?: string; answer?: string },
+                              qIdx: number
+                            ) => (
+                              <p key={qIdx}>
+                                <strong>{qa.question}:</strong> {qa.answer}
+                              </p>
+                            )
+                          )}
+                        </div>
+                      )}
+
+                      {sub.taskType === "PORTFOLIO_BUSINESS" && (
+                        <div className="space-y-1 bg-white/80 rounded-lg border border-line p-2.5">
+                          <p>
+                            <strong>Alur Bisnis:</strong>{" "}
+                            {String(p.businessFlowObservation ?? "-")}
+                          </p>
+                          <p>
+                            <strong>Portofolio Karya:</strong>{" "}
+                            {String(p.portfolioSummary ?? "-")}
+                          </p>
+                          <p>
+                            <strong>Peluang Wirausaha:</strong>{" "}
+                            {String(p.entrepreneurshipIdea ?? "-")}
+                          </p>
+                        </div>
+                      )}
+
+                      {sub.evidenceUrl && (
+                        <p>
+                          <a
+                            href={sub.evidenceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-semibold text-sky-700 hover:underline"
+                          >
+                            Buka Tautan Bukti Karya: {sub.evidenceUrl}
+                          </a>
+                        </p>
+                      )}
+
+                      <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                        <input
+                          value={submissionNotes[sub.id] ?? ""}
+                          onChange={(e) =>
+                            setSubmissionNotes((prev) => ({
+                              ...prev,
+                              [sub.id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Tulis umpan balik / catatan verifikasi Guru Pembimbing..."
+                          className="flex-1 rounded-lg border border-line px-2.5 py-1.5 text-xs bg-white"
+                        />
+                        <button
+                          type="button"
+                          disabled={savingSubId === sub.id}
+                          onClick={() =>
+                            handleSaveSubmissionReview(sub.id, "REVIEWED")
+                          }
+                          className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 text-xs font-bold disabled:opacity-50 shrink-0"
+                        >
+                          <Save className="w-3.5 h-3.5" />
+                          {savingSubId === sub.id
+                            ? "Menyimpan..."
+                            : "Verifikasi & Simpan Catatan"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
 
           {/* Student Logbooks from Portal Murid */}

@@ -5,24 +5,40 @@ import { getStudentConsolidation } from "@/lib/consolidation";
 import { getGlobalSystemSettings } from "@/lib/system-settings";
 import { resolveTeacherBranding } from "@/lib/branding-server";
 import { teachingModuleContentSchema } from "@/lib/module-types";
+import {
+  getDefaultReflectionQuestions,
+  getDefaultSelfAssessmentItems,
+  parseSubmissionPayload,
+} from "@/lib/student-deliverables";
 
 export async function GET() {
   const { student, errorResponse } = await requireStudentApi();
   if (errorResponse) return errorResponse;
 
-  const [consolidation, sysSettings, logbooks, ownerCfg] = await Promise.all([
-    getStudentConsolidation(student.id, student.teacherId),
-    getGlobalSystemSettings(),
-    prisma.studentLogbook.findMany({
-      where: { studentId: student.id },
-      orderBy: [{ entryDate: "desc" }, { createdAt: "desc" }],
-      take: 100,
-    }),
-    prisma.assessmentConfig.findUnique({
-      where: { teacherId: student.teacherId },
-      select: { logoUrl: true, letterheadUrl: true },
-    }),
-  ]);
+  const [consolidation, sysSettings, logbooks, submissions, ownerCfg] =
+    await Promise.all([
+      getStudentConsolidation(student.id, student.teacherId),
+      getGlobalSystemSettings(),
+      prisma.studentLogbook.findMany({
+        where: { studentId: student.id },
+        orderBy: [{ entryDate: "desc" }, { createdAt: "desc" }],
+        take: 100,
+      }),
+      prisma.studentTaskSubmission.findMany({
+        where: { studentId: student.id },
+        orderBy: [{ workDate: "desc" }, { createdAt: "desc" }],
+        take: 100,
+        include: {
+          learningObjective: {
+            select: { id: true, title: true, assessorRole: true },
+          },
+        },
+      }),
+      prisma.assessmentConfig.findUnique({
+        where: { teacherId: student.teacherId },
+        select: { logoUrl: true, letterheadUrl: true },
+      }),
+    ]);
 
   if (!consolidation) {
     return NextResponse.json(
@@ -108,6 +124,7 @@ export async function GET() {
 
   const maskedRows = consolidation.allRows.map((r) => ({
     rowKey: r.rowKey,
+    learningObjectiveId: r.learningObjectiveId,
     title: r.title,
     assessorRole: r.assessorRole,
     dudiName: r.dudiName,
@@ -175,6 +192,27 @@ export async function GET() {
         reflection: l.reflection,
         createdAt: l.createdAt.toISOString(),
       })),
+      submissions: submissions.map((s) => ({
+        id: s.id,
+        taskType: s.taskType,
+        learningObjectiveId: s.learningObjectiveId,
+        learningObjectiveTitle: s.learningObjective?.title ?? null,
+        learningObjectiveRole: s.learningObjective?.assessorRole ?? null,
+        taskNumber: s.taskNumber,
+        title: s.title,
+        workDate: s.workDate.toISOString(),
+        payload: parseSubmissionPayload(s.payloadJson),
+        evidenceUrl: s.evidenceUrl,
+        status: s.status,
+        reviewerNote: s.reviewerNote,
+        updatedAt: s.updatedAt.toISOString(),
+      })),
+      defaultSelfAssessment: getDefaultSelfAssessmentItems(
+        consolidation.student.concentration
+      ),
+      defaultReflectionQuestions: getDefaultReflectionQuestions(
+        consolidation.student.concentration
+      ),
     },
     { headers: { "Cache-Control": "no-store" } }
   );

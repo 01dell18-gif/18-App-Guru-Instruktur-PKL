@@ -1,4 +1,4 @@
-# Panduan Alur Kerja Lengkap — SIM-Nilai PKL SMK v2.0
+# Panduan Alur Kerja Lengkap — SIM-Nilai PKL SMK v2.1
 
 Disusun selaras dengan **Panduan Mata Pelajaran Praktik Kerja Lapangan (PKL) SMK Revisi 27/8/2026** serta 8 dokumen konsentrasi keahlian resmi (`DKV`, `AK`, `BANK`, `BD`, `FAR`, `MP`, `TKJ`, `TSM`).
 
@@ -8,10 +8,10 @@ Disusun selaras dengan **Panduan Mata Pelajaran Praktik Kerja Lapangan (PKL) SMK
 
 | Peran | Jalur Masuk | Kewenangan Utama |
 | :--- | :--- | :--- |
-| **1. Admin Sekolah** | `/login` (Email/Username + Password) | Mengatur identitas sekolah, Kop Surat, Logo Web, Pengaturan KKM default, API Key AI Gemini, mengelola akun Guru & Log Audit Sekolah (maks. 50 log auto-prune), dan memantau/mencetak seluruh data lintas guru. |
-| **2. Guru Pembimbing PKL** | `/login` (Email/Username + Password) | Mengelola Profil & TTD Digital, Mitra DUDI & Magic Link/PIN, Rubric Builder 4 TP (12/8 indikator), Generator Modul 6 Bulan, Murid & Penempatan TRS, nilai TP Guru (TP 3 & TP 4), Generator Deskripsi Lokal/AI, Finalisasi Rapor, dan Cetak PDF / Word (`.doc`). |
+| **1. Admin Sekolah** | `/login` (Email/Username + Password) | Mengatur identitas sekolah, Kop Surat, Logo Web, Pengaturan KKM default, API Key AI Gemini, mengelola akun Guru & Log Audit Sekolah (maks. 50 log auto-prune), **mengecek & mencetak semua akun Portal Murid & Portal DUDI**, dan memantau/mencetak seluruh data lintas guru. |
+| **2. Guru Pembimbing PKL** | `/login` (Email/Username + Password) | Mengelola Profil & TTD Digital, Mitra DUDI & Magic Link/PIN, Rubric Builder 4 TP (12/8 indikator), Generator Modul 6 Bulan, Murid & Penempatan TRS, memeriksa Tugas/Job Sheet Murid, menilai TP Guru (TP 3 & TP 4), Generator Deskripsi Lokal/AI, Finalisasi Rapor, dan Cetak PDF / Word (`.doc`). |
 | **3. Instruktur Dunia Kerja (DUDI)** | `/dudi/<token>` (Magic Link + PIN 6-Digit) | Menilai TP Teknis DUDI (TP 1 & TP 2) untuk murid yang ditempatkan di DUDI miliknya menggunakan lembar observasi biner `Ya (1)` / `Tidak (0)` tanpa perlu membuat akun. |
-| **4. Murid Peserta PKL** | `/murid` (NIS + PIN 6-Digit dari Guru) | Melihat penempatan DUDI, target 4 TP, Modul Ajar & Job Sheet (tanpa kunci jawaban), nilai rapor (sesuai kebijakan sekolah), serta mengisi **Jurnal Kegiatan Harian & Refleksi PKL**. |
+| **4. Murid Peserta PKL** | `/murid` (NIS + PIN 6-Digit dari Guru) | Melihat penempatan DUDI, target 4 TP, Modul Ajar & Job Sheet (tanpa kunci jawaban), mengisi **Tugas & Lembar Kerja Panduan 2026** (Job Sheet TP DUDI, Asesmen Mandiri B/S, Jurnal Refleksi, Observasi Alur Bisnis & Wirausaha) + **Jurnal Harian PKL**, serta mengekspor hasilnya ke **PDF A4 & Word (`.doc`)**. |
 
 ---
 
@@ -30,6 +30,9 @@ Disusun selaras dengan **Panduan Mata Pelajaran Praktik Kerja Lapangan (PKL) SMK
 4. **Siapkan Akun Guru & Kode API AI (`/dashboard/admin`, `/dashboard/admin/ai-settings`)**
    - Buat akun Guru Pembimbing pada menu **Kelola Guru & Rekap** (atau kelola Log Audit pada tab **3. Log Audit Sekolah** dengan tombol hapus satuan maupun *Hapus Semua*).
    - Buka **API Key AI** -> masukkan password menu AI -> simpan Google Gemini API Key & jalankan **Test Koneksi AI** agar model kompatibel terpilih otomatis untuk seluruh fitur Generator Modul dan Generator Deskripsi AI.
+5. **Cek & Cetak Semua Akun Portal Murid & Mitra DUDI (`/dashboard/admin/portals`)**
+   - Buka menu **Portal Murid & DUDI** untuk memantau seluruh akun NIS + PIN Portal Murid serta Magic Link + PIN Portal DUDI dalam satu direktori.
+   - Gunakan filter **Guru Pembimbing**, **Kelas**, **Konsentrasi Keahlian**, **Mitra DUDI**, **Status Aktivitas**, atau pencarian bebas, lalu klik **Cetak PDF (Semua)**, **Cetak Kartu Potong (PDF)**, atau **Unduh Word (`.doc`)**.
 
 ---
 
@@ -57,7 +60,7 @@ Disusun selaras dengan **Panduan Mata Pelajaran Praktik Kerja Lapangan (PKL) SMK
    - Setelah Instruktur DUDI mengisi skor TP 1 & TP 2, buka halaman **Nilai Guru & Konsolidasi** murid:
      - **Tab 2 (`Input Nilai TP Guru`)**: Pilih `Ya (1)` atau `Tidak (0)` pada semua indikator TP 3 & TP 4, lalu simpan penugasan.
      - **Tab 1 (`Konsolidasi TRS & Deskripsi`)**: Gunakan **Generate Semua (Lokal)** atau **Generate Semua (AI)** (atau per-TP) untuk menyusun deskripsi capaian yang objektif, sunting bila perlu, lalu klik **Simpan Perubahan Deskripsi**.
-     - **Tab 3 (`Absensi, Catatan, Finalisasi & Audit`)**: Periksa **Jurnal Kegiatan Harian Murid**, isi rekap absensi `Sakit / Izin / Tanpa Keterangan`, buat **Catatan Akhir Guru** via Lokal/AI, lalu klik **Finalisasi & Kunci Rapor**.
+     - **Tab 3 (`Absensi, Catatan, Finalisasi & Audit`)**: Periksa **Tugas, Job Sheet & Portofolio Murid** (tulis umpan balik Guru & cetak PDF/Word `.doc` portofolio tugas), periksa **Jurnal Kegiatan Harian Murid**, isi rekap absensi `Sakit / Izin / Tanpa Keterangan`, buat **Catatan Akhir Guru** via Lokal/AI, lalu klik **Finalisasi & Kunci Rapor**.
    - Terakhir, cetak **Daftar Nilai Akhir PKL (PDF A4)** atau unduh **Word (.doc Arial Narrow 12pt)**.
 
 ---
@@ -78,7 +81,12 @@ Disusun selaras dengan **Panduan Mata Pelajaran Praktik Kerja Lapangan (PKL) SMK
 2. Masukkan **NIS** dan **PIN 6-Digit** untuk masuk.
 3. Periksa **Tab 1 (Ringkasan & DUDI)** dan **Tab 2 (Target TP & Nilai)** untuk mengetahui mitra DUDI, instruktur, jadwal, dan target kompetensi PKL.
 4. Pelajari **Tab 3 (Modul & Job Sheet)** sebelum praktik (berisi ketentuan K3LH, tahapan Job Sheet, latihan Asesmen Mandiri, dan pertanyaan Refleksi).
-5. Isi **Tab 4 (Jurnal Harian PKL)** secara rutin sepulang PKL agar riwayat pekerjaan dan refleksi Anda terpantau oleh Guru Pembimbing.
+5. Kerjakan **Tab 4 (Tugas & Lembar Kerja)** sesuai Panduan PKL 2026 & TP industri Anda:
+   - **A. Job Sheet (TP DUDI)**: laporkan pekerjaan nyata beserta alat/software, K3LH, langkah & hasil, serta tautan bukti karya.
+   - **B. Asesmen Mandiri (B/S)**: isi ceklis kesiapan awal sesuai modul ajar.
+   - **C. Jurnal Refleksi**: jawab pertanyaan refleksi kendala, keberhasilan, dan rencana pengembangan diri.
+   - **D. Alur Bisnis & Wirausaha (TP 3 & TP 4)**: uraikan alur bisnis DUDI, budaya kerja tim, ringkasan portofolio, dan gagasan peluang usaha.
+6. Isi **Tab 5 (Jurnal Harian PKL)** secara rutin sepulang PKL, lalu klik **Cetak PDF Tugas & Jurnal** atau **Unduh Word (`.doc`)** kapan saja untuk mengumpulkan portofolio lengkap Anda ke Guru Pembimbing.
 
 ---
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireTeacherApi } from "@/lib/auth";
 import { RUBRIC_PRESETS, type PresetId } from "@/lib/presets";
+import { matchTeacherObjectivesForDudi } from "@/lib/dudi-matching";
 import { recordAuditLog } from "@/lib/audit";
 
 const syncSchema = z.object({
@@ -32,11 +33,77 @@ export async function POST(req: Request) {
   const { dudiId, objectiveId } = parsed.data;
   const isAdmin = teacher.role === "ADMIN";
 
+  // Jika dudiId diberikan, kumpulkan TP Instruktur milik DUDI tsb DAN TP Guru Pembimbing yang cocok (dudiId: null atau dudiId)
+  let scopedObjectiveIds: string[] | null = null;
+  if (dudiId) {
+    const dudi = await prisma.dudiPartner.findFirst({
+      where: isAdmin ? { id: dudiId } : { id: dudiId, teacherId: teacher.id },
+      include: {
+        learningObjectives: {
+          where: { assessorRole: "INSTRUCTOR" },
+          select: {
+            id: true,
+            teacherId: true,
+            dudiId: true,
+            assessorRole: true,
+            concentration: true,
+            templateGroup: true,
+            title: true,
+          },
+        },
+        placements: {
+          include: {
+            student: { select: { concentration: true } },
+          },
+        },
+      },
+    });
+    if (!dudi) {
+      return NextResponse.json(
+        { error: "Mitra DUDI tidak ditemukan." },
+        { status: 404 }
+      );
+    }
+
+    const teacherCandidates = await prisma.learningObjective.findMany({
+      where: {
+        teacherId: dudi.teacherId,
+        assessorRole: "TEACHER",
+        OR: [{ dudiId: dudi.id }, { dudiId: null }],
+      },
+      select: {
+        id: true,
+        teacherId: true,
+        dudiId: true,
+        assessorRole: true,
+        concentration: true,
+        templateGroup: true,
+        title: true,
+      },
+    });
+
+    const placedConcs = dudi.placements.map((p) => p.student.concentration);
+    const matchedTeacherTps = matchTeacherObjectivesForDudi(
+      dudi,
+      dudi.learningObjectives,
+      placedConcs,
+      teacherCandidates
+    );
+    scopedObjectiveIds = Array.from(
+      new Set([
+        ...dudi.learningObjectives.map((o) => o.id),
+        ...matchedTeacherTps.map((o) => o.id),
+      ])
+    );
+  }
+
   const objectives = await prisma.learningObjective.findMany({
     where: {
       ...(isAdmin ? {} : { teacherId: teacher.id }),
       ...(objectiveId ? { id: objectiveId } : {}),
-      ...(dudiId ? { dudiId } : {}),
+      ...(scopedObjectiveIds !== null
+        ? { id: { in: scopedObjectiveIds } }
+        : {}),
       templateGroup: { not: null },
     },
     include: {

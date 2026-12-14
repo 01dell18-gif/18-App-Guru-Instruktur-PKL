@@ -13,6 +13,7 @@ import {
   Settings,
   SlidersHorizontal,
   HelpCircle,
+  Globe,
   User,
   LogOut,
   Menu,
@@ -208,6 +209,24 @@ export function TeacherShell({
                   }`}
                 />
                 <span>Pengaturan Sistem</span>
+              </Link>
+              <Link
+                href="/dashboard/admin/portals"
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all ${
+                  isActive("/dashboard/admin/portals")
+                    ? "bg-brand-gradient text-white font-semibold shadow-sm"
+                    : "text-muted hover:bg-white/80 hover:text-brand-950 font-medium"
+                }`}
+              >
+                <Globe
+                  className={`w-4 h-4 shrink-0 ${
+                    isActive("/dashboard/admin/portals")
+                      ? "text-white"
+                      : "text-sky-700"
+                  }`}
+                />
+                <span>Portal Murid &amp; DUDI</span>
               </Link>
             </div>
           )}
