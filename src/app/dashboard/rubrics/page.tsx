@@ -462,7 +462,7 @@ function RubricsContent() {
           const fallbackT =
             data.teacherOptions.find(
               (t: TeacherOption) => t.role === "TEACHER" && t.isActive
-            )?.id ?? data.viewerId ?? "";
+            )?.id ?? data.teacherOptions[0]?.id ?? "";
           setPresetTeacherId((prev) => prev || fallbackT);
         }
       }
@@ -617,7 +617,8 @@ function RubricsContent() {
         ? teacherFilter
         : isAdminScope
           ? teacherOptions.find((t) => t.role === "TEACHER" && t.isActive)?.id ??
-            viewerId
+            teacherOptions[0]?.id ??
+            ""
           : viewerId;
     setForm({
       title: "",
@@ -1463,8 +1464,7 @@ function RubricsContent() {
               <option value="ALL">Semua Guru ({rubrics.length} TP)</option>
               {teacherOptions.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name}
-                  {t.role === "ADMIN" ? " (Admin)" : ""} —{" "}
+                  {t.name} —{" "}
                   {rubrics.filter((r) => r.teacherId === t.id).length} TP
                 </option>
               ))}
@@ -2051,7 +2051,6 @@ function RubricsContent() {
                     {teacherOptions.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.name}
-                        {t.role === "ADMIN" ? " (Admin)" : ""}
                       </option>
                     ))}
                   </select>
@@ -2398,7 +2397,6 @@ function RubricsContent() {
                       {teacherOptions.map((t) => (
                         <option key={t.id} value={t.id}>
                           {t.name}
-                          {t.role === "ADMIN" ? " (Admin)" : ""}
                         </option>
                       ))}
                     </select>

@@ -38,12 +38,21 @@ export async function PATCH(
     if (d.assignedTeacherId) {
       const t = await prisma.teacher.findUnique({
         where: { id: d.assignedTeacherId },
-        select: { id: true },
+        select: { id: true, role: true },
       });
       if (!t) {
         return NextResponse.json(
           { error: "Guru pembimbing tujuan tidak ditemukan." },
           { status: 404 }
+        );
+      }
+      if (t.role !== "TEACHER") {
+        return NextResponse.json(
+          {
+            error:
+              "Akun Admin adalah Administrator Sekolah, bukan Guru Pembimbing. Pilih akun Guru Pembimbing.",
+          },
+          { status: 400 }
         );
       }
     }

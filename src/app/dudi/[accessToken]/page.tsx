@@ -294,7 +294,7 @@ export default function DudiPortalPage({
     <div className="min-h-screen bg-app-gradient pb-10">
       <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md text-ink border-b border-line shadow-2xs">
         <div className="h-[3px] w-full bg-accent-strip" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3.5 flex items-center justify-between gap-3">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <BrandLogo
               logoUrl={info.logoUrl}
@@ -325,7 +325,7 @@ export default function DudiPortalPage({
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-5 space-y-4">
+      <main className="w-full px-4 sm:px-6 lg:px-8 pt-5 space-y-4">
         {/* RBAC Scope Strip */}
         <div className="rounded-xl border border-teal-200 bg-gradient-to-r from-sky-50 via-white to-emerald-50 px-3.5 py-2.5 text-xs text-brand-950 flex items-start gap-2 shadow-2xs">
           <Lock className="w-4 h-4 text-brand-700 shrink-0 mt-0.5" />

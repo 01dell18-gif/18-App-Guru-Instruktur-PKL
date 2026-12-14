@@ -27,6 +27,7 @@ export async function POST(req: Request) {
     if (d.action === "PULL_FROM_LIVE") {
       const liveStudents = await prisma.student.findMany({
         orderBy: { createdAt: "asc" },
+        include: { teacher: { select: { role: true } } },
       });
       const existingMasters = await prisma.masterStudent.findMany({
         select: { nis: true },
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
             concentration: s.concentration,
             phone: s.phone,
             email: s.email,
-            assignedTeacherId: s.teacherId,
+            assignedTeacherId: s.teacher.role === "TEACHER" ? s.teacherId : null,
           },
         });
         existingNis.add(key);
@@ -87,12 +88,21 @@ export async function POST(req: Request) {
     if (d.assignedTeacherId) {
       const teacher = await prisma.teacher.findUnique({
         where: { id: d.assignedTeacherId },
-        select: { id: true, name: true },
+        select: { id: true, name: true, role: true },
       });
       if (!teacher) {
         return NextResponse.json(
           { error: "Guru pembimbing tujuan tidak ditemukan." },
           { status: 404 }
+        );
+      }
+      if (teacher.role !== "TEACHER") {
+        return NextResponse.json(
+          {
+            error:
+              "Akun Admin adalah Administrator Sekolah, bukan Guru Pembimbing. Pilih akun Guru Pembimbing.",
+          },
+          { status: 400 }
         );
       }
       teacherName = teacher.name;

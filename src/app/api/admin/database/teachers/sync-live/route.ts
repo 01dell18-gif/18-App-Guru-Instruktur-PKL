@@ -8,6 +8,7 @@ export async function POST() {
   if (errorResponse) return errorResponse;
 
   const accounts = await prisma.teacher.findMany({
+    where: { role: "TEACHER" },
     orderBy: { name: "asc" },
     select: {
       id: true,

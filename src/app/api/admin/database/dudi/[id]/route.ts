@@ -41,13 +41,23 @@ export async function PATCH(
         : undefined;
 
     if (uniqueTeacherIds && uniqueTeacherIds.length > 0) {
-      const validCount = await prisma.teacher.count({
+      const foundTeachers = await prisma.teacher.findMany({
         where: { id: { in: uniqueTeacherIds } },
+        select: { id: true, role: true },
       });
-      if (validCount !== uniqueTeacherIds.length) {
+      if (foundTeachers.length !== uniqueTeacherIds.length) {
         return NextResponse.json(
           { error: "Sebagian Guru Pembimbing tujuan tidak ditemukan." },
           { status: 404 }
+        );
+      }
+      if (foundTeachers.some((t) => t.role !== "TEACHER")) {
+        return NextResponse.json(
+          {
+            error:
+              "Semua target plotting harus berupa akun Guru Pembimbing (Akun Admin bukan Guru Pembimbing).",
+          },
+          { status: 400 }
         );
       }
     }

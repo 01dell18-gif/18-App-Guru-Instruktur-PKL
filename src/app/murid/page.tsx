@@ -1118,7 +1118,7 @@ export default function StudentPortalPage() {
     <div className="min-h-screen bg-app-gradient pb-12">
       <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-line shadow-2xs">
         <div className="h-[3px] w-full bg-accent-strip" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3.5 flex items-center justify-between gap-3">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             {me.student.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -1174,7 +1174,7 @@ export default function StudentPortalPage() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-6 space-y-5">
+      <main className="w-full px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
         <RoleGuidePanel role="STUDENT" compact defaultCollapsed />
 
         {/* Navigation Tabs */}

@@ -29,6 +29,7 @@ export async function POST(req: Request) {
       const [liveDudis, existingMasters] = await Promise.all([
         prisma.dudiPartner.findMany({
           orderBy: { createdAt: "asc" },
+          include: { teacher: { select: { role: true } } },
         }),
         prisma.masterDudi.findMany({
           include: { assignments: { select: { teacherId: true } } },
@@ -49,6 +50,7 @@ export async function POST(req: Request) {
       let mergedAssignmentCount = 0;
 
       for (const live of liveDudis) {
+        const isTeacherOwner = live.teacher.role === "TEACHER";
         const key = normalizeDudiNameKey(live.name);
         const existing = masterMap.get(key);
         if (!existing) {
@@ -60,18 +62,22 @@ export async function POST(req: Request) {
               instructorName: live.instructorName,
               instructorContact: live.instructorContact,
               concentration: live.concentration,
-              assignments: {
-                create: [{ teacherId: live.teacherId }],
-              },
+              ...(isTeacherOwner
+                ? {
+                    assignments: {
+                      create: [{ teacherId: live.teacherId }],
+                    },
+                  }
+                : {}),
             },
             select: { id: true },
           });
           masterMap.set(key, {
             id: created.id,
-            teacherIds: new Set([live.teacherId]),
+            teacherIds: new Set(isTeacherOwner ? [live.teacherId] : []),
           });
           createdCount++;
-        } else if (!existing.teacherIds.has(live.teacherId)) {
+        } else if (isTeacherOwner && !existing.teacherIds.has(live.teacherId)) {
           await prisma.masterDudiAssignment.create({
             data: {
               masterDudiId: existing.id,
@@ -111,13 +117,23 @@ export async function POST(req: Request) {
 
     const uniqueTeacherIds = Array.from(new Set(d.assignedTeacherIds));
     if (uniqueTeacherIds.length > 0) {
-      const count = await prisma.teacher.count({
+      const foundTeachers = await prisma.teacher.findMany({
         where: { id: { in: uniqueTeacherIds } },
+        select: { id: true, role: true },
       });
-      if (count !== uniqueTeacherIds.length) {
+      if (foundTeachers.length !== uniqueTeacherIds.length) {
         return NextResponse.json(
           { error: "Sebagian Guru Pembimbing tujuan tidak ditemukan." },
           { status: 404 }
+        );
+      }
+      if (foundTeachers.some((t) => t.role !== "TEACHER")) {
+        return NextResponse.json(
+          {
+            error:
+              "Semua target plotting harus berupa akun Guru Pembimbing (Akun Admin bukan Guru Pembimbing).",
+          },
+          { status: 400 }
         );
       }
     }

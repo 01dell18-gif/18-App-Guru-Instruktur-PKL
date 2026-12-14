@@ -211,7 +211,7 @@ export function PortalDirectoryClient({
 
   if (error) {
     return (
-      <div className="p-6 max-w-4xl mx-auto">
+      <div className="w-full">
         <div className="rounded-2xl border border-red-200 bg-red-50 p-6 flex items-start gap-3 text-red-900">
           <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="space-y-1">
@@ -229,7 +229,7 @@ export function PortalDirectoryClient({
   const scopeParam = activeTab === "students" ? "STUDENTS" : "DUDIS";
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+    <div className="w-full space-y-6">
       {/* Header Banner */}
       <div className="rounded-2xl bg-hero-banner text-white p-6 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>

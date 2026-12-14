@@ -39,7 +39,10 @@ export async function POST(req: Request) {
     const defaultTeacherIdRaw = String(formData.get("teacherId") ?? "").trim();
 
     const [teachers, existingMasters] = await Promise.all([
-      prisma.teacher.findMany({ select: { id: true, email: true } }),
+      prisma.teacher.findMany({
+        where: { role: "TEACHER" },
+        select: { id: true, email: true },
+      }),
       prisma.masterStudent.findMany({ select: { id: true, nis: true } }),
     ]);
 
@@ -48,8 +51,8 @@ export async function POST(req: Request) {
     );
     if (defaultTeacherIdRaw && !teachers.some((t) => t.id === defaultTeacherIdRaw)) {
       return NextResponse.json(
-        { error: "Guru pembimbing default tidak ditemukan." },
-        { status: 404 }
+        { error: "Guru pembimbing default tidak valid atau bukan akun Guru Pembimbing." },
+        { status: 400 }
       );
     }
 

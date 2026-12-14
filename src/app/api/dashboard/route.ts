@@ -41,7 +41,8 @@ export async function GET(req: Request) {
       }),
       isAdmin
         ? prisma.teacher.findMany({
-            orderBy: [{ role: "asc" }, { name: "asc" }],
+            where: { role: "TEACHER" },
+            orderBy: [{ name: "asc" }],
             select: { id: true, name: true, role: true, isActive: true },
           })
         : Promise.resolve([]),

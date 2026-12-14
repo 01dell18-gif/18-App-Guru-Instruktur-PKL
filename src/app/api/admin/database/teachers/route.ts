@@ -30,6 +30,7 @@ export async function GET(req: Request) {
       },
     }),
     prisma.teacher.findMany({
+      where: { role: "TEACHER" },
       select: {
         id: true,
         name: true,

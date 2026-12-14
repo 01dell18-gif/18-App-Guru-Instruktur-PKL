@@ -140,7 +140,8 @@ export default function DudiPartnersPage() {
         ? teacherFilter
         : isAdminScope
           ? teacherOptions.find((t) => t.role === "TEACHER" && t.isActive)?.id ??
-            teacher.id
+            teacherOptions[0]?.id ??
+            ""
           : teacher.id;
     setForm({
       name: "",
@@ -429,7 +430,7 @@ export default function DudiPartnersPage() {
       {(partners.length > 0 || isAdminScope) && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
-            <div className="relative flex-1 max-w-md">
+            <div className="relative flex-1 max-w-lg">
               <Search className="w-4 h-4 text-brand-700 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -453,8 +454,7 @@ export default function DudiPartnersPage() {
                   const cnt = partners.filter((p) => p.teacherId === t.id).length;
                   return (
                     <option key={t.id} value={t.id}>
-                      {t.name}
-                      {t.role === "ADMIN" ? " (Admin)" : ""} — {cnt} DUDI
+                      {t.name} — {cnt} DUDI
                     </option>
                   );
                 })}
@@ -794,28 +794,34 @@ export default function DudiPartnersPage() {
               )}
 
               <form onSubmit={handleSave} className="space-y-3.5">
-                {isAdminScope && !editingTarget && teacherOptions.length > 0 && (
-                  <div>
-                    <label className="block text-xs font-semibold text-brand-950 mb-1">
-                      Guru Pembimbing Pemilik *
-                    </label>
-                    <select
-                      required
-                      value={form.teacherId}
-                      onChange={(e) =>
-                        setForm({ ...form, teacherId: e.target.value })
-                      }
-                      className="w-full rounded-xl border border-line bg-sky-50/40 px-3 py-2 text-xs font-semibold text-brand-950"
-                    >
-                      {teacherOptions.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name}
-                          {t.role === "ADMIN" ? " (Admin)" : ""}
-                          {!t.isActive ? " — Nonaktif" : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                {isAdminScope && !editingTarget && (
+                  teacherOptions.length > 0 ? (
+                    <div>
+                      <label className="block text-xs font-semibold text-brand-950 mb-1">
+                        Guru Pembimbing Pemilik *
+                      </label>
+                      <select
+                        required
+                        value={form.teacherId}
+                        onChange={(e) =>
+                          setForm({ ...form, teacherId: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-line bg-sky-50/40 px-3 py-2 text-xs font-semibold text-brand-950"
+                      >
+                        {teacherOptions.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.name}
+                            {!t.isActive ? " — Nonaktif" : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                      Belum ada akun <strong>Guru Pembimbing</strong> aktif. Buat akun guru terlebih dahulu di menu{" "}
+                      <strong>Kelola Sekolah → Akun Guru &amp; Rekap</strong>.
+                    </div>
+                  )
                 )}
 
                 <div>

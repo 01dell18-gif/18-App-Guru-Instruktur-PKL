@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { CONCENTRATION_OPTIONS } from "@/lib/concentrations";
 import { ExcelImportModal } from "@/components/ExcelImportModal";
+import { TeacherSingleSearchPicker } from "@/components/TeacherSearchPicker";
 
 interface TeacherOption {
   id: string;
@@ -383,7 +384,7 @@ export default function AdminDatabaseStudentsPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+    <div className="w-full space-y-6">
       <div className="rounded-2xl bg-hero-banner text-white p-6 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-sky-100">
@@ -862,21 +863,13 @@ export default function AdminDatabaseStudentsPage() {
                 <label className="block text-xs font-semibold mb-1">
                   Plotting Guru Pembimbing
                 </label>
-                <select
+                <TeacherSingleSearchPicker
+                  teachers={teachers}
                   value={form.assignedTeacherId}
-                  onChange={(e) =>
-                    setForm({ ...form, assignedTeacherId: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-line px-3 py-2 text-xs bg-white font-semibold"
-                >
-                  <option value="">-- Terbuka / Belum Diplot --</option>
-                  {teachers.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                      {t.role === "ADMIN" ? " (Admin)" : ""}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(tid) => setForm({ ...form, assignedTeacherId: tid })}
+                  emptyLabel="Terbuka / Belum Diplot"
+                  placeholder="Ketik nama atau email Guru Pembimbing..."
+                />
               </div>
 
               {!editingId && form.assignedTeacherId && (
@@ -944,7 +937,7 @@ export default function AdminDatabaseStudentsPage() {
       {/* Modal Bulk Plot & Sinkron */}
       {bulkPlotOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-line max-w-md w-full overflow-hidden shadow-2xl">
+          <div className="bg-white rounded-2xl border border-line max-w-md w-full max-h-[92vh] overflow-y-auto shadow-2xl">
             <div className="h-1.5 w-full bg-accent-strip" />
             <form onSubmit={handleBulkPlotSubmit} className="p-6 space-y-4">
               <div className="flex items-start justify-between gap-2">
@@ -969,18 +962,13 @@ export default function AdminDatabaseStudentsPage() {
                 <label className="block text-xs font-semibold mb-1">
                   Guru Pembimbing Tujuan
                 </label>
-                <select
+                <TeacherSingleSearchPicker
+                  teachers={teachers}
                   value={bulkTeacherId}
-                  onChange={(e) => setBulkTeacherId(e.target.value)}
-                  className="w-full rounded-xl border border-line px-3 py-2 text-xs bg-white font-semibold"
-                >
-                  <option value="">-- Lepas Plotting (Terbuka Semua Guru) --</option>
-                  {teachers.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(tid) => setBulkTeacherId(tid)}
+                  emptyLabel="Lepas Plotting (Terbuka Semua Guru)"
+                  placeholder="Ketik nama atau email Guru Pembimbing..."
+                />
               </div>
 
               {bulkTeacherId && (

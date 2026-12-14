@@ -32,7 +32,8 @@ export async function GET(req: Request) {
       },
     }),
     prisma.teacher.findMany({
-      orderBy: [{ role: "asc" }, { name: "asc" }],
+      where: { role: "TEACHER" },
+      orderBy: [{ name: "asc" }],
       select: { id: true, name: true, email: true, role: true, isActive: true },
     }),
     prisma.dudiPartner.findMany({
@@ -132,13 +133,23 @@ export async function POST(req: Request) {
     const d = parsed.data;
     const uniqueTeacherIds = Array.from(new Set(d.assignedTeacherIds));
     if (uniqueTeacherIds.length > 0) {
-      const validCount = await prisma.teacher.count({
+      const foundTeachers = await prisma.teacher.findMany({
         where: { id: { in: uniqueTeacherIds } },
+        select: { id: true, role: true },
       });
-      if (validCount !== uniqueTeacherIds.length) {
+      if (foundTeachers.length !== uniqueTeacherIds.length) {
         return NextResponse.json(
           { error: "Sebagian Guru Pembimbing yang dipilih tidak ditemukan." },
           { status: 404 }
+        );
+      }
+      if (foundTeachers.some((t) => t.role !== "TEACHER")) {
+        return NextResponse.json(
+          {
+            error:
+              "Semua target plotting harus berupa akun Guru Pembimbing (Akun Admin bukan Guru Pembimbing).",
+          },
+          { status: 400 }
         );
       }
     }

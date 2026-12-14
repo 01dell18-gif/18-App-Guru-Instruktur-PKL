@@ -1383,7 +1383,8 @@ export default function StudentDetailPage({
 
       {/* TAB 3: ATTENDANCE, ISOLATED TRS NOTES, FINALIZATION & AUDIT LOG */}
       {tab === "attendance" && (
-        <div className="space-y-6 max-w-3xl">
+        <div className="w-full grid xl:grid-cols-12 gap-6 items-start">
+          <div className="xl:col-span-6 space-y-6">
           <section className="rounded-xl border border-line bg-white p-6 space-y-5">
             <div>
               <h2 className="text-base font-extrabold text-brand-950">
@@ -1609,6 +1610,8 @@ export default function StudentDetailPage({
           </section>
 
           {/* Student Task Submissions from Portal Murid */}
+          </div>
+          <div className="xl:col-span-6 space-y-6">
           <section className="rounded-xl border border-line bg-white p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -1918,6 +1921,7 @@ export default function StudentDetailPage({
               </div>
             )}
           </section>
+          </div>
         </div>
       )}
     </div>

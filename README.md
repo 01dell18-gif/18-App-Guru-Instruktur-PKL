@@ -7,10 +7,10 @@ Sistem Informasi Manajemen **Perencanaan Pembelajaran, Pemantauan Tugas, & Penil
 ## Fitur Utama
 
 ### 4 Peran Terintegrasi & Terisolasi Ketat
-1. **Admin Sekolah (`/dashboard/admin/*`)**
-   - **Grup Database Master (`/dashboard/admin/database/*`)**: Kelola **Data Murid** (dengan plotting Guru Pembimbing, filter & impor/ekspor `.xlsx`), **Data Guru** (direktori guru untuk pembuatan akun login cepat), dan **Data Dudi** (mendukung plotting **multi-guru** pembimbing per DUDI & integrasi langsung).
+1. **Admin Sekolah / Administrator (`/dashboard/admin/*`)** *(peran murni Administrator, terpisah dari daftar Guru Pembimbing)*
+   - **Grup Database Master (`/dashboard/admin/database/*`)**: Kelola **Data Murid** (plotting Guru Pembimbing berbasis pencarian ketik cepat, filter & impor/ekspor `.xlsx`), **Data Guru** (direktori guru untuk pembuatan akun login cepat), dan **Data Dudi** (plotting **multi-guru** berbasis pencarian `+ Tambah` menjadi chip, filter, & integrasi langsung).
    - Kelola akun Guru Pembimbing (`Akun Guru & Rekap`), pantau progres & rekap nilai lintas jurusan, hapus/kelola Log Audit (auto-prune default 50 log terbaru).
-   - **Pengaturan Sekolah**: Identitas sekolah, Kepala Sekolah, Logo Web, Kop Surat Resmi A4, kebijakan Portal Murid, serta **Domain / URL Portal Publik** (otomatis mengikuti domain/host yang dibuka atau override kanonik).
+   - **Pengaturan Sekolah**: Identitas sekolah, Kepala Sekolah, Logo Web, Kop Surat Resmi A4, kebijakan Portal Murid, **Domain / URL Portal Publik** dinamis, serta tombol **Hapus Data Sekolah** aman (konfirmasi Password Admin + `HAPUS DATA`, tetap mempertahankan akun Admin dan pengaturan default sekolah).
    - **Akun Portal Murid & DUDI**: Direktori lengkap NIS + PIN Murid dan Magic Link + PIN DUDI dengan multi-filter, cetak PDF Tabel/Kartu Potong, dan Word `.doc`.
    - **Kunci API AI (Gemini)**: Tersimpan terenkripsi AES-256-GCM, terlindungi password sekunder, dan auto-deteksi model kompatibel.
 2. **Guru Pembimbing PKL (`/dashboard/*`)**

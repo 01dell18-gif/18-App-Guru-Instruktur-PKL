@@ -230,7 +230,6 @@ export default function DashboardPage() {
               {teacherOptions.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
-                  {t.role === "ADMIN" ? " (Admin)" : ""}
                 </option>
               ))}
             </select>

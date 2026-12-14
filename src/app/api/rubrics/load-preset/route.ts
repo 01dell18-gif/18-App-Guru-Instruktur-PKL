@@ -52,15 +52,33 @@ export async function POST(req: Request) {
       // Always attach loaded TPs (both INSTRUCTOR and paired TEACHER TPs) to the DUDI's owning teacher
       ownerTeacherId = dudi.teacherId;
       targetDudiName = dudi.name;
-    } else if (isAdmin && requestedTeacherId) {
+    } else if (isAdmin) {
+      if (!requestedTeacherId) {
+        return NextResponse.json(
+          {
+            error:
+              "Admin adalah Administrator Sekolah, bukan Guru Pembimbing. Pilih Guru Pembimbing pemilik TP terlebih dahulu.",
+          },
+          { status: 400 }
+        );
+      }
       const targetTeacher = await prisma.teacher.findUnique({
         where: { id: requestedTeacherId },
-        select: { id: true },
+        select: { id: true, role: true },
       });
       if (!targetTeacher) {
         return NextResponse.json(
           { error: "Guru pembimbing tujuan tidak ditemukan." },
           { status: 404 }
+        );
+      }
+      if (targetTeacher.role !== "TEACHER") {
+        return NextResponse.json(
+          {
+            error:
+              "Akun Admin adalah Administrator Sekolah, bukan Guru Pembimbing. Pilih akun Guru Pembimbing.",
+          },
+          { status: 400 }
         );
       }
       ownerTeacherId = targetTeacher.id;

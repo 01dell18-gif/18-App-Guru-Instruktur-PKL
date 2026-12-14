@@ -48,6 +48,7 @@ export async function GET(req: Request) {
   sheet.getColumn(6).numFmt = "@";
 
   const teachers = await prisma.teacher.findMany({
+    where: { role: "TEACHER" },
     orderBy: { name: "asc" },
     select: { name: true, email: true, role: true, isActive: true },
   });

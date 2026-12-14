@@ -49,10 +49,11 @@ export async function POST(req: Request) {
 
     const isAdmin = teacher.role === "ADMIN";
     const fallbackTeacherIdRaw = String(formData.get("teacherId") ?? "").trim();
-    let defaultOwnerId = teacher.id;
+    let defaultOwnerId = isAdmin ? "" : teacher.id;
 
     const allTeachers = isAdmin
       ? await prisma.teacher.findMany({
+          where: { role: "TEACHER" },
           select: { id: true, email: true, name: true },
         })
       : [];
@@ -63,8 +64,11 @@ export async function POST(req: Request) {
     if (isAdmin && fallbackTeacherIdRaw) {
       if (!allTeachers.some((t) => t.id === fallbackTeacherIdRaw)) {
         return NextResponse.json(
-          { error: "Guru pembimbing tujuan tidak ditemukan." },
-          { status: 404 }
+          {
+            error:
+              "Guru pembimbing tujuan tidak ditemukan atau merupakan akun Admin (Admin bukan Guru Pembimbing).",
+          },
+          { status: 400 }
         );
       }
       defaultOwnerId = fallbackTeacherIdRaw;
@@ -182,11 +186,17 @@ export async function POST(req: Request) {
           if (!hitId) {
             errors.push({
               row: row.rowNumber,
-              message: `Email guru "${emailCell}" tidak ditemukan di sistem.`,
+              message: `Email guru "${emailCell}" tidak terdaftar sebagai akun Guru Pembimbing.`,
             });
             continue;
           }
           ownerId = hitId;
+        } else if (!ownerId) {
+          errors.push({
+            row: row.rowNumber,
+            message: `Pilih Guru Pembimbing tujuan atau isi kolom Email Guru Pembimbing untuk "${name}" (Admin bukan Guru Pembimbing).`,
+          });
+          continue;
         }
       }
 

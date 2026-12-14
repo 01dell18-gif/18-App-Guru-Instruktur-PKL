@@ -117,7 +117,7 @@ export async function getAdminPortalDirectory(
     prisma.teacher.findMany({
       where: scopedOwner
         ? { id: scopedOwner, isActive: true }
-        : { isActive: true },
+        : { role: "TEACHER", isActive: true },
       orderBy: { name: "asc" },
       select: { id: true, name: true, email: true, role: true },
     }),

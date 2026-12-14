@@ -543,7 +543,7 @@ export default function DudiAssessPlacementPage({
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md text-ink border-b border-line shadow-2xs">
         <div className="h-[3px] w-full bg-accent-strip" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3 flex items-center gap-3">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-3">
           <Link
             href={`/dudi/${accessToken}`}
             className="p-2 -ml-2 rounded-xl hover:bg-slate-100 text-ink shrink-0"
@@ -565,7 +565,7 @@ export default function DudiAssessPlacementPage({
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-5 space-y-4">
+      <main className="w-full px-4 sm:px-6 lg:px-8 pt-5 space-y-4">
         {isFinalized && (
           <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs text-emerald-950 flex items-start gap-2.5">
             <Lock className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
@@ -1097,7 +1097,7 @@ export default function DudiAssessPlacementPage({
       {/* Sticky Bottom Real-Time Score & Save Bar */}
       {activeLo && (
         <div className="fixed bottom-0 inset-x-0 z-30 border-t border-line bg-white/95 backdrop-blur-xs shadow-[0_-4px_16px_rgba(15,61,62,0.08)]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3 flex items-center justify-between gap-3">
+          <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span

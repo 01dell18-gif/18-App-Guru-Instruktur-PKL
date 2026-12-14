@@ -24,7 +24,8 @@ export async function GET(req: Request) {
     getAllStudentConsolidations(scopeTeacherId),
     isAdmin
       ? prisma.teacher.findMany({
-          orderBy: [{ role: "asc" }, { name: "asc" }],
+          where: { role: "TEACHER" },
+          orderBy: [{ name: "asc" }],
           select: { id: true, name: true, role: true, isActive: true },
         })
       : Promise.resolve([]),
@@ -57,15 +58,33 @@ export async function POST(req: Request) {
     const { teacherId: requestedOwnerId, portalPin: rawPortalPin, ...studentData } =
       parsed.data;
     let ownerTeacherId = teacher.id;
-    if (teacher.role === "ADMIN" && requestedOwnerId) {
+    if (teacher.role === "ADMIN") {
+      if (!requestedOwnerId) {
+        return NextResponse.json(
+          {
+            error:
+              "Admin adalah Administrator Sekolah, bukan Guru Pembimbing. Pilih Guru Pembimbing pemilik terlebih dahulu.",
+          },
+          { status: 400 }
+        );
+      }
       const targetTeacher = await prisma.teacher.findUnique({
         where: { id: requestedOwnerId },
-        select: { id: true },
+        select: { id: true, role: true },
       });
       if (!targetTeacher) {
         return NextResponse.json(
           { error: "Guru pembimbing tujuan tidak ditemukan." },
           { status: 404 }
+        );
+      }
+      if (targetTeacher.role !== "TEACHER") {
+        return NextResponse.json(
+          {
+            error:
+              "Akun Admin adalah Administrator Sekolah, bukan Guru Pembimbing. Pilih akun Guru Pembimbing.",
+          },
+          { status: 400 }
         );
       }
       ownerTeacherId = targetTeacher.id;

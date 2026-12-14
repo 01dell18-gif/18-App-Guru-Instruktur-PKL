@@ -194,9 +194,10 @@ export default function ProfilePage() {
           Profil Saya ({profile.role === "ADMIN" ? "Admin Sekolah" : "Guru Pembimbing"})
         </h1>
         <p className="text-xs text-sky-100/90 mt-1 max-w-2xl">
-          Kelola foto profil, username login alternatif, identitas dokumen, password akun,
-          serta tanda tangan digital Guru Pembimbing PKL untuk Modul Ajar, Daftar Nilai Akhir,
-          dan Cetak TP per DUDI.
+          Kelola foto profil, username login alternatif, identitas akun, password,{" "}
+          {profile.role === "ADMIN"
+            ? "serta tanda tangan elektronik Administrator Sekolah (jika diperlukan pengesahan dokumen)."
+            : "serta tanda tangan digital Guru Pembimbing PKL untuk Modul Ajar, Daftar Nilai Akhir, dan Cetak TP per DUDI."}
         </p>
       </div>
 
@@ -344,10 +345,18 @@ export default function ProfilePage() {
           </div>
 
           <SignaturePadField
-            label="Tanda Tangan Digital Guru Pembimbing PKL (Fleksibel)"
+            label={
+              profile.role === "ADMIN"
+                ? "Tanda Tangan Digital Administrator Sekolah (Opsional)"
+                : "Tanda Tangan Digital Guru Pembimbing PKL (Fleksibel)"
+            }
             value={profile.signatureUrl}
             onChange={(val) => setProfile({ ...profile, signatureUrl: val ?? "" })}
-            helperText="Gambar atau unggah TTD (PNG/JPG/WEBP transparan disarankan). Otomatis tampil pada Cetak PDF & Unduh Word (.doc) Modul Ajar PKL, Daftar Nilai Akhir, dan Cetak TP per DUDI."
+            helperText={
+              profile.role === "ADMIN"
+                ? "Gambar atau unggah TTD (PNG/JPG/WEBP transparan disarankan) khusus untuk keperluan administrasi sekolah."
+                : "Gambar atau unggah TTD (PNG/JPG/WEBP transparan disarankan). Otomatis tampil pada Cetak PDF & Unduh Word (.doc) Modul Ajar PKL, Daftar Nilai Akhir, dan Cetak TP per DUDI."
+            }
           />
 
           <div className="pt-2 flex justify-end">

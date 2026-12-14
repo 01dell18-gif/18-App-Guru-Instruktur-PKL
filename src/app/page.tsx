@@ -26,7 +26,7 @@ export default async function HomePage() {
       {/* Frosted Blue-Green-White Header */}
       <header className="sticky top-0 z-20 border-b border-line bg-white/85 backdrop-blur-md">
         <div className="h-[3px] w-full bg-accent-strip" />
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <BrandLogo
               logoUrl={branding.logoUrl}
@@ -55,7 +55,7 @@ export default async function HomePage() {
 
       {/* Airy Editorial Hero */}
       <main className="flex-1 bg-dot-subtle">
-        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-20 grid lg:grid-cols-12 gap-12 items-start">
+        <section className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-12 lg:py-20 grid lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-7 space-y-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-brand-900 shadow-2xs">
               <ShieldCheck className="w-3.5 h-3.5 text-brand-700" />
@@ -226,7 +226,7 @@ export default async function HomePage() {
       </main>
 
       <footer className="border-t border-line bg-white py-4">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted">
+        <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted">
           <p>SIM-Nilai PKL SMK · Selaras Panduan PKL SMK 2026</p>
           <p>Mendukung Cetak PDF A4 &amp; Unduh Word (.doc Arial Narrow 12pt).</p>
         </div>

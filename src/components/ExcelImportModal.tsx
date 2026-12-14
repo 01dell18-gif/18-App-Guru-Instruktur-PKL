@@ -265,7 +265,6 @@ export function ExcelImportModal({
                 {teacherOptions.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
-                    {t.role === "ADMIN" ? " (Admin)" : ""}
                     {!t.isActive ? " — Nonaktif" : ""}
                   </option>
                 ))}

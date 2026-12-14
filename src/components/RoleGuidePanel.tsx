@@ -32,20 +32,20 @@ const ROLE_META: Record<
   }
 > = {
   ADMIN: {
-    label: "Admin Sekolah",
+    label: "Administrator Sekolah",
     subtitle:
-      "Mengatur identitas sekolah, KKM & kop surat, API Key AI, serta mengelola akun Guru Pembimbing & rekap nilai lintas jurusan.",
+      "Mengatur identitas sekolah, KKM & kop surat, API Key AI, Database Induk, serta mengelola akun Guru Pembimbing & rekap nilai lintas jurusan.",
     badgeCls: "bg-sky-100 text-sky-900 border-sky-200",
     steps: [
       {
-        title: "1. Atur Profil, Password & TTD Digital",
-        desc: "Buka menu Profil & TTD Saya untuk memperbarui username login alternatif, foto profil, password akun, serta tanda tangan digital jika Admin merangkap pembimbing.",
+        title: "1. Atur Profil & Password Administrator",
+        desc: "Buka menu Profil & TTD Saya untuk memperbarui foto profil, username login alternatif, password akun Administrator, serta tanda tangan digital administrasi.",
         href: "/dashboard/profile",
         hrefLabel: "Buka Profil & TTD",
       },
       {
-        title: "2. Atur Pengaturan Sekolah (Khusus Admin)",
-        desc: "Tetapkan Nama Sekolah, Alamat, Kota Titimangsa, Tahun Ajaran, Nama & NIP Kepala Sekolah, Logo Web, Kop Surat Resmi A4, batas Log Audit, Domain Portal Publik, serta aktif/nonaktif Portal Murid.",
+        title: "2. Atur Pengaturan Sekolah & Reset Data (Khusus Admin)",
+        desc: "Tetapkan Nama Sekolah, Alamat, Kota Titimangsa, Tahun Ajaran, Nama & NIP Kepala Sekolah, Logo Web, Kop Surat Resmi A4, batas Log Audit, Domain Portal Publik, aktivasi Portal Murid, serta fitur Hapus Data tahun ajaran baru (aman: akun Admin & pengaturan default tetap terjaga).",
         href: "/dashboard/admin/system-settings",
         hrefLabel: "Buka Pengaturan Sekolah",
       },

@@ -38,15 +38,33 @@ export async function POST(req: Request) {
     const isAdmin = teacher.role === "ADMIN";
     let targetTeacherId = teacher.id;
 
-    if (isAdmin && requestedOwnerId) {
+    if (isAdmin) {
+      if (!requestedOwnerId) {
+        return NextResponse.json(
+          {
+            error:
+              "Admin adalah Administrator Sekolah, bukan Guru Pembimbing. Pilih Guru Pembimbing penerima terlebih dahulu.",
+          },
+          { status: 400 }
+        );
+      }
       const target = await prisma.teacher.findUnique({
         where: { id: requestedOwnerId },
-        select: { id: true },
+        select: { id: true, role: true },
       });
       if (!target) {
         return NextResponse.json(
           { error: "Guru pembimbing tujuan tidak ditemukan." },
           { status: 404 }
+        );
+      }
+      if (target.role !== "TEACHER") {
+        return NextResponse.json(
+          {
+            error:
+              "Akun Admin adalah Administrator Sekolah, bukan Guru Pembimbing. Pilih akun Guru Pembimbing.",
+          },
+          { status: 400 }
         );
       }
       targetTeacherId = target.id;

@@ -30,7 +30,8 @@ export async function GET(req: Request) {
       },
     }),
     prisma.teacher.findMany({
-      orderBy: [{ role: "asc" }, { name: "asc" }],
+      where: { role: "TEACHER" },
+      orderBy: [{ name: "asc" }],
       select: { id: true, name: true, email: true, role: true, isActive: true },
     }),
     prisma.student.findMany({
@@ -134,12 +135,21 @@ export async function POST(req: Request) {
     if (d.assignedTeacherId) {
       const teacherExists = await prisma.teacher.findUnique({
         where: { id: d.assignedTeacherId },
-        select: { id: true },
+        select: { id: true, role: true },
       });
       if (!teacherExists) {
         return NextResponse.json(
           { error: "Guru pembimbing tujuan tidak ditemukan." },
           { status: 404 }
+        );
+      }
+      if (teacherExists.role !== "TEACHER") {
+        return NextResponse.json(
+          {
+            error:
+              "Akun Admin adalah Administrator Sekolah, bukan Guru Pembimbing. Pilih akun Guru Pembimbing.",
+          },
+          { status: 400 }
         );
       }
     }

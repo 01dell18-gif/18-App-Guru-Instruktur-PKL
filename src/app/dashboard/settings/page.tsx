@@ -53,6 +53,7 @@ function SettingsContent() {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isAdminScope, setIsAdminScope] = useState(false);
+  const [viewerId, setViewerId] = useState<string>("");
   const [teacherOptions, setTeacherOptions] = useState<
     Array<{ id: string; name: string; role: "ADMIN" | "TEACHER"; isActive: boolean }>
   >([]);
@@ -88,6 +89,7 @@ function SettingsContent() {
       const data = await r.json();
       if (r.ok && data.config && data.teacher) {
         setIsAdminScope(Boolean(data.isAdminScope));
+        setViewerId(data.viewer?.id ?? "");
         setTeacherOptions(data.teacherOptions ?? []);
         setSelectedTeacherId(data.teacher.id ?? "");
         setForm({
@@ -171,7 +173,7 @@ function SettingsContent() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="w-full space-y-6">
       <div className="rounded-2xl bg-hero-banner p-6 text-white shadow-md flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
           <p className="text-[11px] font-bold uppercase tracking-wider text-sky-100/90">
@@ -186,20 +188,24 @@ function SettingsContent() {
           </p>
         </div>
 
-        {isAdminScope && teacherOptions.length > 0 && (
+        {isAdminScope && (
           <div className="shrink-0">
             <label className="block text-[10px] font-bold uppercase tracking-wider text-sky-100 mb-1">
-              Akun Guru yang Dilihat/Diatur
+              Target Pengaturan KKM
             </label>
             <select
               value={selectedTeacherId}
               onChange={(e) => loadConfig(e.target.value)}
               className="rounded-xl border border-white/30 bg-white/95 text-brand-950 px-3 py-2 text-xs font-semibold shadow-xs"
             >
+              {viewerId && (
+                <option value={viewerId}>
+                  Standar Default Sekolah (Berlaku untuk Guru Baru)
+                </option>
+              )}
               {teacherOptions.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name}
-                  {t.role === "ADMIN" ? " (Admin)" : ""}
+                  Guru: {t.name}
                 </option>
               ))}
             </select>
@@ -219,8 +225,9 @@ function SettingsContent() {
         </div>
       )}
 
-      {/* FORM PENGATURAN KKM (SERAGAM ADMIN & GURU) */}
-      <form onSubmit={handleSave} className="space-y-6">
+      {/* FORM PENGATURAN KKM (SERAGAM ADMIN & GURU) + IDENTITAS SEKOLAH (GRID 2 KOLOM FULL WIDTH) */}
+      <div className="grid xl:grid-cols-12 gap-6 items-start">
+      <form onSubmit={handleSave} className="xl:col-span-7 space-y-6">
         <section className="rounded-2xl border border-line card-glass p-6 space-y-5">
           <div className="flex items-center gap-2 pb-3 border-b border-line">
             <SlidersHorizontal className="w-4 h-4 text-brand-700" />
@@ -320,7 +327,7 @@ function SettingsContent() {
             </div>
           </div>
 
-          <div className="max-w-xs">
+          <div>
             <label className="block text-xs font-semibold text-ink mb-1.5">
               Konsistensi Pembulatan Skor Akhir
             </label>
@@ -332,7 +339,7 @@ function SettingsContent() {
                   roundingMode: e.target.value as "ONE_DECIMAL" | "INTEGER",
                 })
               }
-              className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm"
+              className="w-full sm:max-w-sm rounded-lg border border-line bg-white px-3 py-2 text-sm"
             >
               <option value="ONE_DECIMAL">1 Desimal (contoh: 87,5)</option>
               <option value="INTEGER">Bilangan Bulat (contoh: 88)</option>
@@ -485,7 +492,7 @@ function SettingsContent() {
       </form>
 
       {/* IDENTITAS SEKOLAH, LOGO & KOP SURAT (READ-ONLY — KHUSUS ADMIN DI PENGATURAN SISTEM) */}
-      <section className="rounded-2xl border border-line card-glass p-6 space-y-4">
+      <section className="xl:col-span-5 rounded-2xl border border-line card-glass p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
           <div className="flex items-center gap-2">
             <School className="w-4 h-4 text-brand-700" />
@@ -568,6 +575,7 @@ function SettingsContent() {
           />
         </div>
       </section>
+      </div>
     </div>
   );
 }

@@ -85,7 +85,16 @@ export function MasterDudiPickerModal({
       }
       setDudis(json.dudis ?? []);
       setConcentrations(json.filterOptions?.concentrations ?? []);
-      if (json.teacherOptions) setTeachers(json.teacherOptions);
+      if (json.teacherOptions) {
+        setTeachers(json.teacherOptions);
+        if (
+          isAdminScope &&
+          json.targetTeacherId &&
+          !json.teacherOptions.some((t: TeacherOption) => t.id === targetTeacherId)
+        ) {
+          setTargetTeacherId(json.targetTeacherId);
+        }
+      }
     } finally {
       setLoading(false);
     }
@@ -197,7 +206,6 @@ export function MasterDudiPickerModal({
                   {teachers.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
-                      {t.role === "ADMIN" ? " (Admin)" : ""}
                     </option>
                   ))}
                 </select>

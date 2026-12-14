@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { CONCENTRATION_OPTIONS } from "@/lib/concentrations";
 import { ExcelImportModal } from "@/components/ExcelImportModal";
+import { TeacherMultiSearchPicker } from "@/components/TeacherSearchPicker";
 
 interface TeacherOption {
   id: string;
@@ -182,14 +183,6 @@ export default function AdminDatabaseDudiPage() {
     setModalOpen(true);
   }
 
-  function toggleTeacherCheckbox(tid: string, list: string[], setter: (next: string[]) => void) {
-    if (list.includes(tid)) {
-      setter(list.filter((id) => id !== tid));
-    } else {
-      setter([...list, tid]);
-    }
-  }
-
   async function handleSaveDudi(e: React.FormEvent) {
     e.preventDefault();
     setModalError(null);
@@ -347,7 +340,7 @@ export default function AdminDatabaseDudiPage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+    <div className="w-full space-y-6">
       <div className="rounded-2xl bg-hero-banner text-white p-6 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-sky-100">
@@ -668,7 +661,7 @@ export default function AdminDatabaseDudiPage() {
                     {editingId ? "Edit DUDI Master & Plotting Guru" : "Tambah DUDI ke Database Master"}
                   </h2>
                   <p className="text-[11px] text-muted">
-                    Centang siapa saja Guru Pembimbing yang membina mitra DUDI ini (kosong = terbuka untuk semua guru).
+                    Cari dan tambahkan satu atau lebih Guru Pembimbing yang membina mitra DUDI ini (kosong = terbuka untuk semua guru).
                   </p>
                 </div>
                 <button
@@ -761,41 +754,18 @@ export default function AdminDatabaseDudiPage() {
                 <label className="block text-xs font-semibold text-brand-950">
                   Pilih Guru Pembimbing (Bisa Lebih Dari 1)
                 </label>
-                <div className="rounded-xl border border-line bg-canvas/50 p-2.5 max-h-40 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {teachers.map((t) => {
-                    const checked = form.assignedTeacherIds.includes(t.id);
-                    return (
-                      <label
-                        key={t.id}
-                        className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs cursor-pointer ${
-                          checked
-                            ? "border-sky-400 bg-sky-50 font-bold text-brand-950"
-                            : "border-line bg-white text-ink"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
-                            toggleTeacherCheckbox(
-                              t.id,
-                              form.assignedTeacherIds,
-                              (next) =>
-                                setForm((prev) => ({
-                                  ...prev,
-                                  assignedTeacherIds: next,
-                                }))
-                            )
-                          }
-                        />
-                        <span className="truncate">{t.name}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-                <p className="text-[10.5px] text-muted">
-                  Jika tidak ada guru yang dicentang, DUDI bersifat <strong>Terbuka</strong> bagi semua Guru Pembimbing.
-                </p>
+                <TeacherMultiSearchPicker
+                  teachers={teachers}
+                  selectedIds={form.assignedTeacherIds}
+                  onChange={(nextIds) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      assignedTeacherIds: nextIds,
+                    }))
+                  }
+                  placeholder="Ketik nama atau email Guru Pembimbing lalu klik + Tambah..."
+                  emptyHint="Jika tidak ada guru yang ditambahkan, DUDI bersifat Terbuka bagi semua Guru Pembimbing."
+                />
               </div>
 
               {!editingId && form.assignedTeacherIds.length > 0 && (
@@ -863,7 +833,7 @@ export default function AdminDatabaseDudiPage() {
       {/* Modal Bulk Plot Multi-Guru */}
       {bulkPlotOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-line max-w-lg w-full overflow-hidden shadow-2xl">
+          <div className="bg-white rounded-2xl border border-line max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl">
             <div className="h-1.5 w-full bg-accent-strip" />
             <form onSubmit={handleBulkPlotSubmit} className="p-6 space-y-4">
               <div className="flex items-start justify-between gap-2">
@@ -909,30 +879,17 @@ export default function AdminDatabaseDudiPage() {
                 </button>
               </div>
 
-              <div className="rounded-xl border border-line bg-canvas/50 p-2.5 max-h-44 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {teachers.map((t) => {
-                  const checked = bulkTeacherIds.includes(t.id);
-                  return (
-                    <label
-                      key={t.id}
-                      className={`flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs cursor-pointer ${
-                        checked
-                          ? "border-sky-400 bg-sky-50 font-bold text-brand-950"
-                          : "border-line bg-white text-ink"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() =>
-                          toggleTeacherCheckbox(t.id, bulkTeacherIds, setBulkTeacherIds)
-                        }
-                      />
-                      <span className="truncate">{t.name}</span>
-                    </label>
-                  );
-                })}
-              </div>
+              <TeacherMultiSearchPicker
+                teachers={teachers}
+                selectedIds={bulkTeacherIds}
+                onChange={setBulkTeacherIds}
+                placeholder="Ketik nama atau email Guru Pembimbing lalu klik + Tambah..."
+                emptyHint={
+                  bulkMode === "REPLACE"
+                    ? "Daftar guru terpilih kosong — seluruh DUDI terpilih akan diset menjadi Terbuka untuk semua Guru."
+                    : "Tambahkan minimal 1 guru untuk digabungkan ke DUDI terpilih."
+                }
+              />
 
               {bulkTeacherIds.length > 0 && (
                 <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3 space-y-2">

@@ -673,7 +673,7 @@ export default function AdminPage() {
       {/* TAB 1: MANAGE TEACHER ACCOUNTS */}
       {tab === "accounts" && (
         <section className="space-y-4">
-          <div className="relative max-w-sm">
+          <div className="relative flex-1 max-w-lg">
             <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -724,7 +724,7 @@ export default function AdminPage() {
                           {acc.role === "ADMIN" ? (
                             <span className="inline-flex items-center gap-1 rounded-md border border-brand-800/25 bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-950">
                               <ShieldCheck className="w-3 h-3 text-brand-700" />
-                              Admin
+                              Administrator
                             </span>
                           ) : (
                             <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
@@ -733,8 +733,17 @@ export default function AdminPage() {
                           )}
                         </td>
                         <td className="px-4 py-3.5 text-xs text-muted tabular-nums">
-                          {acc._count.students} murid · {acc._count.dudiPartners}{" "}
-                          DUDI · {acc._count.learningObjectives} TP
+                          {acc.role === "ADMIN" ? (
+                            <span className="text-[11px] italic text-muted">
+                              Administrator (bukan pembimbing)
+                            </span>
+                          ) : (
+                            <>
+                              {acc._count.students} murid ·{" "}
+                              {acc._count.dudiPartners} DUDI ·{" "}
+                              {acc._count.learningObjectives} TP
+                            </>
+                          )}
                         </td>
                         <td className="px-4 py-3.5">
                           {acc.isActive ? (

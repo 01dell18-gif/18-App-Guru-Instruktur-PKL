@@ -375,7 +375,8 @@ export default function StudentsPage() {
         ? teacherFilter
         : isAdminScope
           ? teacherOptions.find((t) => t.role === "TEACHER" && t.isActive)?.id ??
-            viewerId
+            teacherOptions[0]?.id ??
+            ""
           : viewerId;
     setSForm((prev) => ({
       nis: "",
@@ -678,8 +679,11 @@ export default function StudentsPage() {
   const defaultImportTeacherId =
     isAdminScope && teacherFilter !== "ALL"
       ? teacherFilter
-      : teacherOptions.find((t) => t.role === "TEACHER" && t.isActive)?.id ??
-        viewerId;
+      : isAdminScope
+        ? teacherOptions.find((t) => t.role === "TEACHER" && t.isActive)?.id ??
+          teacherOptions[0]?.id ??
+          ""
+        : viewerId;
   const bulkScopeLabel = isAdminScope
     ? teacherFilter === "ALL"
       ? "SELURUH SEKOLAH (semua guru)"
@@ -773,7 +777,7 @@ export default function StudentsPage() {
       {/* Search, Admin Teacher Filter, View Toggle & Bulk Delete */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
-          <div className="relative flex-1 max-w-md">
+          <div className="relative flex-1 max-w-lg">
             <Search className="w-4 h-4 text-brand-700 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -797,8 +801,7 @@ export default function StudentsPage() {
                 const cnt = students.filter((s) => s.teacher.id === t.id).length;
                 return (
                   <option key={t.id} value={t.id}>
-                    {t.name}
-                    {t.role === "ADMIN" ? " (Admin)" : ""} — {cnt} murid
+                    {t.name} — {cnt} murid
                   </option>
                 );
               })}
@@ -1786,28 +1789,37 @@ export default function StudentsPage() {
               )}
 
               <form onSubmit={handleSaveStudent} className="space-y-3.5">
-                {isAdminScope && !editingStudentId && teacherOptions.length > 0 && (
-                  <div>
-                    <label className="block text-xs font-semibold text-brand-950 mb-1">
-                      Guru Pembimbing *
-                    </label>
-                    <select
-                      required
-                      value={sForm.teacherId}
-                      onChange={(e) =>
-                        setSForm({ ...sForm, teacherId: e.target.value })
-                      }
-                      className="w-full rounded-xl border border-line bg-sky-50/40 px-3 py-2 text-xs font-semibold text-brand-950"
-                    >
-                      {teacherOptions.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name}
-                          {t.role === "ADMIN" ? " (Admin)" : ""}
-                          {!t.isActive ? " — Nonaktif" : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                {isAdminScope && !editingStudentId && (
+                  teacherOptions.length > 0 ? (
+                    <div>
+                      <label className="block text-xs font-semibold text-brand-950 mb-1">
+                        Guru Pembimbing *
+                      </label>
+                      <select
+                        required
+                        value={sForm.teacherId}
+                        onChange={(e) =>
+                          setSForm({ ...sForm, teacherId: e.target.value })
+                        }
+                        className="w-full rounded-xl border border-line bg-sky-50/40 px-3 py-2 text-xs font-semibold text-brand-950"
+                      >
+                        {teacherOptions.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.name}
+                            {!t.isActive ? " — Nonaktif" : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                      Belum ada akun <strong>Guru Pembimbing</strong> aktif. Buat akun guru terlebih dahulu di menu{" "}
+                      <Link href="/dashboard/admin" className="underline font-bold">
+                        Kelola Sekolah → Akun Guru &amp; Rekap
+                      </Link>
+                      .
+                    </div>
+                  )
                 )}
 
                 <div className="grid sm:grid-cols-2 gap-3">

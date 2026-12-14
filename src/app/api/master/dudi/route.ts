@@ -14,10 +14,19 @@ export async function GET(req: Request) {
   const onlyAssigned = url.searchParams.get("onlyAssigned") === "1";
   const requestedTargetTeacherId = (url.searchParams.get("teacherId") ?? "").trim();
 
-  const targetTeacherId =
-    isAdmin && requestedTargetTeacherId ? requestedTargetTeacherId : teacher.id;
+  const teacherOptions = isAdmin
+    ? await prisma.teacher.findMany({
+        where: { role: "TEACHER", isActive: true },
+        orderBy: [{ name: "asc" }],
+        select: { id: true, name: true, role: true },
+      })
+    : [];
 
-  const [masters, targetLiveDudis, teacherOptions] = await Promise.all([
+  const targetTeacherId = isAdmin
+    ? requestedTargetTeacherId || teacherOptions[0]?.id || ""
+    : teacher.id;
+
+  const [masters, targetLiveDudis] = await Promise.all([
     prisma.masterDudi.findMany({
       where: isAdmin
         ? undefined
@@ -34,15 +43,10 @@ export async function GET(req: Request) {
         },
       },
     }),
-    prisma.dudiPartner.findMany({
-      where: { teacherId: targetTeacherId },
-      select: { name: true },
-    }),
-    isAdmin
-      ? prisma.teacher.findMany({
-          where: { isActive: true },
-          orderBy: [{ role: "asc" }, { name: "asc" }],
-          select: { id: true, name: true, role: true },
+    targetTeacherId
+      ? prisma.dudiPartner.findMany({
+          where: { teacherId: targetTeacherId },
+          select: { name: true },
         })
       : Promise.resolve([]),
   ]);
