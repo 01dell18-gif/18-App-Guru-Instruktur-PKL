@@ -25,12 +25,15 @@ model Teacher {
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
-  students           Student[]
-  dudiPartners       DudiPartner[]
-  assessmentConfig   AssessmentConfig?
-  learningObjectives LearningObjective[]
-  auditLogs          AuditLog[]
-  teachingModules    TeachingModule[]
+  students               Student[]
+  dudiPartners           DudiPartner[]
+  assessmentConfig       AssessmentConfig?
+  learningObjectives     LearningObjective[]
+  auditLogs              AuditLog[]
+  teachingModules        TeachingModule[]
+  masterStudents         MasterStudent[]         @relation("MasterStudentAssignedTeacher")
+  masterTeacherProfile   MasterTeacher?          @relation("MasterTeacherLinkedAccount")
+  masterDudiAssignments  MasterDudiAssignment[]  @relation("MasterDudiAssignedTeacher")
 }
 
 model Student {
@@ -308,4 +311,70 @@ model StudentTaskSubmission {
 
   @@index([studentId, taskType])
   @@index([learningObjectiveId])
+}
+
+model MasterStudent {
+  id                String   @id @default(cuid())
+  nis               String   @unique
+  name              String
+  className         String
+  programKeahlian   String
+  concentration     String
+  phone             String   @default("")
+  email             String   @default("")
+  assignedTeacherId String?
+  notes             String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  assignedTeacher Teacher? @relation("MasterStudentAssignedTeacher", fields: [assignedTeacherId], references: [id], onDelete: SetNull)
+
+  @@index([assignedTeacherId])
+  @@index([className])
+  @@index([concentration])
+}
+
+model MasterTeacher {
+  id              String   @id @default(cuid())
+  name            String
+  nip             String   @default("")
+  email           String   @unique
+  phone           String   @default("")
+  department      String   @default("")
+  notes           String   @default("")
+  linkedTeacherId String?  @unique
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  linkedTeacher Teacher? @relation("MasterTeacherLinkedAccount", fields: [linkedTeacherId], references: [id], onDelete: SetNull)
+}
+
+model MasterDudi {
+  id                String   @id @default(cuid())
+  name              String
+  nameKey           String   @unique
+  address           String   @default("")
+  instructorName    String
+  instructorContact String   @default("")
+  concentration     String   @default("")
+  notes             String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  assignments MasterDudiAssignment[]
+
+  @@index([concentration])
+}
+
+model MasterDudiAssignment {
+  id           String   @id @default(cuid())
+  masterDudiId String
+  teacherId    String
+  createdAt    DateTime @default(now())
+
+  masterDudi MasterDudi @relation(fields: [masterDudiId], references: [id], onDelete: Cascade)
+  teacher    Teacher    @relation("MasterDudiAssignedTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([masterDudiId, teacherId])
+  @@index([teacherId])
 }

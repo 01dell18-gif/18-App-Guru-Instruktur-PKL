@@ -29,6 +29,13 @@ import { formatDateTimeShortId } from "@/lib/format";
 import { formatScoreDisplay } from "@/lib/scoring";
 import { FollowUpAlertBadge, StatusBadge } from "@/components/StatusBadge";
 
+interface MasterTeacherOption {
+  id: string;
+  name: string;
+  nip: string;
+  email: string;
+  department: string;
+}
 interface AccountRow {
   id: string;
   name: string;
@@ -114,6 +121,7 @@ export default function AdminPage() {
 
   // Create modal
   const [createOpen, setCreateOpen] = useState(false);
+  const [masterTeachers, setMasterTeachers] = useState<MasterTeacherOption[]>([]);
   const [createForm, setCreateForm] = useState({
     name: "",
     nip: "",
@@ -142,7 +150,12 @@ export default function AdminPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/teachers", { cache: "no-store" });
+      const [res, mtRes] = await Promise.all([
+        fetch("/api/admin/teachers", { cache: "no-store" }),
+        fetch("/api/admin/database/teachers?accountStatus=NO_ACCOUNT", {
+          cache: "no-store",
+        }),
+      ]);
       const body = await res.json();
       if (!res.ok) {
         setFeedback({
@@ -152,6 +165,10 @@ export default function AdminPage() {
         return;
       }
       setData(body);
+      if (mtRes.ok) {
+        const mtJson = await mtRes.json();
+        setMasterTeachers(mtJson.teachers ?? []);
+      }
     } finally {
       setLoading(false);
     }
@@ -1115,6 +1132,36 @@ export default function AdminPage() {
                   {modalError}
                 </div>
               )}
+              {masterTeachers.length > 0 && (
+                <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5 space-y-1">
+                  <label className="block text-[11px] font-bold text-brand-950">
+                    Ambil Cepat dari Database Data Guru (Belum Punya Akun)
+                  </label>
+                  <select
+                    defaultValue=""
+                    onChange={(e) => {
+                      const picked = masterTeachers.find((t) => t.id === e.target.value);
+                      if (picked) {
+                        setCreateForm((prev) => ({
+                          ...prev,
+                          name: picked.name,
+                          nip: picked.nip,
+                          email: picked.email,
+                        }));
+                      }
+                    }}
+                    className="w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-semibold"
+                  >
+                    <option value="">-- Pilih guru dari Database Master (opsional) --</option>
+                    {masterTeachers.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.email})
+                        {t.department ? ` · ${t.department}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-semibold mb-1">
                   Nama Lengkap + Gelar *
@@ -1234,6 +1281,36 @@ export default function AdminPage() {
                   {modalError}
                 </div>
               )}
+              {masterTeachers.length > 0 && (
+                <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5 space-y-1">
+                  <label className="block text-[11px] font-bold text-brand-950">
+                    Ambil Cepat dari Database Data Guru (Belum Punya Akun)
+                  </label>
+                  <select
+                    defaultValue=""
+                    onChange={(e) => {
+                      const picked = masterTeachers.find((t) => t.id === e.target.value);
+                      if (picked) {
+                        setCreateForm((prev) => ({
+                          ...prev,
+                          name: picked.name,
+                          nip: picked.nip,
+                          email: picked.email,
+                        }));
+                      }
+                    }}
+                    className="w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-semibold"
+                  >
+                    <option value="">-- Pilih guru dari Database Master (opsional) --</option>
+                    {masterTeachers.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.email})
+                        {t.department ? ` · ${t.department}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="block text-xs font-semibold mb-1">
                   Nama Lengkap *
@@ -1336,6 +1413,36 @@ export default function AdminPage() {
               {modalError && (
                 <div className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
                   {modalError}
+                </div>
+              )}
+              {masterTeachers.length > 0 && (
+                <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-2.5 space-y-1">
+                  <label className="block text-[11px] font-bold text-brand-950">
+                    Ambil Cepat dari Database Data Guru (Belum Punya Akun)
+                  </label>
+                  <select
+                    defaultValue=""
+                    onChange={(e) => {
+                      const picked = masterTeachers.find((t) => t.id === e.target.value);
+                      if (picked) {
+                        setCreateForm((prev) => ({
+                          ...prev,
+                          name: picked.name,
+                          nip: picked.nip,
+                          email: picked.email,
+                        }));
+                      }
+                    }}
+                    className="w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-semibold"
+                  >
+                    <option value="">-- Pilih guru dari Database Master (opsional) --</option>
+                    {masterTeachers.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.email})
+                        {t.department ? ` · ${t.department}` : ""}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               )}
               <div>

@@ -148,6 +148,11 @@ export async function POST(req: Request) {
       },
     });
 
+    await prisma.masterTeacher.updateMany({
+      where: { email, linkedTeacherId: null },
+      data: { linkedTeacherId: created.id },
+    });
+
     await recordAuditLog({
       teacherId: admin.id,
       actorRole: "TEACHER",

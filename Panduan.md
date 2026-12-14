@@ -27,10 +27,14 @@ Disusun selaras dengan **Panduan Mata Pelajaran Praktik Kerja Lapangan (PKL) SMK
 3. **Konfigurasi Aturan Nilai & KKM (`/dashboard/settings`)**
    - Tetapkan **KKM Sekolah** (mis. `70`), batas **Tindak Lanjut**, mode predikat (`Kompeten / Belum Kompeten` atau `4 Level`), metode agregasi (`Rerata Sederhana` vs `Rerata Berbobot 70% DUDI : 30% Guru`), serta pembulatan.
    - Centang *"Terapkan aturan KKM ini ke semua Guru Pembimbing"* agar standar penilaian seragam satu sekolah.
-4. **Siapkan Akun Guru & Kunci API AI (`/dashboard/admin`, `/dashboard/admin/ai-settings`)**
-   - Buat akun Guru Pembimbing pada menu **Data Guru & Rekap** (atau kelola Log Audit pada tab **3. Log Audit Sekolah** dengan tombol hapus satuan maupun *Hapus Semua*).
+4. **Isi Grup Menu Database Induk Sekolah (`/dashboard/admin/database/*`)**
+   - **Database → Data Murid (`/dashboard/admin/database/students`)**: Simpan biodata induk murid (input manual, impor Excel `.xlsx`/`.csv`, atau tarik data aktif), filter kelas/konsentrasi/status, ekspor `.xlsx`, serta lakukan plotting murid ke Guru Pembimbing (termasuk opsi langsung menyinkronkan ke daftar bimbingan aktif guru).
+   - **Database → Data Guru (`/dashboard/admin/database/teachers`)**: Simpan direktori guru (Nama, NIP, Email, HP, Jurusan/Mapel) lewat input/impor/tarik akun, lalu klik **Buat Akun Login** 1-klik langsung dari daftar guru.
+   - **Database → Data Dudi (`/dashboard/admin/database/dudi`)**: Simpan direktori Mitra DUDI sekolah beserta plotting **multi-guru pembimbing** (1 DUDI bisa dibina oleh lebih dari 1 guru pembimbing sekaligus), impor/ekspor Excel, dan sinkronkan ke Mitra DUDI guru terkait.
+5. **Siapkan Akun Guru & Kunci API AI (`/dashboard/admin`, `/dashboard/admin/ai-settings`)**
+   - Buat akun Guru Pembimbing pada menu **Akun Guru & Rekap** (tersedia pilihan *Ambil Cepat dari Database Guru* atau pantau tab **3. Log Audit Sekolah**).
    - Buka **Kunci API AI (Gemini)** -> masukkan password menu AI -> simpan Google Gemini API Key & jalankan **Test Koneksi AI** agar model kompatibel terpilih otomatis untuk seluruh fitur Modul Ajar PKL dan Generator Deskripsi AI.
-5. **Cek & Cetak Semua Akun Portal Murid & Mitra DUDI (`/dashboard/admin/portals`)**
+6. **Cek & Cetak Semua Akun Portal Murid & Mitra DUDI (`/dashboard/admin/portals`)**
    - Buka menu **Akun Portal Murid & DUDI** untuk memantau seluruh akun NIS + PIN Portal Murid serta Magic Link + PIN Portal DUDI lintas guru.
    - Gunakan filter **Guru Pembimbing**, **Kelas**, **Konsentrasi Keahlian**, **Mitra DUDI**, **Status Aktivitas**, atau pencarian bebas, lalu klik **Cetak PDF (Semua)**, **Cetak Kartu Potong (PDF)**, atau **Unduh Word (`.doc`)**.
 
@@ -40,9 +44,8 @@ Disusun selaras dengan **Panduan Mata Pelajaran Praktik Kerja Lapangan (PKL) SMK
 
 1. **Lengkapi Profil & TTD Saya (`/dashboard/profile`)**
    - Pastikan nama lengkap + gelar, NIP, foto profil, dan **Tanda Tangan Digital Guru Pembimbing PKL** sudah tersimpan pada menu **Profil & TTD Saya**. TTD ini dapat diganti sewaktu-waktu dan otomatis muncul pada Cetak PDF serta Word (`.doc`).
-2. **Daftarkan Mitra DUDI & TTD Instruktur (`/dashboard/dudi`)**
-   - Klik **Tambah Mitra DUDI** (atau gunakan **Impor Excel**), isi nama DUDI, alamat, nama & nomor WhatsApp Instruktur, bidang konsentrasi, serta buat/unggah **TTD Digital Instruktur DUDI**.
-   - Klik **WhatsApp** atau **Salin Link + PIN** untuk mengirimkan Magic Link + PIN 6-digit kepada Instruktur DUDI.
+2. **Daftarkan Mitra DUDI, TTD Instruktur & Magic Link (`/dashboard/dudi`)**
+   - Klik **Ambil dari Database** untuk memilih DUDI yang telah diplot Admin untuk Anda (atau klik **Tambah Mitra DUDI** / **Impor Excel**), lengkapi **TTD Digital Instruktur DUDI**, lalu klik **WhatsApp** / **Salin Link + PIN** untuk mengirimkan Magic Link + PIN 6-digit kepada Instruktur DUDI.
 3. **Susun Tujuan & Rubrik PKL · 4 TP 12/8 Indikator (`/dashboard/rubrics`)**
    - Buka menu **Tujuan & Rubrik PKL**. Gunakan mode tampilan **Per Mitra DUDI** (accordion dropdown agar ringkas).
    - Klik **Muat Template Resmi 2026** -> pilih konsentrasi & sektor DUDI yang sesuai (`DKV`, `TKJ`, `Farmasi`, `Layanan Perbankan`, `Akuntansi`, `Bisnis Digital`, `Manajemen Perkantoran`, atau `TSM`).
@@ -54,7 +57,7 @@ Disusun selaras dengan **Panduan Mata Pelajaran Praktik Kerja Lapangan (PKL) SMK
    - Klik **Susun draf (Lokal)** atau **Generate AI (Gemini)**. Pratinjau dokumen 6 bulan tampil di sebelah kanan, lengkap dengan Kop Surat & TTD Digital Guru + Instruktur DUDI.
    - Simpan ke database, lalu cetak **PDF A4** atau unduh **Word (.doc)**.
 5. **Daftarkan Murid, Atur/Samakan PIN, Rotasi TRS & Cek Akun Portal (`/dashboard/students`, `/dashboard/portals`)**
-   - Tambahkan data murid pada **Data Murid & Nilai** (atau **Impor Excel** `.xlsx/.xls`): saat menambah, mengedit, atau mengimpor Excel, Guru/Admin dapat memasukkan **PIN Portal 6-digit kustom** (mis. `123456` untuk menyeragamkan PIN awal) maupun menggunakan tombol **Atur / Samakan PIN** massal di daftar murid / direktori akun portal. Murid tetap dapat mengubah ke PIN pribadi kapan saja melalui Portal Murid.
+   - Klik **Ambil dari Database** di menu **Data Murid & Nilai** untuk menarik murid yang sudah diplot Admin sekaligus (atau pakai **Tambah Murid** / **Impor Excel** `.xlsx/.xls`): saat menambah, mengedit, mengambil dari Database, atau mengimpor Excel, Guru/Admin dapat memasukkan **PIN Portal 6-digit kustom** (mis. `123456`) maupun memakai **Atur / Samakan PIN** massal. Murid tetap dapat mengubah ke PIN pribadi kapan saja melalui Portal Murid.
    - Tambahkan **Penempatan / Rotasi DUDI** (mendukung multi-DUDI TRS R1/R2), lalu buka **Akun Portal Murid & DUDI** untuk menyalin atau mencetak kartu PDF / Word `.doc` berisi NIS + PIN Murid dan Magic Link + PIN DUDI khusus peserta didik bimbingan Anda.
 6. **Penilaian TP Guru, Jurnal Murid, Konsolidasi & Cetak Rapor (`/dashboard/students/[id]`)**
    - Setelah Instruktur DUDI mengisi skor TP 1 & TP 2, buka halaman **Nilai Guru & Konsolidasi** murid:

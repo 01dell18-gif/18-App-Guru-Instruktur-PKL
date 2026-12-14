@@ -8,13 +8,14 @@ Sistem Informasi Manajemen **Perencanaan Pembelajaran, Pemantauan Tugas, & Penil
 
 ### 4 Peran Terintegrasi & Terisolasi Ketat
 1. **Admin Sekolah (`/dashboard/admin/*`)**
-   - Kelola akun Guru Pembimbing, pantau progres & rekap nilai lintas jurusan, hapus/kelola Log Audit (auto-prune default 50 log terbaru).
+   - **Grup Database Master (`/dashboard/admin/database/*`)**: Kelola **Data Murid** (dengan plotting Guru Pembimbing, filter & impor/ekspor `.xlsx`), **Data Guru** (direktori guru untuk pembuatan akun login cepat), dan **Data Dudi** (mendukung plotting **multi-guru** pembimbing per DUDI & integrasi langsung).
+   - Kelola akun Guru Pembimbing (`Akun Guru & Rekap`), pantau progres & rekap nilai lintas jurusan, hapus/kelola Log Audit (auto-prune default 50 log terbaru).
    - **Pengaturan Sekolah**: Identitas sekolah, Kepala Sekolah, Logo Web, Kop Surat Resmi A4, kebijakan Portal Murid, serta **Domain / URL Portal Publik** (otomatis mengikuti domain/host yang dibuka atau override kanonik).
    - **Akun Portal Murid & DUDI**: Direktori lengkap NIS + PIN Murid dan Magic Link + PIN DUDI dengan multi-filter, cetak PDF Tabel/Kartu Potong, dan Word `.doc`.
    - **Kunci API AI (Gemini)**: Tersimpan terenkripsi AES-256-GCM, terlindungi password sekunder, dan auto-deteksi model kompatibel.
 2. **Guru Pembimbing PKL (`/dashboard/*`)**
-   - **Data Murid & Nilai**: Kelola peserta didik, atur/samakan **PIN Portal 6-digit awal** (individu, impor Excel, maupun massal), rotasi multi-DUDI (**Training Rotation System / TRS**), impor/ekspor Excel (`.xlsx`), konsolidasi skor berbobot (`70% DUDI : 30% Guru`), generator deskripsi Lokal & AI, finalisasi kunci rapor (`423 Locked`), dan verifikasi tugas murid.
-   - **Mitra DUDI & PIN**: Kelola DUDI, **TTD Digital Instruktur**, salin/kirim WhatsApp Magic Link + PIN 6-digit dinamis sesuai domain web.
+   - **Data Murid & Nilai**: Kelola peserta didik, **Ambil dari Database** murid yang diplot Admin, atur/samakan **PIN Portal 6-digit awal** (individu, impor Excel, maupun massal), rotasi multi-DUDI (**Training Rotation System / TRS**), impor/ekspor Excel (`.xlsx`), konsolidasi skor berbobot (`70% DUDI : 30% Guru`), generator deskripsi Lokal & AI, finalisasi kunci rapor (`423 Locked`), dan verifikasi tugas murid.
+   - **Mitra DUDI & PIN**: **Ambil dari Database** mitra DUDI yang diplot Admin, kelola DUDI, **TTD Digital Instruktur**, salin/kirim WhatsApp Magic Link + PIN 6-digit dinamis sesuai domain web.
    - **Akun Portal Murid & DUDI** (`/dashboard/portals`): Direktori terisolasi khusus murid & DUDI bimbingan guru bersangkutan, atur/samakan PIN murid, lengkap dengan cetak kartu PDF & Word `.doc`.
    - **Tujuan & Rubrik PKL**: 25 paket template resmi 4-TP (`12 indikator DUDI + 8 indikator Guru`), cetak lembar kontrak TP & instrumen PDF/Word.
    - **Modul Ajar PKL**: Generator Modul Ajar 6 Bulan (24 Minggu) Lokal maupun AI Gemini dengan pratinjau langsung, TTD digital, serta ekspor PDF A4 & Word `.doc`.

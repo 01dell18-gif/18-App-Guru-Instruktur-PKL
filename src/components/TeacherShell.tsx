@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   Briefcase,
   ChevronDown,
+  Database,
 } from "lucide-react";
 import { BrandLogo } from "./BrandImages";
 
@@ -118,13 +119,35 @@ export function TeacherShell({
 
     if (isAdmin) {
       groups.push({
+        id: "database",
+        label: "Database",
+        icon: Database,
+        items: [
+          {
+            href: "/dashboard/admin/database/students",
+            label: "Data Murid",
+            icon: Users,
+          },
+          {
+            href: "/dashboard/admin/database/teachers",
+            label: "Data Guru",
+            icon: User,
+          },
+          {
+            href: "/dashboard/admin/database/dudi",
+            label: "Data Dudi",
+            icon: Building2,
+          },
+        ],
+      });
+      groups.push({
         id: "admin",
         label: "Kelola Sekolah",
         icon: ShieldCheck,
         items: [
           {
             href: "/dashboard/admin",
-            label: "Data Guru & Rekap",
+            label: "Akun Guru & Rekap",
             icon: ShieldCheck,
             exact: true,
           },

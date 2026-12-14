@@ -7,6 +7,7 @@ import {
   Building2,
   Check,
   Copy,
+  Database,
   Download,
   Edit3,
   ExternalLink,
@@ -30,6 +31,7 @@ import { buildFullPortalUrl, resolveEffectiveOrigin } from "@/lib/portal-url";
 import { ExcelImportModal } from "@/components/ExcelImportModal";
 import { BulkDeleteModal } from "@/components/BulkDeleteModal";
 import { SignaturePadField } from "@/components/SignaturePadField";
+import { MasterDudiPickerModal } from "@/components/MasterDudiPickerModal";
 
 interface DudiPartnerRow {
   id: string;
@@ -96,8 +98,9 @@ export default function DudiPartnersPage() {
   });
   const [saving, setSaving] = useState(false);
 
-  // Import & Bulk Delete modals
+  // Import, Master Picker & Bulk Delete modals
   const [importOpen, setImportOpen] = useState(false);
+  const [masterPickerOpen, setMasterPickerOpen] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -372,6 +375,14 @@ export default function DudiPartnersPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMasterPickerOpen(true)}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200/70 bg-emerald-500/25 hover:bg-emerald-500/35 text-white px-3.5 py-2.5 text-xs font-bold transition-colors whitespace-nowrap"
+          >
+            <Database className="w-3.5 h-3.5" />
+            Ambil dari Database
+          </button>
           <button
             type="button"
             onClick={() => setImportOpen(true)}
@@ -965,6 +976,17 @@ export default function DudiPartnersPage() {
         teacherOptions={teacherOptions}
         defaultTeacherId={defaultImportTeacherId}
         onSuccess={async (msg) => {
+          setFeedback({ type: "ok", msg });
+          await loadData();
+        }}
+      />
+
+      <MasterDudiPickerModal
+        open={masterPickerOpen}
+        onClose={() => setMasterPickerOpen(false)}
+        isAdminScope={isAdminScope}
+        defaultTeacherId={defaultImportTeacherId}
+        onClaimed={async (msg) => {
           setFeedback({ type: "ok", msg });
           await loadData();
         }}

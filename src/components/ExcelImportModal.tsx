@@ -44,6 +44,7 @@ interface ExcelImportModalProps {
   teacherOptions: TeacherOption[];
   defaultTeacherId: string;
   allowDefaultStudentPin?: boolean;
+  allowUnassignedTeacher?: boolean;
   onSuccess: (summaryMessage: string) => void | Promise<void>;
 }
 
@@ -62,6 +63,7 @@ export function ExcelImportModal({
   teacherOptions,
   defaultTeacherId,
   allowDefaultStudentPin = false,
+  allowUnassignedTeacher = false,
   onSuccess,
 }: ExcelImportModalProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -257,6 +259,9 @@ export function ExcelImportModal({
                 onChange={(e) => setOwnerTeacherId(e.target.value)}
                 className="w-full rounded-xl bg-white px-3 py-2 text-xs font-semibold text-brand-950"
               >
+                {allowUnassignedTeacher && (
+                  <option value="">-- Biarkan Terbuka / Belum Diplot --</option>
+                )}
                 {teacherOptions.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
