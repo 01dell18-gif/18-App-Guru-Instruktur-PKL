@@ -4,8 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { requireTeacherApi } from "@/lib/auth";
 import { getAllStudentConsolidations } from "@/lib/consolidation";
 import { studentCreateSchema } from "@/lib/validation";
-
 import { recordAuditLog } from "@/lib/audit";
+import { getGlobalSystemSettings } from "@/lib/system-settings";
 
 export async function GET(req: Request) {
   const { teacher, errorResponse } = await requireTeacherApi();
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
       : null
     : teacher.id;
 
-  const [students, teacherOptions] = await Promise.all([
+  const [students, teacherOptions, sysSettings] = await Promise.all([
     getAllStudentConsolidations(scopeTeacherId),
     isAdmin
       ? prisma.teacher.findMany({
@@ -28,6 +28,7 @@ export async function GET(req: Request) {
           select: { id: true, name: true, role: true, isActive: true },
         })
       : Promise.resolve([]),
+    getGlobalSystemSettings(),
   ]);
 
   return NextResponse.json({
@@ -35,6 +36,7 @@ export async function GET(req: Request) {
     isAdminScope: isAdmin,
     viewerId: teacher.id,
     teacherOptions,
+    portalBaseUrl: sysSettings.portalBaseUrl,
   });
 }
 

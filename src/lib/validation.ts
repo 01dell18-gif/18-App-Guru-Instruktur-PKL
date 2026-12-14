@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PRESET_IDS } from "./presets";
 import { isValidBrandingUrlInput, MAX_BRANDING_URL_LENGTH } from "./branding";
+import { isValidPortalBaseUrlInput } from "./portal-url";
 
 export const loginSchema = z.object({
   email: z
@@ -90,6 +91,16 @@ export const systemSettingsUpdateSchema = z.object({
     .default(50),
   studentPortalEnabled: z.boolean().optional().default(true),
   studentPortalShowInterimScore: z.boolean().optional().default(false),
+  portalBaseUrl: z
+    .string()
+    .trim()
+    .max(240, "URL domain portal maksimal 240 karakter")
+    .refine((v) => isValidPortalBaseUrlInput(v), {
+      message:
+        "URL domain portal harus kosong (otomatis) atau diawali http:// / https:// yang valid.",
+    })
+    .optional()
+    .default(""),
 });
 
 export const changePasswordSchema = z.object({

@@ -65,6 +65,7 @@ export interface AdminPortalDirectoryPayload {
     logoUrl: string;
     letterheadUrl: string;
     studentPortalEnabled: boolean;
+    portalBaseUrl: string;
     headmasterName: string;
     headmasterNip: string;
   };
@@ -363,6 +364,7 @@ export async function getAdminPortalDirectory(
       logoUrl: sysSettings.logoUrl,
       letterheadUrl: sysSettings.letterheadUrl,
       studentPortalEnabled: sysSettings.studentPortalEnabled,
+      portalBaseUrl: sysSettings.portalBaseUrl,
       headmasterName: sysSettings.headmasterName,
       headmasterNip: sysSettings.headmasterNip,
     },

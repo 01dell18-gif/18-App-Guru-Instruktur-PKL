@@ -4,6 +4,7 @@ import {
   DEFAULT_LOGO_URL,
   sanitizeStoredBrandingUrl,
 } from "./branding";
+import { normalizePortalBaseUrl } from "./portal-url";
 
 export const SYSTEM_SETTING_KEYS = {
   SCHOOL_NAME: "school_name",
@@ -17,6 +18,7 @@ export const SYSTEM_SETTING_KEYS = {
   AUDIT_MAX_COUNT: "audit_log_max_count",
   STUDENT_PORTAL_ENABLED: "student_portal_enabled",
   STUDENT_PORTAL_SHOW_INTERIM: "student_portal_show_interim_score",
+  PORTAL_BASE_URL: "portal_base_url",
   DEFAULT_KKM: "school_kkm_min_passing",
   DEFAULT_FOLLOWUP: "school_kkm_followup_threshold",
   DEFAULT_PREDICATE_MODE: "school_kkm_predicate_mode",
@@ -36,6 +38,7 @@ export interface GlobalSystemSettings {
   auditLogMaxCount: number;
   studentPortalEnabled: boolean;
   studentPortalShowInterimScore: boolean;
+  portalBaseUrl: string;
   defaultKkm: {
     minPassingScore: number;
     followUpThreshold: number | null;
@@ -141,6 +144,9 @@ export async function getGlobalSystemSettings(): Promise<GlobalSystemSettings> {
     auditLogMaxCount,
     studentPortalEnabled,
     studentPortalShowInterimScore,
+    portalBaseUrl: normalizePortalBaseUrl(
+      map.get(SYSTEM_SETTING_KEYS.PORTAL_BASE_URL)
+    ),
     defaultKkm: {
       minPassingScore,
       followUpThreshold,
@@ -163,6 +169,7 @@ export async function updateGlobalSystemSettings(input: {
   auditLogMaxCount?: number;
   studentPortalEnabled?: boolean;
   studentPortalShowInterimScore?: boolean;
+  portalBaseUrl?: string;
 }): Promise<GlobalSystemSettings> {
   const pairs: Array<[string, string]> = [];
   if (input.schoolName !== undefined) {
@@ -219,6 +226,12 @@ export async function updateGlobalSystemSettings(input: {
     pairs.push([
       SYSTEM_SETTING_KEYS.STUDENT_PORTAL_SHOW_INTERIM,
       input.studentPortalShowInterimScore ? "true" : "false",
+    ]);
+  }
+  if (input.portalBaseUrl !== undefined) {
+    pairs.push([
+      SYSTEM_SETTING_KEYS.PORTAL_BASE_URL,
+      normalizePortalBaseUrl(input.portalBaseUrl),
     ]);
   }
 

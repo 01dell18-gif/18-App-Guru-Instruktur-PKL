@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth";
 import { dudiCreateSchema } from "@/lib/validation";
 import { recordAuditLog } from "@/lib/audit";
+import { getGlobalSystemSettings } from "@/lib/system-settings";
 
 export async function GET(req: Request) {
   const { teacher, errorResponse } = await requireTeacherApi();
@@ -23,7 +24,7 @@ export async function GET(req: Request) {
       : null
     : teacher.id;
 
-  const [partnersRaw, teacherOptions] = await Promise.all([
+  const [partnersRaw, teacherOptions, sysSettings] = await Promise.all([
     prisma.dudiPartner.findMany({
       where: scopeTeacherId ? { teacherId: scopeTeacherId } : undefined,
       orderBy: [{ name: "asc" }],
@@ -49,6 +50,7 @@ export async function GET(req: Request) {
           select: { id: true, name: true, role: true, isActive: true },
         })
       : Promise.resolve([]),
+    getGlobalSystemSettings(),
   ]);
 
   const partners = partnersRaw.map((p) => ({
@@ -61,6 +63,7 @@ export async function GET(req: Request) {
     teacher,
     isAdminScope: isAdmin,
     teacherOptions,
+    portalBaseUrl: sysSettings.portalBaseUrl,
   });
 }
 

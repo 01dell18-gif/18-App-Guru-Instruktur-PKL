@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth";
 import { getAdminPortalDirectory } from "@/lib/admin-portals";
+import { resolveRequestOriginFromHeaders } from "@/lib/portal-url";
 import { buildAdminPortalsWordHtml } from "@/lib/word-export";
 
 export async function GET(req: Request) {
@@ -21,7 +22,12 @@ export async function GET(req: Request) {
     q: url.searchParams.get("q") ?? "",
   });
 
-  const html = buildAdminPortalsWordHtml(payload, scope);
+  const explicitOrigin = url.searchParams.get("origin") ?? "";
+  const requestOrigin =
+    explicitOrigin.trim() ||
+    resolveRequestOriginFromHeaders(req.headers, req.url);
+
+  const html = buildAdminPortalsWordHtml(payload, scope, requestOrigin);
   const suffix =
     scope === "STUDENTS"
       ? "Portal_Murid"

@@ -2,6 +2,10 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getTeacherSession } from "@/lib/auth";
 import { getAdminPortalDirectory } from "@/lib/admin-portals";
+import {
+  resolveEffectiveOrigin,
+  resolveRequestOriginFromHeaders,
+} from "@/lib/portal-url";
 import { AdminPortalsPrintClient } from "@/components/AdminPortalsPrintClient";
 
 export default async function AdminPortalsPrintPage({
@@ -40,9 +44,11 @@ export default async function AdminPortalsPrintPage({
     rawScope === "STUDENTS" || rawScope === "DUDIS" ? rawScope : "ALL";
 
   const hdrs = await headers();
-  const host = hdrs.get("x-forwarded-host") || hdrs.get("host") || "";
-  const proto = hdrs.get("x-forwarded-proto") || "http";
-  const originBase = host ? `${proto}://${host}` : "";
+  const runtimeOrigin = resolveRequestOriginFromHeaders(hdrs);
+  const originBase = resolveEffectiveOrigin(
+    payload.school.portalBaseUrl,
+    runtimeOrigin
+  );
 
   return (
     <AdminPortalsPrintClient

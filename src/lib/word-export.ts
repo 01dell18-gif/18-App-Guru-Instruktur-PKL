@@ -3,6 +3,7 @@ import path from "path";
 import type { StudentConsolidation } from "./consolidation";
 import type { getStudentPortfolioBundle } from "./student-deliverables";
 import type { AdminPortalDirectoryPayload } from "./admin-portals";
+import { buildFullPortalUrl, resolveEffectiveOrigin } from "./portal-url";
 import { formatDateId, formatDateShortId } from "./format";
 import { formatScoreDisplay, type ScoringConfig } from "./scoring";
 import {
@@ -1035,10 +1036,16 @@ export function buildStudentPortfolioWordHtml(
 
 export function buildAdminPortalsWordHtml(
   payload: AdminPortalDirectoryPayload,
-  scope: "ALL" | "STUDENTS" | "DUDIS" = "ALL"
+  scope: "ALL" | "STUDENTS" | "DUDIS" = "ALL",
+  runtimeOriginBase = ""
 ): string {
   const e = escapeWordHtml;
   const { school, filters, students, dudis } = payload;
+  const effectiveOrigin = resolveEffectiveOrigin(
+    school.portalBaseUrl,
+    runtimeOriginBase
+  );
+  const muridPortalUrl = buildFullPortalUrl(effectiveOrigin, "/murid");
 
   const activeFilterParts: string[] = [];
   if (filters.teacherId) {
@@ -1086,7 +1093,7 @@ export function buildAdminPortalsWordHtml(
             <td><strong>${e(d.name)}</strong><br/><em>${e(d.concentration)}</em></td>
             <td>${e(d.instructorName)}${d.instructorContact ? `<br/>${e(d.instructorContact)}` : ""}</td>
             <td>${e(d.teacherName)}</td>
-            <td><code>${e(d.portalPath)}</code></td>
+            <td>${e(buildFullPortalUrl(effectiveOrigin, d.portalPath))}</td>
             <td style="text-align:center;"><strong>${e(d.accessPin || "-")}</strong></td>
             <td style="text-align:center;">${d.studentCount} Murid</td>
             <td style="text-align:center;">${d.objectiveCount} TP · ${d.assessmentCount} Nilai</td>
@@ -1110,7 +1117,7 @@ export function buildAdminPortalsWordHtml(
 
     ${
       showStudents
-        ? `<h2>A. Akun Portal Murid (${students.length} Murid) — Login di /murid</h2>
+        ? `<h2>A. Akun Portal Murid (${students.length} Murid) — Akses: ${e(muridPortalUrl)}</h2>
           <table>
             <thead>
               <tr>

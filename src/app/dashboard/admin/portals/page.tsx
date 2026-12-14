@@ -21,11 +21,13 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import type { AdminPortalDirectoryPayload } from "@/lib/admin-portals";
+import { buildFullPortalUrl, resolveEffectiveOrigin } from "@/lib/portal-url";
 
 export default function AdminPortalsPage() {
   const [payload, setPayload] = useState<AdminPortalDirectoryPayload | null>(
     null
   );
+  const [browserOrigin, setBrowserOrigin] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"students" | "dudis">("students");
@@ -69,8 +71,17 @@ export default function AdminPortalsPage() {
   }, [teacherId, className, concentration, dudiId, status, q]);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && window.location.origin) {
+      setBrowserOrigin(window.location.origin);
+    }
     loadPortals();
   }, [loadPortals]);
+
+  const effectiveOrigin = resolveEffectiveOrigin(
+    payload?.school.portalBaseUrl,
+    browserOrigin
+  );
+  const muridPortalFullUrl = buildFullPortalUrl(effectiveOrigin, "/murid");
 
   function resetFilters() {
     setTeacherId("");
@@ -173,6 +184,7 @@ export default function AdminPortalsPage() {
           <a
             href={`/api/admin/portals/export-word?${buildQueryString({
               scope: "ALL",
+              ...(effectiveOrigin ? { origin: effectiveOrigin } : {}),
             })}`}
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/30 bg-white/15 hover:bg-white/25 text-white px-3.5 py-2 text-xs font-bold"
           >
@@ -259,6 +271,7 @@ export default function AdminPortalsPage() {
             <a
               href={`/api/admin/portals/export-word?${buildQueryString({
                 scope: scopeParam,
+                ...(effectiveOrigin ? { origin: effectiveOrigin } : {}),
               })}`}
               className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 px-2.5 py-1 text-[11px] font-bold text-sky-900"
             >
@@ -477,7 +490,7 @@ export default function AdminPortalsPage() {
                               onClick={() =>
                                 copyText(
                                   `st:${s.id}`,
-                                  `Portal Murid PKL\nURL: ${window.location.origin}/murid\nNIS: ${s.nis}\nPIN: ${s.portalPin}`
+                                  `Portal Murid PKL\nURL: ${muridPortalFullUrl}\nNIS: ${s.nis}\nPIN: ${s.portalPin}`
                                 )
                               }
                               className="p-1 rounded hover:bg-slate-100 text-muted"
@@ -581,8 +594,8 @@ export default function AdminPortalsPage() {
                         </td>
                         <td className="px-3.5 py-3">
                           <div className="flex items-center gap-1.5">
-                            <code className="text-[11px] font-mono text-sky-900 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded max-w-[210px] truncate">
-                              {d.portalPath}
+                            <code className="text-[11px] font-mono text-sky-900 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded max-w-[230px] truncate" title={buildFullPortalUrl(effectiveOrigin, d.portalPath)}>
+                              {buildFullPortalUrl(effectiveOrigin, d.portalPath)}
                             </code>
                             <a
                               href={d.portalPath}
@@ -598,7 +611,7 @@ export default function AdminPortalsPage() {
                               onClick={() =>
                                 copyText(
                                   `ddlink:${d.id}`,
-                                  `${window.location.origin}${d.portalPath}`
+                                  buildFullPortalUrl(effectiveOrigin, d.portalPath)
                                 )
                               }
                               className="p-1 rounded hover:bg-slate-100 text-muted"
@@ -634,7 +647,7 @@ export default function AdminPortalsPage() {
                               onClick={() =>
                                 copyText(
                                   `dd:${d.id}`,
-                                  `Portal Penilaian DUDI - ${d.name}\nLink: ${window.location.origin}${d.portalPath}\nPIN: ${d.accessPin}`
+                                  `Portal Penilaian DUDI - ${d.name}\nLink: ${buildFullPortalUrl(effectiveOrigin, d.portalPath)}\nPIN: ${d.accessPin}`
                                 )
                               }
                               className="p-1 rounded hover:bg-slate-100 text-muted"

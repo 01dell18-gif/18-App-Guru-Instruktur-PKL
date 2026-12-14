@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard,
   Users,
@@ -19,6 +19,8 @@ import {
   Menu,
   X,
   ShieldCheck,
+  Briefcase,
+  ChevronDown,
 } from "lucide-react";
 import { BrandLogo } from "./BrandImages";
 
@@ -35,16 +37,33 @@ interface TeacherShellProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { href: "/dashboard/students", label: "Murid & Nilai", icon: Users },
-  { href: "/dashboard/dudi", label: "Mitra DUDI & PIN", icon: Building2 },
-  { href: "/dashboard/rubrics", label: "Rubric Builder", icon: ClipboardList },
-  { href: "/dashboard/modules", label: "Generator Modul", icon: BookOpen },
-  { href: "/dashboard/settings", label: "Pengaturan KKM", icon: Settings },
-  { href: "/dashboard/profile", label: "Profil Saya", icon: User },
-  { href: "/dashboard/guide", label: "Panduan Alur", icon: HelpCircle },
-];
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  exact?: boolean;
+}
+
+interface NavGroup {
+  id: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  items: NavItem[];
+}
+
+function isRouteActive(pathname: string, href: string, exact?: boolean): boolean {
+  if (exact) return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function findGroupForPath(pathname: string, groups: NavGroup[]): string | null {
+  for (const g of groups) {
+    if (g.items.some((item) => isRouteActive(pathname, item.href, item.exact))) {
+      return g.id;
+    }
+  }
+  return null;
+}
 
 export function TeacherShell({
   teacher,
@@ -55,6 +74,87 @@ export function TeacherShell({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const isAdmin = teacher.role === "ADMIN";
+
+  const navGroups = useMemo<NavGroup[]>(() => {
+    const groups: NavGroup[] = [
+      {
+        id: "pkl",
+        label: "PKL & Penilaian",
+        icon: Briefcase,
+        items: [
+          { href: "/dashboard/students", label: "Murid & Nilai", icon: Users },
+          { href: "/dashboard/dudi", label: "Mitra DUDI & PIN", icon: Building2 },
+        ],
+      },
+      {
+        id: "kurikulum",
+        label: "Rubrik & Modul Ajar",
+        icon: BookOpen,
+        items: [
+          { href: "/dashboard/rubrics", label: "Rubric Builder", icon: ClipboardList },
+          { href: "/dashboard/modules", label: "Generator Modul", icon: BookOpen },
+        ],
+      },
+    ];
+
+    if (isAdmin) {
+      groups.push({
+        id: "admin",
+        label: "Administrasi Sekolah",
+        icon: ShieldCheck,
+        items: [
+          {
+            href: "/dashboard/admin",
+            label: "Kelola Guru & Rekap",
+            icon: ShieldCheck,
+            exact: true,
+          },
+          {
+            href: "/dashboard/admin/portals",
+            label: "Portal Murid & DUDI",
+            icon: Globe,
+          },
+          {
+            href: "/dashboard/admin/ai-settings",
+            label: "API Key AI",
+            icon: KeyRound,
+          },
+          {
+            href: "/dashboard/admin/system-settings",
+            label: "Pengaturan Sistem",
+            icon: SlidersHorizontal,
+          },
+        ],
+      });
+    }
+
+    groups.push({
+      id: "pengaturan",
+      label: "Pengaturan & Panduan",
+      icon: Settings,
+      items: [
+        { href: "/dashboard/settings", label: "Pengaturan KKM", icon: Settings },
+        { href: "/dashboard/profile", label: "Profil Saya", icon: User },
+        { href: "/dashboard/guide", label: "Panduan Alur", icon: HelpCircle },
+      ],
+    });
+
+    return groups;
+  }, [isAdmin]);
+
+  const [openGroup, setOpenGroup] = useState<string | null>(() =>
+    findGroupForPath(pathname, navGroups)
+  );
+
+  // Saat berpindah rute, buka otomatis grup yang aktif (dan tutup grup lainnya)
+  useEffect(() => {
+    const matched = findGroupForPath(pathname, navGroups);
+    if (matched) {
+      setOpenGroup(matched);
+    }
+  }, [pathname, navGroups]);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -67,12 +167,11 @@ export function TeacherShell({
     }
   }
 
-  function isActive(href: string, exact?: boolean) {
-    if (exact) return pathname === href;
-    return pathname === href || pathname.startsWith(`${href}/`);
+  function toggleGroup(groupId: string) {
+    setOpenGroup((prev) => (prev === groupId ? null : groupId));
   }
 
-  const isAdmin = teacher.role === "ADMIN";
+  const dashboardActive = isRouteActive(pathname, "/dashboard", true);
 
   return (
     <div className="min-h-screen bg-app-gradient flex flex-col lg:flex-row">
@@ -150,112 +249,109 @@ export function TeacherShell({
           </button>
         </div>
 
-        <nav className="flex-1 px-3 py-5 space-y-5 overflow-y-auto">
-          {isAdmin && (
-            <div className="space-y-1">
-              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-sky-800/75">
-                Administrasi Sekolah
-              </p>
-              <Link
-                href="/dashboard/admin"
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all ${
-                  isActive("/dashboard/admin", true)
-                    ? "bg-brand-gradient text-white font-semibold shadow-sm"
-                    : "text-muted hover:bg-white/80 hover:text-brand-950 font-medium"
-                }`}
-              >
-                <ShieldCheck
-                  className={`w-4 h-4 shrink-0 ${
-                    isActive("/dashboard/admin", true)
-                      ? "text-white"
-                      : "text-sky-700"
-                  }`}
-                />
-                <span>Kelola Guru &amp; Rekap</span>
-              </Link>
-              <Link
-                href="/dashboard/admin/ai-settings"
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all ${
-                  isActive("/dashboard/admin/ai-settings")
-                    ? "bg-brand-gradient text-white font-semibold shadow-sm"
-                    : "text-muted hover:bg-white/80 hover:text-brand-950 font-medium"
-                }`}
-              >
-                <KeyRound
-                  className={`w-4 h-4 shrink-0 ${
-                    isActive("/dashboard/admin/ai-settings")
-                      ? "text-white"
-                      : "text-sky-700"
-                  }`}
-                />
-                <span>API Key AI</span>
-              </Link>
-              <Link
-                href="/dashboard/admin/system-settings"
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all ${
-                  isActive("/dashboard/admin/system-settings")
-                    ? "bg-brand-gradient text-white font-semibold shadow-sm"
-                    : "text-muted hover:bg-white/80 hover:text-brand-950 font-medium"
-                }`}
-              >
-                <SlidersHorizontal
-                  className={`w-4 h-4 shrink-0 ${
-                    isActive("/dashboard/admin/system-settings")
-                      ? "text-white"
-                      : "text-sky-700"
-                  }`}
-                />
-                <span>Pengaturan Sistem</span>
-              </Link>
-              <Link
-                href="/dashboard/admin/portals"
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all ${
-                  isActive("/dashboard/admin/portals")
-                    ? "bg-brand-gradient text-white font-semibold shadow-sm"
-                    : "text-muted hover:bg-white/80 hover:text-brand-950 font-medium"
-                }`}
-              >
-                <Globe
-                  className={`w-4 h-4 shrink-0 ${
-                    isActive("/dashboard/admin/portals")
-                      ? "text-white"
-                      : "text-sky-700"
-                  }`}
-                />
-                <span>Portal Murid &amp; DUDI</span>
-              </Link>
-            </div>
-          )}
+        <nav className="flex-1 px-3 py-4 space-y-2 overflow-y-auto">
+          {/* Menu Utama Pertama: Tetap Dashboard */}
+          <Link
+            href="/dashboard"
+            onClick={() => {
+              setMobileOpen(false);
+              setOpenGroup(null);
+            }}
+            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all ${
+              dashboardActive
+                ? "bg-brand-gradient text-white font-semibold shadow-sm"
+                : "text-ink hover:bg-white/85 hover:text-brand-950 font-semibold border border-transparent hover:border-line/70"
+            }`}
+          >
+            <LayoutDashboard
+              className={`w-4 h-4 shrink-0 ${
+                dashboardActive ? "text-white" : "text-brand-700"
+              }`}
+            />
+            <span>Dashboard</span>
+          </Link>
 
-          <div className="space-y-1">
-            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-teal-800/75">
-              {isAdmin ? "Data PKL Semua Guru" : "Portal Guru Pembimbing"}
-            </p>
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = isActive(item.href, item.exact);
+          {/* Grup Accordion Mutual-Exclusion */}
+          <div className="pt-1 space-y-1.5">
+            {navGroups.map((group) => {
+              const GroupIcon = group.icon;
+              const isOpen = openGroup === group.id;
+              const hasActiveChild = group.items.some((item) =>
+                isRouteActive(pathname, item.href, item.exact)
+              );
+
               return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all ${
-                    active
-                      ? "bg-brand-gradient text-white font-semibold shadow-sm"
-                      : "text-muted hover:bg-white/85 hover:text-brand-950 font-medium"
+                <div
+                  key={group.id}
+                  className={`rounded-xl border transition-colors ${
+                    isOpen || hasActiveChild
+                      ? "bg-white/65 border-sky-200/75 shadow-2xs"
+                      : "border-transparent hover:bg-white/50"
                   }`}
                 >
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      active ? "text-white" : "text-brand-700"
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group.id)}
+                    aria-expanded={isOpen}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[12.5px] transition-all ${
+                      hasActiveChild
+                        ? "text-brand-950 font-bold"
+                        : "text-ink font-semibold hover:text-brand-950"
                     }`}
-                  />
-                  <span>{item.label}</span>
-                </Link>
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <GroupIcon
+                        className={`w-4 h-4 shrink-0 ${
+                          hasActiveChild ? "text-teal-700" : "text-sky-700"
+                        }`}
+                      />
+                      <span className="truncate">{group.label}</span>
+                      {hasActiveChild && !isOpen && (
+                        <span
+                          className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"
+                          title="Menu aktif di dalam grup ini"
+                        />
+                      )}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 shrink-0 text-muted transition-transform duration-200 ${
+                        isOpen ? "rotate-180 text-brand-700" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {isOpen && (
+                    <div className="px-2 pb-2 pt-0.5 ml-3 pl-2.5 border-l-2 border-sky-200/80 space-y-1">
+                      {group.items.map((item) => {
+                        const ItemIcon = item.icon;
+                        const active = isRouteActive(
+                          pathname,
+                          item.href,
+                          item.exact
+                        );
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setMobileOpen(false)}
+                            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[12.5px] transition-all ${
+                              active
+                                ? "bg-brand-gradient text-white font-semibold shadow-2xs"
+                                : "text-muted hover:bg-white/90 hover:text-brand-950 font-medium"
+                            }`}
+                          >
+                            <ItemIcon
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                active ? "text-white" : "text-brand-700"
+                              }`}
+                            />
+                            <span className="truncate">{item.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -299,7 +395,7 @@ export function TeacherShell({
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border border-line bg-white/95 hover:bg-sky-50 hover:border-sky-300 text-brand-950 transition-colors disabled:opacity-60"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white hover:bg-sky-50 px-3 py-2 text-xs font-semibold text-ink transition-colors disabled:opacity-60 shadow-2xs"
           >
             <LogOut className="w-3.5 h-3.5 text-brand-700" />
             {loggingOut ? "Keluar..." : "Keluar Sesi"}
@@ -308,11 +404,9 @@ export function TeacherShell({
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-7 lg:py-9">
-          {children}
-        </div>
-      </main>
+      <div className="flex-1 min-w-0 flex flex-col">
+        <main className="flex-1 min-w-0">{children}</main>
+      </div>
     </div>
   );
 }

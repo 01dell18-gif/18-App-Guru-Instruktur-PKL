@@ -1,17 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
   CreditCard,
   FileDown,
+  Globe,
   Printer,
   Table2,
 } from "lucide-react";
 import type { AdminPortalDirectoryPayload } from "@/lib/admin-portals";
 import { BRANDING_DISABLED_VALUE, isBrandingDisabled } from "@/lib/branding";
 import { formatDateId } from "@/lib/format";
+import { buildFullPortalUrl, resolveEffectiveOrigin } from "@/lib/portal-url";
 import { PrintLetterhead } from "./BrandImages";
 
 type PrintMode = "table" | "cards";
@@ -32,6 +34,21 @@ export function AdminPortalsPrintClient({
   const [scope, setScope] = useState<PrintScope>(initialScope);
   const [useImageKop, setUseImageKop] = useState(
     !isBrandingDisabled(payload.school.letterheadUrl)
+  );
+  const [browserOrigin, setBrowserOrigin] = useState(originBase);
+  const [customDomain, setCustomDomain] = useState(
+    payload.school.portalBaseUrl || ""
+  );
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.origin) {
+      setBrowserOrigin(window.location.origin);
+    }
+  }, []);
+
+  const effectiveOrigin = resolveEffectiveOrigin(
+    customDomain || payload.school.portalBaseUrl,
+    browserOrigin || originBase
   );
 
   const { school, filters, filterOptions, students, dudis } = payload;
@@ -68,9 +85,10 @@ export function AdminPortalsPrintClient({
     wordParams.set("status", filters.status);
   if (filters.q) wordParams.set("q", filters.q);
   wordParams.set("scope", scope);
+  if (effectiveOrigin) wordParams.set("origin", effectiveOrigin);
 
   const printedDateLabel = formatDateId(payload.generatedAt);
-  const basePrefix = originBase.replace(/\/+$/, "");
+  const muridFullUrl = buildFullPortalUrl(effectiveOrigin, "/murid");
 
   return (
     <div className="min-h-screen bg-slate-100 pb-12 print:bg-white print:pb-0">
@@ -86,6 +104,19 @@ export function AdminPortalsPrintClient({
           </Link>
 
           <div className="flex flex-wrap items-center gap-2">
+            <label
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink bg-canvas border border-line rounded-xl px-2.5 py-1"
+              title="Kosongkan untuk otomatis mengikuti domain browser saat ini"
+            >
+              <Globe className="w-3.5 h-3.5 text-brand-700 shrink-0" />
+              <span className="hidden md:inline text-muted">Domain:</span>
+              <input
+                value={customDomain}
+                onChange={(e) => setCustomDomain(e.target.value)}
+                placeholder={browserOrigin || "Otomatis"}
+                className="w-40 sm:w-48 bg-white rounded-lg px-2 py-0.5 text-[11px] font-mono border border-line"
+              />
+            </label>
             <div className="flex items-center gap-1 rounded-xl border border-line bg-canvas p-1">
               {[
                 { id: "ALL" as const, label: "Semua" },
@@ -190,8 +221,8 @@ export function AdminPortalsPrintClient({
           <div className="space-y-6">
             {showStudents && (
               <section>
-                <h2 className="text-[10pt] font-bold uppercase bg-slate-100 border-l-4 border-slate-900 px-2.5 py-1 mb-2">
-                  A. Akun Portal Murid ({students.length} Murid) — Akses di /murid
+                  <h2 className="text-[10pt] font-bold uppercase bg-slate-100 border-l-4 border-slate-900 px-2.5 py-1 mb-2">
+                  A. Akun Portal Murid ({students.length} Murid) — Akses: {muridFullUrl}
                 </h2>
                 <table className="print-table w-full border-collapse text-[8.2pt]">
                   <thead>
@@ -343,7 +374,7 @@ export function AdminPortalsPrintClient({
                             {d.teacherName}
                           </td>
                           <td className="border border-slate-900 px-2 py-1 font-mono text-[7.4pt] break-all">
-                            {basePrefix ? `${basePrefix}${d.portalPath}` : d.portalPath}
+                            {buildFullPortalUrl(effectiveOrigin, d.portalPath)}
                           </td>
                           <td className="border border-slate-900 px-2 py-1 text-center font-mono font-bold tracking-wider">
                             {d.accessPin || "—"}
@@ -395,10 +426,14 @@ export function AdminPortalsPrintClient({
                       <p>
                         <strong>Pembimbing:</strong> {s.teacherName}
                       </p>
-                      <div className="bg-slate-100 border border-slate-400 px-2 py-1 mt-1 font-mono text-[8.5pt] flex flex-wrap justify-between gap-2">
-                        <span>URL: {basePrefix ? `${basePrefix}/murid` : "/murid"}</span>
-                        <span>NIS: <strong>{s.nis}</strong></span>
-                        <span>PIN: <strong>{s.portalPin || "—"}</strong></span>
+                      <div className="bg-slate-100 border border-slate-400 px-2.5 py-1.5 mt-1 font-mono text-[8pt] space-y-0.5">
+                        <p className="break-all">
+                          URL: <strong>{muridFullUrl}</strong>
+                        </p>
+                        <p className="flex flex-wrap justify-between gap-2">
+                          <span>NIS: <strong>{s.nis}</strong></span>
+                          <span>PIN: <strong>{s.portalPin || "—"}</strong></span>
+                        </p>
                       </div>
                     </div>
                   ))}
@@ -432,9 +467,12 @@ export function AdminPortalsPrintClient({
                       <p>
                         <strong>Guru Pembimbing:</strong> {d.teacherName}
                       </p>
-                      <div className="bg-slate-100 border border-slate-400 px-2 py-1 mt-1 font-mono text-[8pt] space-y-0.5">
-                        <p className="break-all">
-                          Magic Link: {basePrefix ? `${basePrefix}${d.portalPath}` : d.portalPath}
+                      <div className="bg-slate-100 border border-slate-400 px-2.5 py-1.5 mt-1 font-mono text-[8pt] space-y-0.5">
+                        <p className="text-[7.2pt] text-slate-600 font-sans font-semibold">
+                          Magic Link Portal DUDI:
+                        </p>
+                        <p className="break-all font-bold">
+                          {buildFullPortalUrl(effectiveOrigin, d.portalPath)}
                         </p>
                         <p>
                           PIN Akses 6-Digit: <strong>{d.accessPin || "—"}</strong>

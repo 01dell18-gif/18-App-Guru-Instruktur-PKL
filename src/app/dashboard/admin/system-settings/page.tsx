@@ -25,6 +25,7 @@ import {
   isBrandingDisabled,
   isValidBrandingUrlInput,
 } from "@/lib/branding";
+import { isValidPortalBaseUrlInput } from "@/lib/portal-url";
 import { BrandLogo, PrintLetterhead } from "@/components/BrandImages";
 
 const MAX_UPLOAD_BYTES = 1_500_000;
@@ -62,6 +63,7 @@ export default function AdminSystemSettingsPage() {
     auditLogMaxCount: 50,
     studentPortalEnabled: true,
     studentPortalShowInterimScore: false,
+    portalBaseUrl: "",
   });
 
   const loadSettings = useCallback(async () => {
@@ -86,6 +88,7 @@ export default function AdminSystemSettingsPage() {
           studentPortalShowInterimScore: Boolean(
             s.studentPortalShowInterimScore
           ),
+          portalBaseUrl: s.portalBaseUrl ?? "",
         });
       } else {
         setError(data.error ?? "Gagal memuat pengaturan sistem.");
@@ -144,6 +147,12 @@ export default function AdminSystemSettingsPage() {
     if (!isValidBrandingUrlInput(form.letterheadUrl)) {
       setError(
         "URL Kop Surat tidak valid. Gunakan link Google Drive / HTTPS valid atau unggah PNG/JPG/WebP."
+      );
+      return;
+    }
+    if (!isValidPortalBaseUrlInput(form.portalBaseUrl)) {
+      setError(
+        "URL Domain Portal harus dikosongkan (otomatis) atau diawali http:// / https:// yang valid."
       );
       return;
     }
@@ -641,6 +650,24 @@ export default function AdminSystemSettingsPage() {
                 </label>
               )}
             </div>
+          </div>
+
+          <div className="rounded-xl border border-line bg-white p-4 space-y-2">
+            <label className="block text-xs font-bold text-brand-950">
+              Domain / URL Portal Publik (Opsional — Kosongkan untuk Otomatis Mengikuti Domain Aktif)
+            </label>
+            <input
+              value={form.portalBaseUrl}
+              onChange={(e) =>
+                setForm({ ...form, portalBaseUrl: e.target.value })
+              }
+              placeholder="Otomatis mengikuti domain browser (atau isi mis. https://pkl.smkn1klungkung.sch.id)"
+              className="w-full rounded-xl bg-white px-3 py-2 text-xs font-mono"
+            />
+            <p className="text-[11px] text-muted leading-relaxed">
+              Saat dikosongkan, seluruh tautan <strong>Portal Murid</strong> (<code>/murid</code>) dan{" "}
+              <strong>Magic Link DUDI</strong> (<code>/dudi/...</code>) otomatis menyesuaikan domain/URL web yang sedang dibuka (termasuk domain hosting, Cloudflare Tunnel, atau IP lokal). Isi hanya jika Admin mencetak kartu dari <code>localhost</code> namun ingin tautan tercetak mengarah ke domain tetap.
+            </p>
           </div>
         </section>
 

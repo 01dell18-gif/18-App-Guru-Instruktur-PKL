@@ -23,7 +23,7 @@ Disusun selaras dengan **Panduan Mata Pelajaran Praktik Kerja Lapangan (PKL) SMK
 2. **Lengkapi Pengaturan Sistem (`/dashboard/admin/system-settings`)**
    - Khusus Admin: isi **Nama Sekolah**, **Alamat Sekolah**, **Kota Titimangsa**, **Tahun Ajaran**, serta **Nama & NIP Kepala Sekolah**.
    - Atur **Logo Web** dan **Kop Surat Resmi A4** (otomatis disinkronkan ke seluruh dokumen cetak PDF & Word `.doc`).
-   - Atur **Batas Auto-Prune Log Audit Sekolah** (default `50` log terbaru; log lama terhapus otomatis setiap aktivitas baru tercatat) serta kebijakan **Portal Murid** (Aktif/Nonaktif & tampilkan nilai sementara atau tunggu finalisasi).
+   - Atur **Batas Auto-Prune Log Audit Sekolah** (default `50` log terbaru; log lama terhapus otomatis setiap aktivitas baru tercatat), kebijakan **Portal Murid**, serta opsi **Domain / URL Portal Publik** (kosongkan agar link `/murid` dan `/dudi/...` otomatis mengikuti domain web yang sedang dibuka, atau isi bila ingin mengunci ke satu domain sekolah tetap).
 3. **Konfigurasi Aturan KKM & Pembobotan (`/dashboard/settings`)**
    - Tetapkan **KKM Sekolah** (mis. `70`), batas **Tindak Lanjut**, mode predikat (`Kompeten / Belum Kompeten` atau `4 Level`), metode agregasi (`Rerata Sederhana` vs `Rerata Berbobot 70% DUDI : 30% Guru`), serta pembulatan.
    - Centang *"Terapkan aturan KKM ini ke semua Guru Pembimbing"* agar standar penilaian seragam satu sekolah.

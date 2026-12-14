@@ -55,6 +55,7 @@ export async function PUT(req: Request) {
       auditLogMaxCount: d.auditLogMaxCount,
       studentPortalEnabled: d.studentPortalEnabled,
       studentPortalShowInterimScore: d.studentPortalShowInterimScore,
+      portalBaseUrl: d.portalBaseUrl,
     });
 
     await recordAuditLog({

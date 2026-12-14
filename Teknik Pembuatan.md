@@ -61,9 +61,10 @@ Prinsip inti sistem:
 │   │   ├── word-export.ts          # Engine Word (.doc) Arial Narrow 12pt (WordSection1, Kop, TTD)
 │   │   ├── system-settings.ts      # Pengaturan sistem terpusat & branding global
 │   │   ├── branding.ts / -server.ts# Resolusi URL logo, kop surat Google Drive, dan keamanan SVG
+│   │   ├── portal-url.ts           # Resolusi URL domain dinamis (x-forwarded-host/host/browser) & base URL opsional
 │   │   └── audit.ts                # Pencatatan AuditLog + auto-prune batas maksimal (default 50)
 │   ├── components/
-│   │   ├── TeacherShell.tsx        # Sidebar navigasi Admin & Guru
+│   │   ├── TeacherShell.tsx        # Sidebar navigasi Dashboard + grup accordion mutual-exclusion Admin & Guru
 │   │   ├── RoleGuidePanel.tsx      # Alur kerja interaktif per peran (Admin/Guru/DUDI/Murid)
 │   │   ├── SignaturePadField.tsx   # Kanvas tanda tangan digital HTML5 + upload gambar
 │   │   ├── ReportPrintClient.tsx   # Cetak Daftar Nilai Akhir, Lembar Observasi & Multi-Tugas

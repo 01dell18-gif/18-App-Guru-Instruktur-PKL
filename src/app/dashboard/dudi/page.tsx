@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { CONCENTRATION_OPTIONS } from "@/lib/concentrations";
 import { buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/format";
+import { buildFullPortalUrl, resolveEffectiveOrigin } from "@/lib/portal-url";
 import { ExcelImportModal } from "@/components/ExcelImportModal";
 import { BulkDeleteModal } from "@/components/BulkDeleteModal";
 import { SignaturePadField } from "@/components/SignaturePadField";
@@ -68,6 +69,8 @@ export default function DudiPartnersPage() {
   const [isAdminScope, setIsAdminScope] = useState(false);
   const [teacherOptions, setTeacherOptions] = useState<TeacherOption[]>([]);
   const [teacherFilter, setTeacherFilter] = useState("ALL");
+  const [portalBaseUrl, setPortalBaseUrl] = useState("");
+  const [browserOrigin, setBrowserOrigin] = useState("");
   const [query, setQuery] = useState("");
 
   const [loading, setLoading] = useState(true);
@@ -107,6 +110,7 @@ export default function DudiPartnersPage() {
         if (data.teacher) setTeacher(data.teacher);
         setIsAdminScope(Boolean(data.isAdminScope));
         setTeacherOptions(data.teacherOptions ?? []);
+        setPortalBaseUrl(data.portalBaseUrl ?? "");
       }
     } finally {
       setLoading(false);
@@ -114,12 +118,15 @@ export default function DudiPartnersPage() {
   }, []);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && window.location.origin) {
+      setBrowserOrigin(window.location.origin);
+    }
     loadData();
   }, [loadData]);
 
   function getMagicUrl(token: string) {
-    if (typeof window === "undefined") return `/dudi/${token}`;
-    return `${window.location.origin}/dudi/${token}`;
+    const origin = resolveEffectiveOrigin(portalBaseUrl, browserOrigin);
+    return buildFullPortalUrl(origin, `/dudi/${token}`);
   }
 
   function openCreateModal() {
@@ -557,8 +564,9 @@ export default function DudiPartnersPage() {
                         href={`/dudi/${d.accessToken}`}
                         target="_blank"
                         className="font-mono text-[11px] text-brand-900 hover:underline truncate flex items-center gap-1"
+                        title={magicUrl}
                       >
-                        /dudi/{d.accessToken}
+                        {magicUrl}
                         <ExternalLink className="w-3 h-3 shrink-0" />
                       </Link>
                     </div>

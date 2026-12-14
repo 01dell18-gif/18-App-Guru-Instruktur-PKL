@@ -30,6 +30,7 @@ import {
 import type { StudentConsolidation } from "@/lib/consolidation";
 import { CONCENTRATION_OPTIONS } from "@/lib/concentrations";
 import { formatDateShortId, toIsoDateInput } from "@/lib/format";
+import { buildFullPortalUrl, resolveEffectiveOrigin } from "@/lib/portal-url";
 import { formatScoreDisplay } from "@/lib/scoring";
 import { FollowUpAlertBadge, StatusBadge } from "@/components/StatusBadge";
 import { ExcelImportModal } from "@/components/ExcelImportModal";
@@ -99,6 +100,8 @@ export default function StudentsPage() {
   const [viewerId, setViewerId] = useState("");
   const [teacherOptions, setTeacherOptions] = useState<TeacherOption[]>([]);
   const [teacherFilter, setTeacherFilter] = useState("ALL");
+  const [portalBaseUrl, setPortalBaseUrl] = useState("");
+  const [browserOrigin, setBrowserOrigin] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -169,6 +172,7 @@ export default function StudentsPage() {
         setIsAdminScope(Boolean(sData.isAdminScope));
         setViewerId(sData.viewerId ?? "");
         setTeacherOptions(sData.teacherOptions ?? []);
+        setPortalBaseUrl(sData.portalBaseUrl ?? "");
       }
       if (dRes.ok) {
         setDudis(dData.dudiPartners ?? []);
@@ -179,6 +183,9 @@ export default function StudentsPage() {
   }, []);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && window.location.origin) {
+      setBrowserOrigin(window.location.origin);
+    }
     loadAll();
   }, [loadAll]);
 
@@ -258,7 +265,9 @@ export default function StudentsPage() {
 
   async function handleCopyPortalPin() {
     if (!portalPinInfo || !portalPinInfo.pin) return;
-    const text = `Akses Portal Murid SIM-Nilai PKL\nLink: ${window.location.origin}/murid\nNIS: ${portalPinInfo.nis}\nPIN 6-Digit: ${portalPinInfo.pin}`;
+    const origin = resolveEffectiveOrigin(portalBaseUrl, browserOrigin);
+    const muridUrl = buildFullPortalUrl(origin, "/murid");
+    const text = `Akses Portal Murid SIM-Nilai PKL\nLink: ${muridUrl}\nNIS: ${portalPinInfo.nis}\nPIN 6-Digit: ${portalPinInfo.pin}`;
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -1408,7 +1417,12 @@ export default function StudentsPage() {
                     </span>
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-wider text-brand-950">
-                        Akses Portal Murid (/murid)
+                        Akses Portal Murid (
+                        {buildFullPortalUrl(
+                          resolveEffectiveOrigin(portalBaseUrl, browserOrigin),
+                          "/murid"
+                        )}
+                        )
                       </p>
                       <p className="text-xs text-muted">
                         NIS:{" "}
