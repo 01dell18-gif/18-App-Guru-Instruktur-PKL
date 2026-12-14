@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 import { matchesConcentration } from "./consolidation";
 import { resolveTeacherBranding } from "./branding-server";
 import { getGlobalSystemSettings } from "./system-settings";
+import { isValidBrandingUrlInput } from "./branding";
 
 export const TASK_TYPES = [
   "JOB_SHEET",
@@ -12,6 +13,24 @@ export const TASK_TYPES = [
 ] as const;
 
 export type StudentTaskType = (typeof TASK_TYPES)[number];
+
+export const MAX_ATTACHMENT_DATA_LENGTH = 3_000_000; // ~2.1 MB binary file
+const SAFE_ATTACHMENT_DATA_RE =
+  /^data:(image\/(?:png|jpeg|jpg|webp|gif)|application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document);base64,[A-Za-z0-9+/=]+$/i;
+
+export function isSafeAttachmentDataUri(raw: string | null | undefined): boolean {
+  if (!raw) return true;
+  const trimmed = raw.trim();
+  if (trimmed === "") return true;
+  if (trimmed.length > MAX_ATTACHMENT_DATA_LENGTH) return false;
+  return SAFE_ATTACHMENT_DATA_RE.test(trimmed);
+}
+
+export function extractAttachmentMime(raw: string | null | undefined): string {
+  if (!raw) return "";
+  const m = raw.trim().match(/^data:([^;]+);base64,/i);
+  return m?.[1]?.toLowerCase() ?? "";
+}
 
 export function isSafeEvidenceUrl(raw: string | null | undefined): boolean {
   if (!raw) return true;
@@ -115,7 +134,64 @@ export const submissionCreateSchema = z.object({
     })
     .optional()
     .default(""),
+  attachmentData: z
+    .string()
+    .trim()
+    .max(MAX_ATTACHMENT_DATA_LENGTH, "Ukuran file bukti maksimal 2 MB.")
+    .refine((v) => isSafeAttachmentDataUri(v), {
+      message:
+        "Format file bukti hanya mendukung Foto (PNG/JPG/WEBP/GIF), PDF, atau Word (.doc/.docx).",
+    })
+    .optional()
+    .default(""),
+  attachmentName: z
+    .string()
+    .trim()
+    .max(160)
+    .optional()
+    .default(""),
   payload: z.unknown(),
+});
+
+export const studentProfileUpdateSchema = z.object({
+  phone: z.string().trim().max(30).optional().default(""),
+  email: z
+    .string()
+    .trim()
+    .max(160)
+    .refine((v) => v === "" || z.string().email().safeParse(v).success, {
+      message: "Format email murid tidak valid.",
+    })
+    .optional()
+    .default(""),
+  avatarUrl: z
+    .string()
+    .trim()
+    .max(1_800_000, "Ukuran foto profil melebihi batas (maks. 1,2 MB).")
+    .refine((v) => !v || isValidBrandingUrlInput(v), {
+      message:
+        "Foto profil harus berupa PNG/JPG/WebP/GIF atau link HTTPS/Google Drive valid (SVG dilarang).",
+    })
+    .nullable()
+    .optional(),
+  signatureUrl: z
+    .string()
+    .trim()
+    .max(1_500_000, "Ukuran tanda tangan melebihi batas.")
+    .refine((v) => !v || isValidBrandingUrlInput(v), {
+      message:
+        "Tanda tangan digital harus berupa PNG/JPG/WebP/GIF atau hasil kanvas tanda tangan.",
+    })
+    .nullable()
+    .optional(),
+  currentPin: z.string().trim().optional(),
+  newPin: z
+    .string()
+    .trim()
+    .refine((v) => !v || /^\d{6}$/.test(v), {
+      message: "PIN baru wajib tepat 6 digit angka.",
+    })
+    .optional(),
 });
 
 export function validateDeliverablePayload(
@@ -375,6 +451,10 @@ export async function getStudentPortfolioBundle(
       className: student.className,
       programKeahlian: student.programKeahlian,
       concentration: student.concentration,
+      phone: student.phone,
+      email: student.email,
+      avatarUrl: student.avatarUrl ?? null,
+      signatureUrl: student.signatureUrl ?? null,
     },
     teacher: {
       id: student.teacher.id,
@@ -436,6 +516,9 @@ export async function getStudentPortfolioBundle(
       workDate: s.workDate.toISOString(),
       payload: parseSubmissionPayload(s.payloadJson),
       evidenceUrl: s.evidenceUrl,
+      attachmentData: s.attachmentData,
+      attachmentName: s.attachmentName,
+      attachmentMime: s.attachmentMime,
       status: s.status as "SUBMITTED" | "REVIEWED",
       reviewerNote: s.reviewerNote,
       updatedAt: s.updatedAt.toISOString(),

@@ -443,6 +443,10 @@ export async function getStudentSession() {
       className: true,
       programKeahlian: true,
       concentration: true,
+      phone: true,
+      email: true,
+      avatarUrl: true,
+      signatureUrl: true,
       portalPinVersion: true,
       teacher: {
         select: {

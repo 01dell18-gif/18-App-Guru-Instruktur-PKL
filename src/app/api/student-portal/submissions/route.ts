@@ -4,6 +4,7 @@ import { requireStudentApi } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
 import { matchesConcentration } from "@/lib/consolidation";
 import {
+  extractAttachmentMime,
   parseSubmissionPayload,
   submissionCreateSchema,
   validateDeliverablePayload,
@@ -58,17 +59,31 @@ export async function POST(req: Request) {
       verifiedObjectiveId = lo.id;
     }
 
+    const attachmentData = d.attachmentData ?? "";
+    const attachmentMime = attachmentData
+      ? extractAttachmentMime(attachmentData)
+      : "";
+    const attachmentName = attachmentData
+      ? (d.attachmentName || "lampiran-bukti").replace(/[^\w.\-\s()]/g, "_").slice(0, 140)
+      : "";
+
     // Check update if id provided and owned by student
     let saved;
     if (d.id) {
       const existing = await prisma.studentTaskSubmission.findFirst({
         where: { id: d.id, studentId: student.id },
-        select: { id: true },
+        select: { id: true, status: true },
       });
       if (!existing) {
         return NextResponse.json(
           { error: "Tugas yang akan diperbarui tidak ditemukan." },
           { status: 404 }
+        );
+      }
+      if (existing.status === "REVIEWED") {
+        return NextResponse.json(
+          { error: "Tugas yang sudah diperiksa Guru Pembimbing tidak dapat diubah." },
+          { status: 409 }
         );
       }
       saved = await prisma.studentTaskSubmission.update({
@@ -81,6 +96,9 @@ export async function POST(req: Request) {
           workDate: new Date(d.workDate),
           payloadJson: JSON.stringify(payloadCheck.data),
           evidenceUrl: d.evidenceUrl ?? "",
+          attachmentData,
+          attachmentName,
+          attachmentMime,
           status: "SUBMITTED",
         },
         include: {
@@ -98,6 +116,9 @@ export async function POST(req: Request) {
           workDate: new Date(d.workDate),
           payloadJson: JSON.stringify(payloadCheck.data),
           evidenceUrl: d.evidenceUrl ?? "",
+          attachmentData,
+          attachmentName,
+          attachmentMime,
           status: "SUBMITTED",
         },
         include: {
@@ -130,6 +151,12 @@ export async function POST(req: Request) {
           workDate: saved.workDate.toISOString(),
           payload: parseSubmissionPayload(saved.payloadJson),
           evidenceUrl: saved.evidenceUrl,
+          hasAttachment: Boolean(saved.attachmentData),
+          attachmentName: saved.attachmentName,
+          attachmentMime: saved.attachmentMime,
+          attachmentPreviewData: saved.attachmentMime.startsWith("image/")
+            ? saved.attachmentData
+            : "",
           status: saved.status,
           reviewerNote: saved.reviewerNote,
           updatedAt: saved.updatedAt.toISOString(),

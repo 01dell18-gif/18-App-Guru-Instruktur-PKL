@@ -38,9 +38,13 @@ model Student {
   nis                    String
   name                   String
   className              String
-  concentration          String
-  programKeahlian        String
-  teacherId              String
+  concentration           String
+  programKeahlian         String
+  phone                   String    @default("")
+  email                   String    @default("")
+  avatarUrl               String?
+  signatureUrl            String?
+  teacherId               String
   portalPin              String? // Encrypted 6-digit student portal PIN (enc:v1:...)
   portalPinVersion       Int       @default(1)
   failedPortalPinAttempts Int      @default(0)
@@ -291,6 +295,9 @@ model StudentTaskSubmission {
   workDate            DateTime @default(now())
   payloadJson         String // JSON terstruktur sesuai jenis tugas Panduan 2026
   evidenceUrl         String   @default("")
+  attachmentData      String   @default("") // Base64 Data URI upload bukti (foto/PDF/dokumen)
+  attachmentName      String   @default("") // Nama file asli lampiran bukti
+  attachmentMime      String   @default("") // MIME type lampiran bukti
   status              String   @default("SUBMITTED") // SUBMITTED | REVIEWED
   reviewerNote        String   @default("")
   createdAt           DateTime @default(now())

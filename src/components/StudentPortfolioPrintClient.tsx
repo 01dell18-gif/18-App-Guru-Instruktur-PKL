@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, FileDown, Printer } from "lucide-react";
 import type { getStudentPortfolioBundle } from "@/lib/student-deliverables";
 import { BRANDING_DISABLED_VALUE, isBrandingDisabled } from "@/lib/branding";
 import { formatDateId, formatDateShortId } from "@/lib/format";
+import { buildFullPortalUrl, resolveEffectiveOrigin } from "@/lib/portal-url";
 import { PrintLetterhead } from "./BrandImages";
 
 type Bundle = NonNullable<Awaited<ReturnType<typeof getStudentPortfolioBundle>>>;
@@ -13,16 +14,26 @@ type Bundle = NonNullable<Awaited<ReturnType<typeof getStudentPortfolioBundle>>>
 export function StudentPortfolioPrintClient({
   bundle,
   viewerRole,
+  originBase = "",
 }: {
   bundle: Bundle;
   viewerRole: "STUDENT" | "TEACHER";
+  originBase?: string;
 }) {
   const { student, teacher, config, letterheadUrl, placements, objectives, logbooks, submissions } =
     bundle;
 
   const [useImageKop, setUseImageKop] = useState(!isBrandingDisabled(letterheadUrl));
   const [showSignatures, setShowSignatures] = useState(true);
+  const [liveOrigin, setLiveOrigin] = useState(originBase);
 
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.origin) {
+      setLiveOrigin(window.location.origin);
+    }
+  }, []);
+
+  const effectiveOrigin = resolveEffectiveOrigin("", liveOrigin || originBase);
   const backHref =
     viewerRole === "STUDENT" ? "/murid" : `/dashboard/students/${student.id}`;
   const wordHref =
@@ -34,10 +45,52 @@ export function StudentPortfolioPrintClient({
   const selfAssessments = submissions.filter((s) => s.taskType === "SELF_ASSESSMENT");
   const reflections = submissions.filter((s) => s.taskType === "REFLECTION");
   const bizObs = submissions.filter((s) => s.taskType === "PORTFOLIO_BUSINESS");
+  const photoAttachments = submissions.filter(
+    (s) => s.attachmentMime.startsWith("image/") && Boolean(s.attachmentData)
+  );
 
   const primaryPlacement =
     placements.find((p) => p.status === "ACTIVE") ?? placements[0] ?? null;
   const printedDateLabel = formatDateId(new Date());
+
+  const getAttachmentUrl = (subId: string) => {
+    const rel =
+      viewerRole === "STUDENT"
+        ? `/api/student-portal/submissions/${subId}/attachment`
+        : `/api/students/${student.id}/submissions/${subId}/attachment`;
+    return buildFullPortalUrl(effectiveOrigin, rel);
+  };
+
+  function renderEvidenceNote(sub: Bundle["submissions"][number]) {
+    if (!sub.evidenceUrl && !sub.attachmentData) return null;
+    return (
+      <div className="text-[8.5pt] space-y-0.5 pt-0.5">
+        {sub.evidenceUrl && (
+          <p className="break-all">
+            <strong>Tautan Bukti Karya:</strong> {sub.evidenceUrl}
+          </p>
+        )}
+        {sub.attachmentData && (
+          <p className="break-all">
+            {sub.attachmentMime.startsWith("image/") ? (
+              <>
+                <strong>Lampiran Foto:</strong>{" "}
+                <em>
+                  Terlampir pada halaman Lampiran Bukti Foto (
+                  {sub.attachmentName || "foto"})
+                </em>
+              </>
+            ) : (
+              <>
+                <strong>Berkas Lampiran:</strong>{" "}
+                {sub.attachmentName || "Dokumen"} ({getAttachmentUrl(sub.id)})
+              </>
+            )}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-100 pb-12 print:bg-white print:pb-0">
@@ -100,7 +153,7 @@ export function StudentPortfolioPrintClient({
           letterheadUrl={useImageKop ? letterheadUrl : BRANDING_DISABLED_VALUE}
           schoolName={teacher.schoolName}
           schoolAddress={teacher.schoolAddress}
-          title="Portofolio Tugas, Job Sheet & Jurnal PKL Murid"
+          title="Portofolio Tugas, Job Sheet & Bukti PKL Murid"
           subtitle={`Dokumen Peserta Didik · Tahun Ajaran ${config.academicYear}`}
         />
 
@@ -128,6 +181,15 @@ export function StudentPortfolioPrintClient({
                 {student.concentration} ({student.programKeahlian})
               </td>
             </tr>
+            {(student.phone || student.email) && (
+              <tr>
+                <td className="py-0.5 font-semibold align-top">Kontak Murid</td>
+                <td className="py-0.5 align-top">:</td>
+                <td className="py-0.5">
+                  {[student.phone, student.email].filter(Boolean).join(" · ")}
+                </td>
+              </tr>
+            )}
             <tr>
               <td className="py-0.5 font-semibold align-top">
                 Penempatan Dunia Kerja
@@ -269,11 +331,7 @@ export function StudentPortfolioPrintClient({
                         {p.challengesAndSolution}
                       </p>
                     )}
-                    {s.evidenceUrl && (
-                      <p className="text-[8.5pt]">
-                        <strong>Tautan Bukti Karya:</strong> {s.evidenceUrl}
-                      </p>
-                    )}
+                    {renderEvidenceNote(s)}
                     {s.reviewerNote && (
                       <p className="bg-slate-50 border border-slate-300 px-2 py-1 text-[8.5pt]">
                         <strong>Catatan Guru Pembimbing:</strong> {s.reviewerNote}
@@ -344,6 +402,7 @@ export function StudentPortfolioPrintClient({
                         ))}
                       </tbody>
                     </table>
+                    {renderEvidenceNote(s)}
                     {s.reviewerNote && (
                       <p className="text-[8.5pt] italic">
                         Catatan Guru: {s.reviewerNote}
@@ -389,6 +448,7 @@ export function StudentPortfolioPrintClient({
                         </p>
                       </div>
                     ))}
+                    {renderEvidenceNote(s)}
                     {s.reviewerNote && (
                       <p className="bg-slate-50 border border-slate-300 px-2 py-1 text-[8.5pt]">
                         <strong>Catatan Guru:</strong> {s.reviewerNote}
@@ -402,7 +462,7 @@ export function StudentPortfolioPrintClient({
         </section>
 
         {/* E. Observasi Alur Bisnis */}
-        <section className="mb-4">
+        <section className="mb-6">
           <h2 className="text-[10pt] font-bold uppercase bg-slate-100 border-l-4 border-slate-900 px-2.5 py-1 mb-2">
             E. Observasi Alur Bisnis &amp; Kewirausahaan — TP 3 &amp; TP 4 (
             {bizObs.length} Laporan)
@@ -447,11 +507,7 @@ export function StudentPortfolioPrintClient({
                       <strong>4. Gagasan Peluang Wirausaha:</strong>{" "}
                       {p.entrepreneurshipIdea}
                     </p>
-                    {s.evidenceUrl && (
-                      <p className="text-[8.5pt]">
-                        <strong>Tautan Bukti:</strong> {s.evidenceUrl}
-                      </p>
-                    )}
+                    {renderEvidenceNote(s)}
                     {s.reviewerNote && (
                       <p className="bg-slate-50 border border-slate-300 px-2 py-1 text-[8.5pt]">
                         <strong>Catatan Guru:</strong> {s.reviewerNote}
@@ -464,65 +520,6 @@ export function StudentPortfolioPrintClient({
           )}
         </section>
 
-        {/* F. Logbook */}
-        <section className="mb-6">
-          <h2 className="text-[10pt] font-bold uppercase bg-slate-100 border-l-4 border-slate-900 px-2.5 py-1 mb-2">
-            F. Rekap Jurnal Kegiatan Harian PKL ({logbooks.length} Entri)
-          </h2>
-          <table className="print-table w-full border-collapse text-[8.5pt]">
-            <thead>
-              <tr className="bg-slate-50">
-                <th className="border border-slate-900 px-1.5 py-1 w-8 text-center">
-                  No
-                </th>
-                <th className="border border-slate-900 px-2 py-1 w-24 text-left">
-                  Tanggal
-                </th>
-                <th className="border border-slate-900 px-2 py-1 w-40 text-left">
-                  Aktivitas / Tugas
-                </th>
-                <th className="border border-slate-900 px-2 py-1 text-left">
-                  Uraian Pekerjaan &amp; Refleksi
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {logbooks.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={4}
-                    className="border border-slate-900 px-2 py-2 text-center italic text-slate-500"
-                  >
-                    Belum ada catatan Jurnal Harian.
-                  </td>
-                </tr>
-              ) : (
-                logbooks.map((l, i) => (
-                  <tr key={l.id}>
-                    <td className="border border-slate-900 px-1.5 py-1 text-center">
-                      {i + 1}.
-                    </td>
-                    <td className="border border-slate-900 px-2 py-1">
-                      {formatDateShortId(l.activityDate)}
-                    </td>
-                    <td className="border border-slate-900 px-2 py-1 font-semibold">
-                      {l.title}
-                    </td>
-                    <td className="border border-slate-900 px-2 py-1">
-                      {l.description}
-                      {l.reflection && (
-                        <p className="mt-0.5 italic text-slate-700">
-                          Refleksi: {l.reflection}
-                        </p>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </section>
-
         {/* Tanda Tangan 3 Pihak */}
         <section className="avoid-break pt-2">
           <p className="text-right text-[9pt] mb-2">
@@ -531,7 +528,18 @@ export function StudentPortfolioPrintClient({
           <div className="grid grid-cols-3 gap-4 text-center text-[9pt]">
             <div className="flex flex-col items-center">
               <p>Murid Peserta PKL,</p>
-              <div className="h-14" />
+              {showSignatures && student.signatureUrl ? (
+                <div className="h-14 flex items-center justify-center my-0.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={student.signatureUrl}
+                    alt={`TTD ${student.name}`}
+                    className="max-h-14 max-w-[160px] object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="h-14" />
+              )}
               <p className="font-bold underline">{student.name}</p>
               <p className="text-[8pt]">NIS. {student.nis}</p>
             </div>
@@ -587,6 +595,101 @@ export function StudentPortfolioPrintClient({
             </div>
           )}
         </section>
+
+        {/* LAMPIRAN 1: BUKTI FOTO KEGIATAN & KARYA (LEMBAR BARU) */}
+        {photoAttachments.length > 0 && (
+          <section className="print-break-before pt-4 border-t-2 border-dashed border-slate-300 mt-8 print:border-none print:mt-0 print:pt-0">
+            <h2 className="text-[10.5pt] font-bold uppercase bg-slate-100 border-l-4 border-slate-900 px-2.5 py-1 mb-3">
+              Lampiran: Bukti Foto Kegiatan &amp; Karya PKL ({photoAttachments.length}{" "}
+              Foto)
+            </h2>
+            <div className="space-y-4">
+              {photoAttachments.map((att, idx) => (
+                <div
+                  key={att.id}
+                  className="avoid-break border border-slate-900 p-3 space-y-2"
+                >
+                  <div className="flex flex-wrap justify-between gap-2 border-b border-slate-300 pb-1 text-[9pt]">
+                    <strong>
+                      Lampiran Foto #{idx + 1} — {att.title}
+                    </strong>
+                    <span className="text-[8.2pt]">
+                      {formatDateShortId(att.workDate)}
+                    </span>
+                  </div>
+                  {att.learningObjectiveTitle && (
+                    <p className="text-[8.2pt] text-slate-600">
+                      TP: {att.learningObjectiveTitle}
+                    </p>
+                  )}
+                  <div className="flex justify-center py-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={att.attachmentData}
+                      alt={att.attachmentName || att.title}
+                      className="max-h-[115mm] max-w-full object-contain border border-slate-200"
+                    />
+                  </div>
+                  {att.attachmentName && (
+                    <p className="text-center text-[8pt] italic text-slate-600">
+                      Berkas: {att.attachmentName}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* LAMPIRAN 2: REKAP JURNAL KEGIATAN HARIAN (HANYA TAMPIL JIKA ADA ENTRI) */}
+        {logbooks.length > 0 && (
+          <section className="print-break-before pt-4 border-t-2 border-dashed border-slate-300 mt-8 print:border-none print:mt-0 print:pt-0">
+            <h2 className="text-[10.5pt] font-bold uppercase bg-slate-100 border-l-4 border-slate-900 px-2.5 py-1 mb-2">
+              Lampiran: Rekap Jurnal Kegiatan Harian PKL ({logbooks.length} Entri)
+            </h2>
+            <table className="print-table w-full border-collapse text-[8.5pt]">
+              <thead>
+                <tr className="bg-slate-50">
+                  <th className="border border-slate-900 px-1.5 py-1 w-8 text-center">
+                    No
+                  </th>
+                  <th className="border border-slate-900 px-2 py-1 w-24 text-left">
+                    Tanggal
+                  </th>
+                  <th className="border border-slate-900 px-2 py-1 w-40 text-left">
+                    Aktivitas / Tugas
+                  </th>
+                  <th className="border border-slate-900 px-2 py-1 text-left">
+                    Uraian Pekerjaan &amp; Refleksi
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {logbooks.map((l, i) => (
+                  <tr key={l.id}>
+                    <td className="border border-slate-900 px-1.5 py-1 text-center">
+                      {i + 1}.
+                    </td>
+                    <td className="border border-slate-900 px-2 py-1">
+                      {formatDateShortId(l.activityDate)}
+                    </td>
+                    <td className="border border-slate-900 px-2 py-1 font-semibold">
+                      {l.title}
+                    </td>
+                    <td className="border border-slate-900 px-2 py-1">
+                      {l.description}
+                      {l.reflection && (
+                        <p className="mt-0.5 italic text-slate-700">
+                          Refleksi: {l.reflection}
+                        </p>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
       </article>
     </div>
   );

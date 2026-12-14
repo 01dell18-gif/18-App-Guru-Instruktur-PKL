@@ -145,7 +145,13 @@ export async function GET() {
         academicYear: consolidation.config.academicYear,
         cityName: consolidation.config.cityName,
       },
-      student: consolidation.student,
+      student: {
+        ...consolidation.student,
+        phone: student.phone,
+        email: student.email,
+        avatarUrl: student.avatarUrl ?? "",
+        signatureUrl: student.signatureUrl ?? "",
+      },
       teacher: {
         name: consolidation.teacher.name,
         nip: consolidation.teacher.nip,
@@ -203,6 +209,12 @@ export async function GET() {
         workDate: s.workDate.toISOString(),
         payload: parseSubmissionPayload(s.payloadJson),
         evidenceUrl: s.evidenceUrl,
+        hasAttachment: Boolean(s.attachmentData),
+        attachmentName: s.attachmentName,
+        attachmentMime: s.attachmentMime,
+        attachmentPreviewData: s.attachmentMime.startsWith("image/")
+          ? s.attachmentData
+          : "",
         status: s.status,
         reviewerNote: s.reviewerNote,
         updatedAt: s.updatedAt.toISOString(),

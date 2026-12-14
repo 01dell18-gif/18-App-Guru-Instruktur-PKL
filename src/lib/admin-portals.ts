@@ -99,10 +99,12 @@ export interface AdminPortalDirectoryPayload {
 }
 
 export async function getAdminPortalDirectory(
-  rawFilters: AdminPortalFilterParams = {}
+  rawFilters: AdminPortalFilterParams = {},
+  ownerTeacherIdScope?: string | null
 ): Promise<AdminPortalDirectoryPayload> {
+  const scopedOwner = ownerTeacherIdScope?.trim() || "";
   const filters = {
-    teacherId: (rawFilters.teacherId ?? "").trim(),
+    teacherId: scopedOwner || (rawFilters.teacherId ?? "").trim(),
     className: (rawFilters.className ?? "").trim(),
     concentration: (rawFilters.concentration ?? "").trim(),
     dudiId: (rawFilters.dudiId ?? "").trim(),
@@ -113,11 +115,14 @@ export async function getAdminPortalDirectory(
   const [sysSettings, teachers, allStudents, allDudis] = await Promise.all([
     getGlobalSystemSettings(),
     prisma.teacher.findMany({
-      where: { isActive: true },
+      where: scopedOwner
+        ? { id: scopedOwner, isActive: true }
+        : { isActive: true },
       orderBy: { name: "asc" },
       select: { id: true, name: true, email: true, role: true },
     }),
     prisma.student.findMany({
+      where: scopedOwner ? { teacherId: scopedOwner } : undefined,
       orderBy: [{ className: "asc" }, { name: "asc" }],
       include: {
         teacher: { select: { id: true, name: true, email: true } },
@@ -137,6 +142,7 @@ export async function getAdminPortalDirectory(
       },
     }),
     prisma.dudiPartner.findMany({
+      where: scopedOwner ? { teacherId: scopedOwner } : undefined,
       orderBy: { name: "asc" },
       include: {
         teacher: { select: { id: true, name: true, email: true } },

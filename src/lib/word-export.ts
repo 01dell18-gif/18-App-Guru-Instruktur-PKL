@@ -777,7 +777,9 @@ export function buildDudiRubricWordHtml(
 }
 
 export function buildStudentPortfolioWordHtml(
-  bundle: Awaited<ReturnType<typeof getStudentPortfolioBundle>>
+  bundle: Awaited<ReturnType<typeof getStudentPortfolioBundle>>,
+  viewerRole: "STUDENT" | "TEACHER" = "TEACHER",
+  runtimeOriginBase = ""
 ): string {
   const e = escapeWordHtml;
   if (!bundle) {
@@ -789,6 +791,56 @@ export function buildStudentPortfolioWordHtml(
 
   const { student, teacher, config, letterheadUrl, placements, objectives, logbooks, submissions } =
     bundle;
+  const effectiveOrigin = resolveEffectiveOrigin("", runtimeOriginBase);
+
+  const buildAttachmentUrl = (subId: string) => {
+    const rel =
+      viewerRole === "STUDENT"
+        ? `/api/student-portal/submissions/${subId}/attachment`
+        : `/api/students/${student.id}/submissions/${subId}/attachment`;
+    return buildFullPortalUrl(effectiveOrigin, rel);
+  };
+
+  const renderEvidenceMetaRows = (s: (typeof submissions)[number]) => {
+    const lines: string[] = [];
+    if (s.evidenceUrl) {
+      lines.push(
+        `<tr><td style="font-weight:bold;">Tautan Bukti</td><td>:</td><td>${e(s.evidenceUrl)}</td></tr>`
+      );
+    }
+    if (s.attachmentData) {
+      if (s.attachmentMime.startsWith("image/")) {
+        lines.push(
+          `<tr><td style="font-weight:bold;">Lampiran Foto</td><td>:</td><td><em>Terlampir pada halaman Lampiran Bukti Foto (${e(s.attachmentName || "foto")})</em></td></tr>`
+        );
+      } else {
+        const dlUrl = buildAttachmentUrl(s.id);
+        lines.push(
+          `<tr><td style="font-weight:bold;">Berkas Bukti</td><td>:</td><td>${e(s.attachmentName || "Dokumen Lampiran")} — Tautan unduh: ${e(dlUrl)}</td></tr>`
+        );
+      }
+    }
+    return lines.join("");
+  };
+
+  const renderEvidenceParagraphs = (s: (typeof submissions)[number]) => {
+    const parts: string[] = [];
+    if (s.evidenceUrl) {
+      parts.push(`<p><strong>Tautan Bukti Karya:</strong> ${e(s.evidenceUrl)}</p>`);
+    }
+    if (s.attachmentData) {
+      if (s.attachmentMime.startsWith("image/")) {
+        parts.push(
+          `<p><strong>Lampiran Foto:</strong> <em>Terlampir pada halaman Lampiran Bukti Foto (${e(s.attachmentName || "foto")})</em></p>`
+        );
+      } else {
+        parts.push(
+          `<p><strong>Berkas Bukti:</strong> ${e(s.attachmentName || "Dokumen Lampiran")} (${e(buildAttachmentUrl(s.id))})</p>`
+        );
+      }
+    }
+    return parts.join("");
+  };
 
   const jobSheets = submissions.filter((s) => s.taskType === "JOB_SHEET");
   const selfAssessments = submissions.filter((s) => s.taskType === "SELF_ASSESSMENT");
@@ -844,7 +896,7 @@ export function buildStudentPortfolioWordHtml(
                 ${k3Text ? `<tr><td style="font-weight:bold;">Checklist K3LH / Mutu</td><td>:</td><td>${e(k3Text)}</td></tr>` : ""}
                 <tr><td style="font-weight:bold;">Langkah Kerja &amp; Hasil</td><td>:</td><td>${e(p.workStepsResult).replace(/\n+/g, "<br/>")}</td></tr>
                 ${p.challengesAndSolution ? `<tr><td style="font-weight:bold;">Kendala &amp; Solusi</td><td>:</td><td>${e(p.challengesAndSolution)}</td></tr>` : ""}
-                ${s.evidenceUrl ? `<tr><td style="font-weight:bold;">Tautan Karya / Bukti</td><td>:</td><td>${e(s.evidenceUrl)}</td></tr>` : ""}
+                ${renderEvidenceMetaRows(s)}
                 ${s.reviewerNote ? `<tr><td style="font-weight:bold;">Catatan Guru Pembimbing</td><td>:</td><td><em>${e(s.reviewerNote)}</em></td></tr>` : ""}
               </table>
             </div>`;
@@ -881,6 +933,7 @@ export function buildStudentPortfolioWordHtml(
                 <thead><tr><th style="width:28pt;">No</th><th>Pernyataan Kesiapan / Pemahaman K3LH</th><th style="width:95pt;">Jawaban Murid</th></tr></thead>
                 <tbody>${rows}</tbody>
               </table>
+              ${renderEvidenceParagraphs(s)}
               ${s.reviewerNote ? `<p><strong>Catatan Guru Pembimbing:</strong> <em>${e(s.reviewerNote)}</em></p>` : ""}
             </div>`;
           })
@@ -905,7 +958,7 @@ export function buildStudentPortfolioWordHtml(
             <div class="avoid-break" style="border:1pt solid #0f172a;padding:6pt;margin-bottom:8pt;">
               <p><strong>Refleksi #${idx + 1}: ${e(s.title)}</strong> (${e(formatDateShortId(s.workDate))}) · Status: ${e(s.status)}</p>
               ${itemsHtml}
-              ${s.evidenceUrl ? `<p><strong>Tautan Bukti:</strong> ${e(s.evidenceUrl)}</p>` : ""}
+              ${renderEvidenceParagraphs(s)}
               ${s.reviewerNote ? `<p><strong>Catatan Guru Pembimbing:</strong> <em>${e(s.reviewerNote)}</em></p>` : ""}
             </div>`;
           })
@@ -929,31 +982,60 @@ export function buildStudentPortfolioWordHtml(
               ${p.teamAndSopNotes ? `<p><strong>2. Budaya Kerja Tim, Disiplin &amp; SOP (TP 3):</strong><br/>${e(p.teamAndSopNotes).replace(/\n+/g, "<br/>")}</p>` : ""}
               <p><strong>3. Ringkasan Portofolio / Produk Karya:</strong><br/>${e(p.portfolioSummary).replace(/\n+/g, "<br/>")}</p>
               <p><strong>4. Gagasan Peluang Wirausaha / Kemandirian Kerja:</strong><br/>${e(p.entrepreneurshipIdea).replace(/\n+/g, "<br/>")}</p>
-              ${s.evidenceUrl ? `<p><strong>Tautan Portofolio/Presentasi:</strong> ${e(s.evidenceUrl)}</p>` : ""}
+              ${renderEvidenceParagraphs(s)}
               ${s.reviewerNote ? `<p><strong>Catatan Guru Pembimbing:</strong> <em>${e(s.reviewerNote)}</em></p>` : ""}
             </div>`;
           })
           .join("");
 
-  const logbookHtml =
+  const photoAttachments = submissions.filter(
+    (s) => s.attachmentMime.startsWith("image/") && s.attachmentData
+  );
+
+  const photoAppendixHtml =
+    photoAttachments.length === 0
+      ? ""
+      : `<div class="page-break">
+          <h2>Lampiran: Bukti Foto Kegiatan &amp; Karya PKL (${photoAttachments.length} Foto)</h2>
+          ${photoAttachments
+            .map((att, idx) => {
+              const imgUri = resolveImageToWordDataUri(att.attachmentData);
+              if (!imgUri) return "";
+              return `
+              <div class="avoid-break" style="border:1pt solid #0f172a;padding:8pt;margin-bottom:10pt;">
+                <p><strong>Lampiran Foto #${idx + 1} — ${e(att.title)}</strong> (${e(formatDateShortId(att.workDate))})</p>
+                ${att.learningObjectiveTitle ? `<p><em>TP: ${e(att.learningObjectiveTitle)}</em></p>` : ""}
+                <div style="text-align:center;margin:6pt 0;">
+                  <img src="${e(imgUri)}" alt="${e(att.attachmentName || att.title)}" width="500" style="max-width:500px;max-height:360pt;width:auto;height:auto;" />
+                </div>
+                ${att.attachmentName ? `<p style="text-align:center;"><em>Berkas: ${e(att.attachmentName)}</em></p>` : ""}
+              </div>`;
+            })
+            .join("")}
+        </div>`;
+
+  const logbookAppendixHtml =
     logbooks.length === 0
-      ? `<p><em>Belum ada catatan Jurnal Harian PKL.</em></p>`
-      : `<table>
-          <thead><tr><th style="width:28pt;">No</th><th style="width:75pt;">Tanggal</th><th style="width:140pt;">Aktivitas / Tugas</th><th>Uraian Pekerjaan &amp; Refleksi</th></tr></thead>
-          <tbody>
-            ${logbooks
-              .map(
-                (l, i) => `
-              <tr>
-                <td style="text-align:center;">${i + 1}.</td>
-                <td>${e(formatDateShortId(l.activityDate))}</td>
-                <td><strong>${e(l.title)}</strong></td>
-                <td>${e(l.description)}${l.reflection ? `<br/><em>Refleksi: ${e(l.reflection)}</em>` : ""}</td>
-              </tr>`
-              )
-              .join("")}
-          </tbody>
-        </table>`;
+      ? ""
+      : `<div class="page-break">
+          <h2>Lampiran: Rekap Jurnal Kegiatan Harian PKL (${logbooks.length} Entri)</h2>
+          <table>
+            <thead><tr><th style="width:28pt;">No</th><th style="width:75pt;">Tanggal</th><th style="width:140pt;">Aktivitas / Tugas</th><th>Uraian Pekerjaan &amp; Refleksi</th></tr></thead>
+            <tbody>
+              ${logbooks
+                .map(
+                  (l, i) => `
+                <tr>
+                  <td style="text-align:center;">${i + 1}.</td>
+                  <td>${e(formatDateShortId(l.activityDate))}</td>
+                  <td><strong>${e(l.title)}</strong></td>
+                  <td>${e(l.description)}${l.reflection ? `<br/><em>Refleksi: ${e(l.reflection)}</em>` : ""}</td>
+                </tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>`;
 
   const primaryPlacement =
     placements.find((p) => p.status === "ACTIVE") ?? placements[0] ?? null;
@@ -964,7 +1046,7 @@ export function buildStudentPortfolioWordHtml(
       letterheadUrl,
       schoolName: teacher.schoolName,
       schoolAddress: teacher.schoolAddress,
-      title: "Portofolio Tugas, Job Sheet & Jurnal PKL Murid",
+      title: "Portofolio Tugas, Job Sheet & Bukti PKL Murid",
       subtitle: `Dokumen Peserta Didik · Tahun Ajaran ${config.academicYear}`,
     })}
 
@@ -972,13 +1054,14 @@ export function buildStudentPortfolioWordHtml(
       <tr><td style="width:155pt;font-weight:bold;">Nama Murid</td><td style="width:12pt;">:</td><td><strong>${e(student.name)}</strong></td></tr>
       <tr><td style="font-weight:bold;">NIS / Kelas</td><td>:</td><td>${e(student.nis)} / ${e(student.className)}</td></tr>
       <tr><td style="font-weight:bold;">Konsentrasi Keahlian</td><td>:</td><td>${e(student.concentration)} (${e(student.programKeahlian)})</td></tr>
+      ${student.phone || student.email ? `<tr><td style="font-weight:bold;">Kontak Murid</td><td>:</td><td>${e([student.phone, student.email].filter(Boolean).join(" · "))}</td></tr>` : ""}
       <tr><td style="font-weight:bold;">Penempatan Dunia Kerja</td><td>:</td><td>${dudiSummary}</td></tr>
       <tr><td style="font-weight:bold;">Guru Pembimbing PKL</td><td>:</td><td>${e(teacher.name)}${teacher.nip ? ` (NIP. ${e(teacher.nip)})` : ""}</td></tr>
     </table>
 
     <h2>A. Daftar Tujuan Pembelajaran (TP) Acuan PKL</h2>
     <table>
-      <thead><tr><th style="width:28pt;">No</th><th style="width:110pt;">Penilai</th><th>Rumusan Tujuan Pembelajaran</th><th style="width:55pt;">Indikator</th></tr></thead>
+      <thead><tr><th style="width:28pt;">No</th><th style="width:125pt;">Penilai</th><th>Rumusan Tujuan Pembelajaran</th></tr></thead>
       <tbody>${objRowsHtml}</tbody>
     </table>
 
@@ -994,16 +1077,13 @@ export function buildStudentPortfolioWordHtml(
     <h2>E. Observasi Alur Bisnis &amp; Kewirausahaan — TP 3 &amp; TP 4 (${bizObs.length} Laporan)</h2>
     ${bizHtml}
 
-    <h2>F. Rekap Jurnal Kegiatan Harian PKL (${logbooks.length} Entri)</h2>
-    ${logbookHtml}
-
     <div class="avoid-break" style="margin-top:12pt;">
       <p style="text-align:right;margin-bottom:4pt;">${e(config.cityName)}, ${e(printedDateLabel)}</p>
       <table class="ttd">
         <tr>
           <td style="width:33%;">
             Murid Peserta PKL,
-            <div style="height:46pt;">&nbsp;</div>
+            ${renderSigImg(student.signatureUrl)}
             <strong><u>${e(student.name)}</u></strong><br/>NIS. ${e(student.nis)}
           </td>
           <td style="width:34%;">
@@ -1026,6 +1106,9 @@ export function buildStudentPortfolioWordHtml(
         }
       </table>
     </div>
+
+    ${photoAppendixHtml}
+    ${logbookAppendixHtml}
   `;
 
   return wrapWordHtmlDocument({

@@ -1,6 +1,8 @@
 import { notFound, redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { getTeacherSession } from "@/lib/auth";
 import { getStudentPortfolioBundle } from "@/lib/student-deliverables";
+import { resolveRequestOriginFromHeaders } from "@/lib/portal-url";
 import { StudentPortfolioPrintClient } from "@/components/StudentPortfolioPrintClient";
 
 export default async function TeacherStudentPortfolioReportPage({
@@ -20,5 +22,14 @@ export default async function TeacherStudentPortfolioReportPage({
     notFound();
   }
 
-  return <StudentPortfolioPrintClient bundle={bundle} viewerRole="TEACHER" />;
+  const hdrs = await headers();
+  const originBase = resolveRequestOriginFromHeaders(hdrs);
+
+  return (
+    <StudentPortfolioPrintClient
+      bundle={bundle}
+      viewerRole="TEACHER"
+      originBase={originBase}
+    />
+  );
 }

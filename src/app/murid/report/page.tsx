@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { getStudentSession } from "@/lib/auth";
 import { getStudentPortfolioBundle } from "@/lib/student-deliverables";
+import { resolveRequestOriginFromHeaders } from "@/lib/portal-url";
 import { StudentPortfolioPrintClient } from "@/components/StudentPortfolioPrintClient";
 
 export default async function StudentPortalReportPage() {
@@ -36,5 +38,14 @@ export default async function StudentPortalReportPage() {
     );
   }
 
-  return <StudentPortfolioPrintClient bundle={bundle} viewerRole="STUDENT" />;
+  const hdrs = await headers();
+  const originBase = resolveRequestOriginFromHeaders(hdrs);
+
+  return (
+    <StudentPortfolioPrintClient
+      bundle={bundle}
+      viewerRole="STUDENT"
+      originBase={originBase}
+    />
+  );
 }

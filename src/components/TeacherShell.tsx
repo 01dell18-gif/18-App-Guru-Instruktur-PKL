@@ -78,23 +78,40 @@ export function TeacherShell({
   const isAdmin = teacher.role === "ADMIN";
 
   const navGroups = useMemo<NavGroup[]>(() => {
+    const pklItems: NavItem[] = [
+      { href: "/dashboard/students", label: "Data Murid & Nilai", icon: Users },
+      { href: "/dashboard/dudi", label: "Mitra DUDI & PIN", icon: Building2 },
+    ];
+    if (!isAdmin) {
+      pklItems.push({
+        href: "/dashboard/portals",
+        label: "Akun Portal Murid & DUDI",
+        icon: Globe,
+      });
+    }
+
     const groups: NavGroup[] = [
       {
         id: "pkl",
-        label: "PKL & Penilaian",
+        label: "Data & Penilaian PKL",
         icon: Briefcase,
-        items: [
-          { href: "/dashboard/students", label: "Murid & Nilai", icon: Users },
-          { href: "/dashboard/dudi", label: "Mitra DUDI & PIN", icon: Building2 },
-        ],
+        items: pklItems,
       },
       {
         id: "kurikulum",
         label: "Rubrik & Modul Ajar",
         icon: BookOpen,
         items: [
-          { href: "/dashboard/rubrics", label: "Rubric Builder", icon: ClipboardList },
-          { href: "/dashboard/modules", label: "Generator Modul", icon: BookOpen },
+          {
+            href: "/dashboard/rubrics",
+            label: "Tujuan & Rubrik PKL",
+            icon: ClipboardList,
+          },
+          {
+            href: "/dashboard/modules",
+            label: "Modul Ajar PKL",
+            icon: BookOpen,
+          },
         ],
       },
     ];
@@ -102,28 +119,28 @@ export function TeacherShell({
     if (isAdmin) {
       groups.push({
         id: "admin",
-        label: "Administrasi Sekolah",
+        label: "Kelola Sekolah",
         icon: ShieldCheck,
         items: [
           {
             href: "/dashboard/admin",
-            label: "Kelola Guru & Rekap",
+            label: "Data Guru & Rekap",
             icon: ShieldCheck,
             exact: true,
           },
           {
             href: "/dashboard/admin/portals",
-            label: "Portal Murid & DUDI",
+            label: "Akun Portal Murid & DUDI",
             icon: Globe,
           },
           {
             href: "/dashboard/admin/ai-settings",
-            label: "API Key AI",
+            label: "Kunci API AI (Gemini)",
             icon: KeyRound,
           },
           {
             href: "/dashboard/admin/system-settings",
-            label: "Pengaturan Sistem",
+            label: "Pengaturan Sekolah",
             icon: SlidersHorizontal,
           },
         ],
@@ -132,12 +149,12 @@ export function TeacherShell({
 
     groups.push({
       id: "pengaturan",
-      label: "Pengaturan & Panduan",
+      label: "Pengaturan & Bantuan",
       icon: Settings,
       items: [
-        { href: "/dashboard/settings", label: "Pengaturan KKM", icon: Settings },
-        { href: "/dashboard/profile", label: "Profil Saya", icon: User },
-        { href: "/dashboard/guide", label: "Panduan Alur", icon: HelpCircle },
+        { href: "/dashboard/settings", label: "Aturan Nilai & KKM", icon: Settings },
+        { href: "/dashboard/profile", label: "Profil & TTD Saya", icon: User },
+        { href: "/dashboard/guide", label: "Panduan Penggunaan", icon: HelpCircle },
       ],
     });
 

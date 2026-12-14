@@ -21,12 +21,17 @@ import {
   MessageSquareText,
   Plus,
   Printer,
+  Save,
   ShieldCheck,
   Trash2,
+  Upload,
+  User,
   UserCheck,
+  X,
 } from "lucide-react";
 import { RoleGuidePanel } from "@/components/RoleGuidePanel";
 import { BrandLogo } from "@/components/BrandImages";
+import { SignaturePadField } from "@/components/SignaturePadField";
 import { formatDateId, formatDateShortId, toIsoDateInput } from "@/lib/format";
 import { formatScoreDisplay } from "@/lib/scoring";
 
@@ -45,6 +50,10 @@ interface StudentMePayload {
     className: string;
     concentration: string;
     programKeahlian: string;
+    phone?: string;
+    email?: string;
+    avatarUrl?: string;
+    signatureUrl?: string;
   };
   teacher: {
     name: string;
@@ -144,12 +153,106 @@ interface StudentMePayload {
     workDate: string;
     payload: Record<string, unknown>;
     evidenceUrl: string | null;
+    hasAttachment?: boolean;
+    attachmentName?: string;
+    attachmentMime?: string;
+    attachmentPreviewData?: string;
     status: "SUBMITTED" | "REVIEWED";
     reviewerNote: string | null;
     updatedAt: string;
   }>;
   defaultSelfAssessment: Array<{ category?: string; statement: string }>;
   defaultReflectionQuestions: string[];
+}
+
+const ALLOWED_EVIDENCE_MIME = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif",
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+]);
+
+async function readTaskAttachmentFile(
+  file: File
+): Promise<{ dataUri: string; name: string; mime: string }> {
+  const mime = file.type.toLowerCase();
+  const isDocExt = /\.(pdf|doc|docx|png|jpe?g|webp|gif)$/i.test(file.name);
+  if (!ALLOWED_EVIDENCE_MIME.has(mime) && !isDocExt) {
+    throw new Error(
+      "Format tidak didukung. Pilih foto (JPG/PNG/WEBP/GIF), PDF, atau Word (.doc/.docx)."
+    );
+  }
+  if (mime === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg")) {
+    throw new Error("File SVG tidak diizinkan demi keamanan.");
+  }
+
+  // Compress large camera photos cleanly on client canvas
+  if (
+    mime === "image/jpeg" ||
+    mime === "image/jpg" ||
+    mime === "image/png" ||
+    mime === "image/webp"
+  ) {
+    const rawUrl = await new Promise<string>((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () =>
+        typeof fr.result === "string"
+          ? resolve(fr.result)
+          : reject(new Error("Gagal membaca gambar."));
+      fr.onerror = () => reject(new Error("Gagal membaca file gambar."));
+      fr.readAsDataURL(file);
+    });
+
+    if (file.size <= 350_000) {
+      return { dataUri: rawUrl, name: file.name, mime };
+    }
+
+    const compressed = await new Promise<string>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 1280;
+        const scale =
+          Math.max(img.width, img.height) > maxSide
+            ? maxSide / Math.max(img.width, img.height)
+            : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(rawUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => reject(new Error("Gagal memproses foto bukti."));
+      img.src = rawUrl;
+    });
+    return {
+      dataUri: compressed,
+      name: file.name,
+      mime: "image/jpeg",
+    };
+  }
+
+  if (file.size > 2_000_000) {
+    throw new Error("Ukuran file non-gambar maksimal 2 MB.");
+  }
+  const dataUri = await new Promise<string>((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () =>
+      typeof fr.result === "string"
+        ? resolve(fr.result)
+        : reject(new Error("Gagal membaca berkas."));
+    fr.onerror = () => reject(new Error("Gagal membaca berkas."));
+    fr.readAsDataURL(file);
+  });
+  return { dataUri, name: file.name, mime: mime || "application/pdf" };
 }
 
 export default function StudentPortalPage() {
@@ -163,13 +266,35 @@ export default function StudentPortalPage() {
   const [submittingLogin, setSubmittingLogin] = useState(false);
 
   const [tab, setTab] = useState<
-    "overview" | "scores" | "modules" | "tasks" | "logbook"
+    "overview" | "scores" | "modules" | "tasks" | "logbook" | "profile"
   >("overview");
   const [taskSubTab, setTaskSubTab] = useState<
     "JOB_SHEET" | "SELF_ASSESSMENT" | "REFLECTION" | "PORTFOLIO_BUSINESS"
   >("JOB_SHEET");
   const [savingTask, setSavingTask] = useState(false);
   const [taskFeedback, setTaskFeedback] = useState<{
+    type: "ok" | "err";
+    msg: string;
+  } | null>(null);
+
+  const [evidenceAttachment, setEvidenceAttachment] = useState<{
+    data: string;
+    name: string;
+    mime: string;
+  }>({ data: "", name: "", mime: "" });
+  const [saEvidenceUrl, setSaEvidenceUrl] = useState("");
+  const [reflEvidenceUrl, setReflEvidenceUrl] = useState("");
+
+  const [profileForm, setProfileForm] = useState({
+    phone: "",
+    email: "",
+    avatarUrl: "",
+    signatureUrl: "",
+    currentPin: "",
+    newPin: "",
+  });
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileFeedback, setProfileFeedback] = useState<{
     type: "ok" | "err";
     msg: string;
   } | null>(null);
@@ -229,6 +354,13 @@ export default function StudentPortalPage() {
       if (res.ok) {
         const data = (await res.json()) as StudentMePayload;
         setMe(data);
+        setProfileForm((prev) => ({
+          ...prev,
+          phone: data.student.phone ?? "",
+          email: data.student.email ?? "",
+          avatarUrl: data.student.avatarUrl ?? "",
+          signatureUrl: data.student.signatureUrl ?? "",
+        }));
 
         const modSa = data.modules?.[0]?.content?.asesmenMandiri;
         const baseSa =
@@ -313,6 +445,15 @@ export default function StudentPortalPage() {
     setMe(null);
     setSaItems([]);
     setReflAnswers([]);
+    setEvidenceAttachment({ data: "", name: "", mime: "" });
+    setProfileForm({
+      phone: "",
+      email: "",
+      avatarUrl: "",
+      signatureUrl: "",
+      currentPin: "",
+      newPin: "",
+    });
   }
 
   async function handleAddLogbook(e: React.FormEvent) {
@@ -381,6 +522,7 @@ export default function StudentPortalPage() {
         return;
       }
       if (onReset) onReset();
+      setEvidenceAttachment({ data: "", name: "", mime: "" });
       setTaskFeedback({ type: "ok", msg: successMsg });
       await loadSession();
     } finally {
@@ -402,6 +544,8 @@ export default function StudentPortalPage() {
         title: jobForm.title,
         workDate: jobForm.workDate,
         evidenceUrl: jobForm.evidenceUrl,
+        attachmentData: evidenceAttachment.data,
+        attachmentName: evidenceAttachment.name,
         payload: {
           briefSummary: jobForm.briefSummary,
           toolsUsed: jobForm.toolsUsed,
@@ -435,12 +579,16 @@ export default function StudentPortalPage() {
         taskNumber: 1,
         title: saTitle,
         workDate: saDate,
+        evidenceUrl: saEvidenceUrl,
+        attachmentData: evidenceAttachment.data,
+        attachmentName: evidenceAttachment.name,
         payload: {
           moduleTitle,
           items: saItems,
         },
       },
-      "Asesmen Mandiri (Benar/Salah) berhasil dikirim ke Guru Pembimbing."
+      "Asesmen Mandiri (Benar/Salah) berhasil dikirim ke Guru Pembimbing.",
+      () => setSaEvidenceUrl("")
     );
   }
 
@@ -454,14 +602,19 @@ export default function StudentPortalPage() {
         taskNumber: 1,
         title: reflTitle,
         workDate: reflDate,
+        evidenceUrl: reflEvidenceUrl,
+        attachmentData: evidenceAttachment.data,
+        attachmentName: evidenceAttachment.name,
         payload: {
           moduleTitle,
           answers: reflAnswers,
         },
       },
       "Jurnal Refleksi Berkala berhasil dikirim.",
-      () =>
-        setReflAnswers((prev) => prev.map((x) => ({ ...x, answer: "" })))
+      () => {
+        setReflAnswers((prev) => prev.map((x) => ({ ...x, answer: "" })));
+        setReflEvidenceUrl("");
+      }
     );
   }
 
@@ -475,6 +628,8 @@ export default function StudentPortalPage() {
         title: bizForm.title,
         workDate: bizForm.workDate,
         evidenceUrl: bizForm.evidenceUrl,
+        attachmentData: evidenceAttachment.data,
+        attachmentName: evidenceAttachment.name,
         payload: {
           businessFlowObservation: bizForm.businessFlowObservation,
           teamAndSopNotes: bizForm.teamAndSopNotes,
@@ -506,6 +661,93 @@ export default function StudentPortalPage() {
       setTaskFeedback({
         type: "err",
         msg: d.error ?? "Gagal menghapus kiriman tugas.",
+      });
+    }
+  }
+
+  async function handleSaveStudentProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setProfileFeedback(null);
+    setSavingProfile(true);
+    try {
+      const res = await fetch("/api/student-portal/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: profileForm.phone,
+          email: profileForm.email,
+          avatarUrl: profileForm.avatarUrl || null,
+          signatureUrl: profileForm.signatureUrl || null,
+          ...(profileForm.newPin.trim()
+            ? {
+                currentPin: profileForm.currentPin,
+                newPin: profileForm.newPin.trim(),
+              }
+            : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setProfileFeedback({
+          type: "err",
+          msg: data.error ?? "Gagal menyimpan profil murid.",
+        });
+        return;
+      }
+      setProfileForm((prev) => ({
+        ...prev,
+        currentPin: "",
+        newPin: "",
+      }));
+      setProfileFeedback({
+        type: "ok",
+        msg: data.message ?? "Profil & TTD elektronik berhasil disimpan.",
+      });
+      await loadSession();
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  async function handlePickEvidenceFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setTaskFeedback(null);
+    try {
+      const parsed = await readTaskAttachmentFile(file);
+      setEvidenceAttachment({
+        data: parsed.dataUri,
+        name: parsed.name,
+        mime: parsed.mime,
+      });
+    } catch (err) {
+      setTaskFeedback({
+        type: "err",
+        msg: err instanceof Error ? err.message : "Gagal membaca berkas bukti.",
+      });
+    }
+  }
+
+  async function handlePickStudentAvatar(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setProfileFeedback(null);
+    try {
+      const parsed = await readTaskAttachmentFile(file);
+      if (!parsed.mime.startsWith("image/")) {
+        setProfileFeedback({
+          type: "err",
+          msg: "Foto profil harus berupa gambar JPG/PNG/WebP/GIF.",
+        });
+        return;
+      }
+      setProfileForm((prev) => ({ ...prev, avatarUrl: parsed.dataUri }));
+    } catch (err) {
+      setProfileFeedback({
+        type: "err",
+        msg: err instanceof Error ? err.message : "Gagal memproses foto profil.",
       });
     }
   }
@@ -628,12 +870,21 @@ export default function StudentPortalPage() {
         <div className="h-[3px] w-full bg-accent-strip" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <BrandLogo
-              logoUrl={me.school.logoUrl}
-              alt={me.school.name}
-              sizeClass="w-9 h-9"
-              iconClass="w-4 h-4"
-            />
+            {me.student.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={me.student.avatarUrl}
+                alt={`Foto ${me.student.name}`}
+                className="w-9 h-9 rounded-xl object-cover border border-line shrink-0 bg-white"
+              />
+            ) : (
+              <BrandLogo
+                logoUrl={me.school.logoUrl}
+                alt={me.school.name}
+                sizeClass="w-9 h-9"
+                iconClass="w-4 h-4"
+              />
+            )}
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-wider text-brand-700 truncate">
                 Portal Murid PKL · {me.school.name}
@@ -695,6 +946,10 @@ export default function StudentPortalPage() {
             {
               id: "logbook" as const,
               label: `5. Jurnal Harian (${me.logbooks.length})`,
+            },
+            {
+              id: "profile" as const,
+              label: "6. Profil & TTD",
             },
           ].map((t) => (
             <button
@@ -1010,6 +1265,7 @@ export default function StudentPortalPage() {
                   onClick={() => {
                     setTaskSubTab(st.id);
                     setTaskFeedback(null);
+                    setEvidenceAttachment({ data: "", name: "", mime: "" });
                   }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     taskSubTab === st.id
@@ -1212,6 +1468,49 @@ export default function StudentPortalPage() {
                       </div>
                     </div>
 
+                    <div className="rounded-xl border border-dashed border-sky-300 bg-sky-50/40 p-3 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-brand-950">
+                          Upload Bukti Langsung (Foto Kegiatan / PDF / Word — Opsional)
+                        </span>
+                        <label className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-900 cursor-pointer">
+                          <Upload className="w-3.5 h-3.5" />
+                          Pilih File / Foto
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx"
+                            onChange={handlePickEvidenceFile}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                      {evidenceAttachment.data ? (
+                        <div className="flex items-center justify-between gap-2 rounded-lg bg-white border border-line px-2.5 py-1.5 text-[11px]">
+                          <span className="truncate font-semibold text-emerald-900">
+                            {evidenceAttachment.name} (
+                            {evidenceAttachment.mime.startsWith("image/")
+                              ? "Foto -> otomatis masuk Lampiran halaman baru PDF/Word"
+                              : "Dokumen"}
+                            )
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEvidenceAttachment({ data: "", name: "", mime: "" })
+                            }
+                            className="text-red-700 hover:bg-red-50 p-1 rounded"
+                            title="Hapus lampiran ini"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-[10.5px] text-muted">
+                          Foto akan dicetak rapi pada lembar Lampiran tersendiri di PDF &amp; Word; dokumen PDF/Word dicantumkan link unduhnya.
+                        </p>
+                      )}
+                    </div>
+
                     <button
                       type="submit"
                       disabled={savingTask}
@@ -1299,6 +1598,52 @@ export default function StudentPortalPage() {
                       ))}
                     </div>
 
+                    <div className="rounded-xl border border-line bg-canvas/40 p-3 space-y-2">
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          Tautan Bukti Tambahan (Opsional)
+                        </label>
+                        <input
+                          type="url"
+                          value={saEvidenceUrl}
+                          onChange={(e) => setSaEvidenceUrl(e.target.value)}
+                          placeholder="https://..."
+                          className="w-full rounded-xl px-3 py-2 text-xs bg-white"
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-brand-950">
+                          Upload Foto / File Bukti (Opsional)
+                        </span>
+                        <label className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-900 cursor-pointer">
+                          <Upload className="w-3.5 h-3.5" />
+                          Pilih File / Foto
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx"
+                            onChange={handlePickEvidenceFile}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                      {evidenceAttachment.data && (
+                        <div className="flex items-center justify-between gap-2 rounded-lg bg-white border border-line px-2.5 py-1 text-[11px]">
+                          <span className="truncate font-semibold text-emerald-900">
+                            {evidenceAttachment.name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEvidenceAttachment({ data: "", name: "", mime: "" })
+                            }
+                            className="text-red-700 p-0.5"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
                     <button
                       type="submit"
                       disabled={savingTask || saItems.length === 0}
@@ -1364,6 +1709,52 @@ export default function StudentPortalPage() {
                           />
                         </div>
                       ))}
+                    </div>
+
+                    <div className="rounded-xl border border-line bg-canvas/40 p-3 space-y-2">
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          Tautan Bukti Refleksi (Opsional)
+                        </label>
+                        <input
+                          type="url"
+                          value={reflEvidenceUrl}
+                          onChange={(e) => setReflEvidenceUrl(e.target.value)}
+                          placeholder="https://..."
+                          className="w-full rounded-xl px-3 py-2 text-xs bg-white"
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-brand-950">
+                          Upload Foto / File Bukti (Opsional)
+                        </span>
+                        <label className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-900 cursor-pointer">
+                          <Upload className="w-3.5 h-3.5" />
+                          Pilih File / Foto
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx"
+                            onChange={handlePickEvidenceFile}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                      {evidenceAttachment.data && (
+                        <div className="flex items-center justify-between gap-2 rounded-lg bg-white border border-line px-2.5 py-1 text-[11px]">
+                          <span className="truncate font-semibold text-emerald-900">
+                            {evidenceAttachment.name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEvidenceAttachment({ data: "", name: "", mime: "" })
+                            }
+                            className="text-red-700 p-0.5"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     <button
@@ -1508,6 +1899,40 @@ export default function StudentPortalPage() {
                       </div>
                     </div>
 
+                    <div className="rounded-xl border border-dashed border-sky-300 bg-sky-50/40 p-3 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-brand-950">
+                          Upload Foto Kegiatan / Berkas Lampiran (Opsional)
+                        </span>
+                        <label className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-900 cursor-pointer">
+                          <Upload className="w-3.5 h-3.5" />
+                          Pilih File / Foto
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx"
+                            onChange={handlePickEvidenceFile}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                      {evidenceAttachment.data && (
+                        <div className="flex items-center justify-between gap-2 rounded-lg bg-white border border-line px-2.5 py-1 text-[11px]">
+                          <span className="truncate font-semibold text-emerald-900">
+                            {evidenceAttachment.name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEvidenceAttachment({ data: "", name: "", mime: "" })
+                            }
+                            className="text-red-700 p-0.5"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
                     <button
                       type="submit"
                       disabled={savingTask}
@@ -1587,11 +2012,38 @@ export default function StudentPortalPage() {
                           href={sub.evidenceUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 hover:underline"
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 hover:underline mr-3"
                         >
                           <ExternalLink className="w-3 h-3" />
                           Lihat Tautan Bukti Karya
                         </a>
+                      )}
+
+                      {sub.hasAttachment && (
+                        <div className="space-y-1.5 pt-1">
+                          {sub.attachmentPreviewData &&
+                          sub.attachmentMime?.startsWith("image/") ? (
+                            <div className="rounded-xl border border-line bg-canvas/40 p-2 space-y-1">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={sub.attachmentPreviewData}
+                                alt={sub.attachmentName || sub.title}
+                                className="max-h-44 rounded-lg object-contain border border-line bg-white"
+                              />
+                              <p className="text-[10px] text-muted">
+                                Foto lampiran: {sub.attachmentName || "foto"} (otomatis masuk halaman Lampiran PDF/Word)
+                              </p>
+                            </div>
+                          ) : (
+                            <a
+                              href={`/api/student-portal/submissions/${sub.id}/attachment`}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-900 hover:underline"
+                            >
+                              <FileDown className="w-3.5 h-3.5" />
+                              Unduh Lampiran: {sub.attachmentName || "Berkas Bukti"}
+                            </a>
+                          )}
+                        </div>
                       )}
 
                       {sub.reviewerNote && (
@@ -1768,6 +2220,205 @@ export default function StudentPortalPage() {
               )}
             </div>
           </div>
+        )}
+
+        {/* TAB 6: PROFIL & TANDA TANGAN ELEKTRONIK MURID */}
+        {tab === "profile" && (
+          <form
+            onSubmit={handleSaveStudentProfile}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+          >
+            <div className="lg:col-span-6 rounded-2xl border border-line bg-white p-5 space-y-4 shadow-2xs">
+              <div className="flex items-center gap-2 pb-2 border-b border-line">
+                <User className="w-4 h-4 text-brand-700" />
+                <div>
+                  <h2 className="text-sm font-extrabold text-brand-950">
+                    Profil &amp; Kontak Murid Peserta PKL
+                  </h2>
+                  <p className="text-[11px] text-muted">
+                    Lengkapi foto profil, kontak, dan ubah PIN Portal bila diperlukan.
+                  </p>
+                </div>
+              </div>
+
+              {profileFeedback && (
+                <div
+                  className={`rounded-xl border px-3 py-2 text-xs font-semibold flex items-center gap-2 ${
+                    profileFeedback.type === "ok"
+                      ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                      : "bg-red-50 border-red-200 text-red-900"
+                  }`}
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{profileFeedback.msg}</span>
+                </div>
+              )}
+
+              <div className="flex items-center gap-4">
+                {profileForm.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={profileForm.avatarUrl}
+                    alt={me.student.name}
+                    className="w-16 h-16 rounded-2xl object-cover border border-line bg-canvas shrink-0"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-2xl bg-brand-gradient text-white flex items-center justify-center text-xl font-extrabold shrink-0">
+                    {me.student.name.trim().charAt(0).toUpperCase() || "M"}
+                  </div>
+                )}
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 text-xs font-bold text-sky-900 cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      Upload Foto Profil
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        onChange={handlePickStudentAvatar}
+                        className="hidden"
+                      />
+                    </label>
+                    {profileForm.avatarUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProfileForm((prev) => ({ ...prev, avatarUrl: "" }))
+                        }
+                        className="text-xs font-semibold text-red-700 hover:underline"
+                      >
+                        Hapus Foto
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-muted">
+                    Format PNG/JPG/WebP/GIF.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-canvas/50 border border-line rounded-xl p-3">
+                <div>
+                  <span className="text-muted block">Nama Lengkap (Master)</span>
+                  <strong className="text-brand-950">{me.student.name}</strong>
+                </div>
+                <div>
+                  <span className="text-muted block">NIS / Kelas</span>
+                  <strong className="text-brand-950 font-mono">
+                    {me.student.nis} · {me.student.className}
+                  </strong>
+                </div>
+                <div className="sm:col-span-2">
+                  <span className="text-muted block">Konsentrasi Keahlian</span>
+                  <strong className="text-brand-950">
+                    {me.student.concentration}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    No. HP / WhatsApp Murid
+                  </label>
+                  <input
+                    value={profileForm.phone}
+                    onChange={(e) =>
+                      setProfileForm({ ...profileForm, phone: e.target.value })
+                    }
+                    placeholder="08..."
+                    className="w-full rounded-xl px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    Email Murid (Opsional)
+                  </label>
+                  <input
+                    type="email"
+                    value={profileForm.email}
+                    onChange={(e) =>
+                      setProfileForm({ ...profileForm, email: e.target.value })
+                    }
+                    placeholder="murid@contoh.sch.id"
+                    className="w-full rounded-xl px-3 py-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-line space-y-2">
+                <p className="text-xs font-bold text-brand-950">
+                  Ganti PIN 6-Digit Portal (Opsional)
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">
+                      PIN Saat Ini
+                    </label>
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={profileForm.currentPin}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          currentPin: e.target.value.replace(/\D/g, "").slice(0, 6),
+                        })
+                      }
+                      placeholder="6 digit lama"
+                      className="w-full rounded-xl px-3 py-2 text-xs font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">
+                      PIN Baru (6-Digit)
+                    </label>
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={profileForm.newPin}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          newPin: e.target.value.replace(/\D/g, "").slice(0, 6),
+                        })
+                      }
+                      placeholder="6 digit baru"
+                      className="w-full rounded-xl px-3 py-2 text-xs font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 rounded-2xl border border-line bg-white p-5 space-y-4 shadow-2xs">
+              <SignaturePadField
+                label="Tanda Tangan Elektronik Murid Peserta PKL"
+                signerName={me.student.name}
+                value={profileForm.signatureUrl || null}
+                onChange={(nextUrl) =>
+                  setProfileForm((prev) => ({
+                    ...prev,
+                    signatureUrl: nextUrl ?? "",
+                  }))
+                }
+                helperText="TTD elektronik ini otomatis dicantumkan pada dokumen cetak PDF A4 dan unduhan Word (.doc) Portofolio Tugas & Lembar Kerja Murid."
+              />
+
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand-gradient text-white py-2.5 text-xs font-bold shadow-sm disabled:opacity-60"
+              >
+                <Save className="w-4 h-4" />
+                {savingProfile
+                  ? "Menyimpan..."
+                  : "Simpan Profil & TTD Elektronik"}
+              </button>
+            </div>
+          </form>
         )}
       </main>
     </div>

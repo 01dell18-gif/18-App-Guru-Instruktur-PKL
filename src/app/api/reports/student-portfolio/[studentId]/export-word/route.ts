@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireTeacherApi } from "@/lib/auth";
 import { getStudentPortfolioBundle } from "@/lib/student-deliverables";
+import { resolveRequestOriginFromHeaders } from "@/lib/portal-url";
 import { buildStudentPortfolioWordHtml } from "@/lib/word-export";
 
 export async function GET(
-  _req: Request,
+  req: Request,
   context: { params: Promise<{ studentId: string }> }
 ) {
   const { teacher, errorResponse } = await requireTeacherApi();
@@ -20,7 +21,8 @@ export async function GET(
     );
   }
 
-  const html = buildStudentPortfolioWordHtml(bundle);
+  const originBase = resolveRequestOriginFromHeaders(req.headers, req.url);
+  const html = buildStudentPortfolioWordHtml(bundle, "TEACHER", originBase);
   const safeName = bundle.student.name
     .replace(/[^a-zA-Z0-9\s_-]/g, "")
     .trim()

@@ -101,6 +101,10 @@ interface StudentTaskSubmissionEntry {
   workDate: string;
   payload: Record<string, unknown>;
   evidenceUrl: string | null;
+  hasAttachment?: boolean;
+  attachmentName?: string;
+  attachmentMime?: string;
+  attachmentPreviewData?: string;
   status: "SUBMITTED" | "REVIEWED";
   reviewerNote: string | null;
   updatedAt: string;
@@ -1768,6 +1772,36 @@ export default function StudentDetailPage({
                             Buka Tautan Bukti Karya: {sub.evidenceUrl}
                           </a>
                         </p>
+                      )}
+
+                      {sub.hasAttachment && (
+                        <div className="space-y-1">
+                          {sub.attachmentPreviewData &&
+                          sub.attachmentMime?.startsWith("image/") ? (
+                            <div className="rounded-lg border border-line bg-white p-2 space-y-1">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={sub.attachmentPreviewData}
+                                alt={sub.attachmentName || sub.title}
+                                className="max-h-44 rounded object-contain border border-line"
+                              />
+                              <p className="text-[10px] text-muted">
+                                Lampiran foto: {sub.attachmentName || "foto"}
+                              </p>
+                            </div>
+                          ) : (
+                            <p>
+                              <a
+                                href={`/api/students/${consolidation.student.id}/submissions/${sub.id}/attachment`}
+                                className="inline-flex items-center gap-1 font-semibold text-brand-900 hover:underline"
+                              >
+                                <FileDown className="w-3.5 h-3.5" />
+                                Unduh Berkas Lampiran:{" "}
+                                {sub.attachmentName || "Lampiran"}
+                              </a>
+                            </p>
+                          )}
+                        </div>
                       )}
 
                       <div className="flex flex-col sm:flex-row gap-2 pt-1">

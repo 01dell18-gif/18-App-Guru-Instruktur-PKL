@@ -65,6 +65,7 @@ Prinsip inti sistem:
 │   │   └── audit.ts                # Pencatatan AuditLog + auto-prune batas maksimal (default 50)
 │   ├── components/
 │   │   ├── TeacherShell.tsx        # Sidebar navigasi Dashboard + grup accordion mutual-exclusion Admin & Guru
+│   │   ├── PortalDirectoryClient.tsx # Direktori terpadu Akun Portal Murid & DUDI (Admin semua data; Guru bimbingannya)
 │   │   ├── RoleGuidePanel.tsx      # Alur kerja interaktif per peran (Admin/Guru/DUDI/Murid)
 │   │   ├── SignaturePadField.tsx   # Kanvas tanda tangan digital HTML5 + upload gambar
 │   │   ├── ReportPrintClient.tsx   # Cetak Daftar Nilai Akhir, Lembar Observasi & Multi-Tugas

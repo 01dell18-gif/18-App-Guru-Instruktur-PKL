@@ -24,11 +24,15 @@ export function AdminPortalsPrintClient({
   initialMode = "table",
   initialScope = "ALL",
   originBase = "",
+  backHref = "/dashboard/admin/portals",
+  wordApiBase = "/api/admin/portals/export-word",
 }: {
   payload: AdminPortalDirectoryPayload;
   initialMode?: PrintMode;
   initialScope?: PrintScope;
   originBase?: string;
+  backHref?: string;
+  wordApiBase?: string;
 }) {
   const [mode, setMode] = useState<PrintMode>(initialMode);
   const [scope, setScope] = useState<PrintScope>(initialScope);
@@ -96,7 +100,7 @@ export function AdminPortalsPrintClient({
       <div className="no-print sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-line px-4 sm:px-6 py-3 mb-6">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
           <Link
-            href="/dashboard/admin/portals"
+            href={backHref}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-brand-950"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -178,7 +182,7 @@ export function AdminPortalsPrintClient({
             )}
 
             <a
-              href={`/api/admin/portals/export-word?${wordParams.toString()}`}
+              href={`${wordApiBase}?${wordParams.toString()}`}
               className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 px-3.5 py-2 text-xs font-bold transition-colors"
             >
               <FileDown className="w-4 h-4" />

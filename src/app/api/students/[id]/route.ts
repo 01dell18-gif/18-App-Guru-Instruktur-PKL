@@ -97,6 +97,12 @@ export async function GET(_req: Request, context: RouteContext) {
       workDate: s.workDate.toISOString(),
       payload: parseSubmissionPayload(s.payloadJson),
       evidenceUrl: s.evidenceUrl,
+      hasAttachment: Boolean(s.attachmentData),
+      attachmentName: s.attachmentName,
+      attachmentMime: s.attachmentMime,
+      attachmentPreviewData: s.attachmentMime.startsWith("image/")
+        ? s.attachmentData
+        : "",
       status: s.status,
       reviewerNote: s.reviewerNote,
       updatedAt: s.updatedAt.toISOString(),

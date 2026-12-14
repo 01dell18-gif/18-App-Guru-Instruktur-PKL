@@ -1,0 +1,25 @@
+services:
+  sim-nilai-pkl:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sim-nilai-pkl-smk
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: "file:/app/data/dev.db"
+      COOKIE_SECURE: "${COOKIE_SECURE:-auto}"
+      NEXT_PUBLIC_SHOW_DEMO_HINTS: "false"
+      SESSION_SECRET: "${SESSION_SECRET:-}"
+      INIT_ADMIN_EMAIL: "${INIT_ADMIN_EMAIL:-admin@smk.sch.id}"
+      INIT_ADMIN_PASSWORD: "${INIT_ADMIN_PASSWORD:-AdminPKL#2026}"
+      INIT_SCHOOL_NAME: "${INIT_SCHOOL_NAME:-SMK Negeri 1 Klungkung}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+    volumes:
+      - sim_pkl_data:/app/data
+
+volumes:
+  sim_pkl_data:
