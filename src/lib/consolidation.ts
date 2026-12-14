@@ -12,6 +12,7 @@ import {
   type PredicateEvaluation,
   type ScoringConfig,
 } from "./scoring";
+import { getGlobalSystemSettings } from "./system-settings";
 
 export interface ConsolidatedTask {
   id: string;
@@ -68,10 +69,13 @@ export interface StudentConsolidation {
     nip: string;
     schoolName: string;
     schoolAddress: string;
+    signatureUrl: string | null;
   };
   config: ScoringConfig & {
     academicYear: string;
     cityName: string;
+    headmasterName: string;
+    headmasterNip: string;
   };
   isTrsRotation: boolean;
   isFinalized: boolean;
@@ -89,6 +93,7 @@ export interface StudentConsolidation {
     status: string;
     rotationOrder: number;
     instructorNote: string;
+    instructorSignatureUrl: string | null;
   }>;
   instructorRows: ConsolidatedObjectiveRow[];
   teacherRows: ConsolidatedObjectiveRow[];
@@ -224,12 +229,17 @@ export async function getStudentConsolidation(
 
   if (!student) return null;
 
-  const rawCfg = student.teacher.assessmentConfig;
+  const [rawCfg, sysSettings] = [
+    student.teacher.assessmentConfig,
+    await getGlobalSystemSettings(),
+  ];
   const scoringConfig = normalizeScoringConfig(rawCfg);
   const fullConfig = {
     ...scoringConfig,
-    academicYear: rawCfg?.academicYear ?? "2025/2026",
-    cityName: rawCfg?.cityName ?? "Jakarta",
+    academicYear: sysSettings.academicYear || rawCfg?.academicYear || "2025/2026",
+    cityName: sysSettings.cityName || rawCfg?.cityName || "Klungkung",
+    headmasterName: sysSettings.headmasterName,
+    headmasterNip: sysSettings.headmasterNip,
   };
 
   const customDescriptions = parseCustomDescriptions(
@@ -534,8 +544,9 @@ export async function getStudentConsolidation(
       id: student.teacher.id,
       name: student.teacher.name,
       nip: student.teacher.nip,
-      schoolName: student.teacher.schoolName,
-      schoolAddress: student.teacher.schoolAddress,
+      schoolName: sysSettings.schoolName || student.teacher.schoolName,
+      schoolAddress: sysSettings.schoolAddress || student.teacher.schoolAddress,
+      signatureUrl: student.teacher.signatureUrl ?? null,
     },
     config: fullConfig,
     isTrsRotation,
@@ -554,6 +565,7 @@ export async function getStudentConsolidation(
       status: p.status,
       rotationOrder: p.rotationOrder,
       instructorNote: p.instructorNote ?? "",
+      instructorSignatureUrl: p.dudi.instructorSignatureUrl ?? null,
     })),
     instructorRows,
     teacherRows,

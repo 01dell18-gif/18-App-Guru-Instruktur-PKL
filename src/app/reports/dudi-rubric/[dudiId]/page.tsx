@@ -3,6 +3,7 @@ import { getTeacherSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { normalizeScoringConfig } from "@/lib/scoring";
 import { resolveTeacherBranding } from "@/lib/branding-server";
+import { getGlobalSystemSettings } from "@/lib/system-settings";
 import {
   matchTeacherObjectivesForDudi,
   resolveDudiDisplayConcentration,
@@ -106,7 +107,10 @@ export default async function DudiRubricReportPage({
 
   const rawCfg = dudi.teacher.assessmentConfig;
   const scoringConfig = normalizeScoringConfig(rawCfg);
-  const branding = await resolveTeacherBranding(rawCfg);
+  const [branding, sysSettings] = await Promise.all([
+    resolveTeacherBranding(rawCfg),
+    getGlobalSystemSettings(),
+  ]);
 
   const mapObjective = (
     lo: (typeof dudi.learningObjectives)[number]
@@ -135,18 +139,23 @@ export default async function DudiRubricReportPage({
       instructorContact: dudi.instructorContact,
       concentration:
         resolvedDisplay.concentration || dudi.concentration || "",
+      instructorSignatureUrl: dudi.instructorSignatureUrl,
     },
     teacher: {
       id: dudi.teacher.id,
       name: dudi.teacher.name,
       nip: dudi.teacher.nip,
-      schoolName: dudi.teacher.schoolName,
-      schoolAddress: dudi.teacher.schoolAddress,
+      schoolName: sysSettings.schoolName || dudi.teacher.schoolName,
+      schoolAddress: sysSettings.schoolAddress || dudi.teacher.schoolAddress,
+      signatureUrl: dudi.teacher.signatureUrl,
     },
     config: {
       ...scoringConfig,
-      academicYear: rawCfg?.academicYear ?? "2025/2026",
-      cityName: rawCfg?.cityName ?? "Jakarta",
+      academicYear:
+        sysSettings.academicYear || rawCfg?.academicYear || "2026/2027",
+      cityName: sysSettings.cityName || rawCfg?.cityName || "Klungkung",
+      headmasterName: sysSettings.headmasterName,
+      headmasterNip: sysSettings.headmasterNip,
     },
     letterheadUrl: branding.letterheadUrl,
     instructorObjectives: dudi.learningObjectives.map(mapObjective),

@@ -85,17 +85,18 @@ export function LoginFormClient({ logoUrl }: { logoUrl?: string | null }) {
                   htmlFor="email"
                   className="block text-xs font-semibold text-ink mb-1.5"
                 >
-                  Email Sekolah
+                  Email Sekolah atau Username
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     id="email"
-                    type="email"
+                    type="text"
+                    autoComplete="username"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="nama@smk.sch.id"
+                    placeholder="nama@smk.sch.id atau username"
                     className="w-full rounded-xl border border-line bg-white pl-10 pr-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-700/25 focus:border-brand-700"
                   />
                 </div>

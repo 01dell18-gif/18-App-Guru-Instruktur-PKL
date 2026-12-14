@@ -12,6 +12,10 @@ model Teacher {
   name           String
   nip            String              @default("")
   email          String              @unique
+  username       String?             @unique
+  phone          String              @default("")
+  avatarUrl      String?
+  signatureUrl   String?
   passwordHash   String
   role           String              @default("TEACHER") // ADMIN | TEACHER
   isActive       Boolean             @default(true)
@@ -30,33 +34,39 @@ model Teacher {
 }
 
 model Student {
-  id              String   @id @default(cuid())
-  nis             String
-  name            String
-  className       String
-  concentration   String
-  programKeahlian String
-  teacherId       String
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                     String    @id @default(cuid())
+  nis                    String
+  name                   String
+  className              String
+  concentration          String
+  programKeahlian        String
+  teacherId              String
+  portalPin              String? // Encrypted 6-digit student portal PIN (enc:v1:...)
+  portalPinVersion       Int       @default(1)
+  failedPortalPinAttempts Int      @default(0)
+  portalPinLockedUntil   DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
 
   teacher                Teacher                 @relation(fields: [teacherId], references: [id], onDelete: Cascade)
   placements             Placement[]
   assessments            Assessment[]
   attendanceAndFinalNote AttendanceAndFinalNote?
+  logbooks               StudentLogbook[]
 
   @@unique([teacherId, nis])
   @@index([teacherId])
 }
 
 model DudiPartner {
-  id                String    @id @default(cuid())
-  teacherId         String
-  name              String
-  address           String    @default("")
-  instructorName    String
-  instructorContact String    @default("")
-  concentration     String    @default("")
+  id                     String    @id @default(cuid())
+  teacherId              String
+  name                   String
+  address                String    @default("")
+  instructorName         String
+  instructorContact      String    @default("")
+  instructorSignatureUrl String?
+  concentration          String    @default("")
   accessToken       String    @unique
   pinCode           String // Encrypted at rest (enc:v1:...) via AES-256-GCM
   pinVersion        Int       @default(1)
@@ -252,4 +262,19 @@ model TeachingModule {
 
   @@index([teacherId])
   @@index([dudiId])
+}
+
+model StudentLogbook {
+  id             String   @id @default(cuid())
+  studentId      String
+  entryDate      DateTime
+  activityTitle  String
+  activityDetail String
+  reflection     String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, entryDate])
 }

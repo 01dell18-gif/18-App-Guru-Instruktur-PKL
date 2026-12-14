@@ -4,15 +4,20 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
   Building2,
+  Check,
   ClipboardCheck,
+  Copy,
   Download,
   Edit3,
   Eye,
+  FileDown,
+  KeyRound,
   LayoutGrid,
   List,
   Lock,
   Plus,
   Printer,
+  RefreshCw,
   Repeat2,
   Search,
   Sparkles,
@@ -99,6 +104,14 @@ export default function StudentsPage() {
   const [query, setQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
   const [viewingStudentId, setViewingStudentId] = useState<string | null>(null);
+  const [portalPinInfo, setPortalPinInfo] = useState<{
+    studentId: string;
+    nis: string;
+    pin: string;
+    loading: boolean;
+    rotating: boolean;
+    copied: boolean;
+  } | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     msg: string;
@@ -177,6 +190,90 @@ export default function StudentsPage() {
       // ignore storage quota/privacy mode errors
     }
   }, []);
+
+  useEffect(() => {
+    if (!viewingStudentId) {
+      setPortalPinInfo(null);
+      return;
+    }
+    let cancelled = false;
+    setPortalPinInfo({
+      studentId: viewingStudentId,
+      nis: "",
+      pin: "",
+      loading: true,
+      rotating: false,
+      copied: false,
+    });
+    fetch(`/api/students/${viewingStudentId}/portal-pin`, { cache: "no-store" })
+      .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+      .then(({ ok, d }) => {
+        if (cancelled) return;
+        if (ok) {
+          setPortalPinInfo({
+            studentId: viewingStudentId,
+            nis: d.nis ?? "",
+            pin: d.portalPin ?? "",
+            loading: false,
+            rotating: false,
+            copied: false,
+          });
+        } else {
+          setPortalPinInfo(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPortalPinInfo(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [viewingStudentId]);
+
+  async function handleRotatePortalPin(studentId: string) {
+    setPortalPinInfo((prev) =>
+      prev ? { ...prev, rotating: true, copied: false } : prev
+    );
+    try {
+      const res = await fetch(`/api/students/${studentId}/portal-pin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setPortalPinInfo({
+          studentId,
+          nis: data.nis ?? "",
+          pin: data.portalPin ?? "",
+          loading: false,
+          rotating: false,
+          copied: false,
+        });
+      }
+    } finally {
+      setPortalPinInfo((prev) => (prev ? { ...prev, rotating: false } : prev));
+    }
+  }
+
+  async function handleCopyPortalPin() {
+    if (!portalPinInfo || !portalPinInfo.pin) return;
+    const text = `Akses Portal Murid SIM-Nilai PKL\nLink: ${window.location.origin}/murid\nNIS: ${portalPinInfo.nis}\nPIN 6-Digit: ${portalPinInfo.pin}`;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    setPortalPinInfo((prev) => (prev ? { ...prev, copied: true } : prev));
+    setTimeout(() => {
+      setPortalPinInfo((prev) => (prev ? { ...prev, copied: false } : prev));
+    }, 2000);
+  }
 
   function changeViewMode(mode: "grid" | "table") {
     setViewMode(mode);
@@ -899,6 +996,14 @@ export default function StudentsPage() {
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
+                    <a
+                      href={`/api/reports/${c.student.id}/export-word`}
+                      className="inline-flex items-center justify-center rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 p-1.5 transition-colors"
+                      title="Unduh Daftar Nilai Akhir ke Word (.doc)"
+                      aria-label={`Unduh Word ${c.student.name}`}
+                    >
+                      <FileDown className="w-3.5 h-3.5" />
+                    </a>
                     <Link
                       href={`/reports/${c.student.id}`}
                       className="inline-flex items-center justify-center rounded-lg border border-line bg-white hover:bg-sky-50 hover:border-sky-300 text-brand-700 p-1.5 transition-colors"
@@ -1103,6 +1208,14 @@ export default function StudentsPage() {
                           >
                             Nilai
                           </Link>
+                          <a
+                            href={`/api/reports/${c.student.id}/export-word`}
+                            className="rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 p-1.5"
+                            title="Unduh Word (.doc)"
+                            aria-label={`Unduh Word ${c.student.name}`}
+                          >
+                            <FileDown className="w-3 h-3" />
+                          </a>
                           <Link
                             href={`/reports/${c.student.id}`}
                             className="rounded-lg border border-line bg-white hover:bg-sky-50 text-brand-700 p-1.5"
@@ -1287,6 +1400,54 @@ export default function StudentsPage() {
                   </div>
                 )}
 
+                {/* Akses Portal Murid */}
+                <div className="rounded-xl border border-sky-200 bg-gradient-to-r from-sky-50/80 via-white to-emerald-50/70 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="p-2 rounded-lg bg-white border border-sky-200 text-brand-700">
+                      <KeyRound className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-brand-950">
+                        Akses Portal Murid (/murid)
+                      </p>
+                      <p className="text-xs text-muted">
+                        NIS:{" "}
+                        <strong className="font-mono text-ink">{c.student.nis}</strong>{" "}
+                        · PIN 6-Digit:{" "}
+                        <strong className="font-mono tracking-widest text-brand-950 bg-white border border-line rounded px-1.5 py-0.5">
+                          {portalPinInfo?.loading
+                            ? "••••••"
+                            : portalPinInfo?.pin || "—"}
+                        </strong>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={!portalPinInfo?.pin || portalPinInfo.loading}
+                      onClick={handleCopyPortalPin}
+                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-white hover:bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-ink disabled:opacity-50"
+                    >
+                      {portalPinInfo?.copied ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-700" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 text-brand-700" />
+                      )}
+                      {portalPinInfo?.copied ? "Tersalin" : "Salin Akses"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={portalPinInfo?.rotating || portalPinInfo?.loading}
+                      onClick={() => handleRotatePortalPin(c.student.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 px-2.5 py-1.5 text-[11px] font-bold text-amber-950 disabled:opacity-50"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      {portalPinInfo?.rotating ? "Mereset..." : "PIN Baru"}
+                    </button>
+                  </div>
+                </div>
+
                 {/* Placements / TRS full list */}
                 <div className="rounded-xl bg-soft-gradient border border-line p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1395,6 +1556,13 @@ export default function StudentsPage() {
                       <ClipboardCheck className="w-3.5 h-3.5" />
                       Nilai Guru &amp; Konsolidasi
                     </Link>
+                    <a
+                      href={`/api/reports/${c.student.id}/export-word`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 px-3.5 py-2 text-xs font-bold"
+                    >
+                      <FileDown className="w-3.5 h-3.5" />
+                      Word (.doc)
+                    </a>
                     <Link
                       href={`/reports/${c.student.id}`}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white hover:bg-sky-50 text-ink px-3.5 py-2 text-xs font-semibold"

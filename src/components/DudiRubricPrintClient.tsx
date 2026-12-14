@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ClipboardCheck,
+  FileDown,
   Files,
   Printer,
   Sparkles,
@@ -43,6 +44,7 @@ export interface DudiRubricPrintData {
     instructorName: string;
     instructorContact: string;
     concentration: string;
+    instructorSignatureUrl?: string | null;
   };
   teacher: {
     id: string;
@@ -50,10 +52,13 @@ export interface DudiRubricPrintData {
     nip: string;
     schoolName: string;
     schoolAddress: string;
+    signatureUrl?: string | null;
   };
   config: ScoringConfig & {
     academicYear: string;
     cityName: string;
+    headmasterName?: string;
+    headmasterNip?: string;
   };
   letterheadUrl: string;
   instructorObjectives: PrintableObjective[];
@@ -212,6 +217,7 @@ export function DudiRubricPrintClient({
   const [useImageKop, setUseImageKop] = useState<boolean>(
     !isBrandingDisabled(data.letterheadUrl)
   );
+  const [showSignatures, setShowSignatures] = useState<boolean>(true);
 
   const { dudi, teacher, config, instructorObjectives, teacherObjectives, placements } =
     data;
@@ -540,7 +546,25 @@ export function DudiRubricPrintClient({
             <p className="mt-0.5">
               {isInstructor ? "Instruktur Dunia Kerja" : "Guru Pembimbing PKL"}
             </p>
-            <div className="h-12" />
+            {showSignatures &&
+            (isInstructor
+              ? dudi.instructorSignatureUrl
+              : teacher.signatureUrl) ? (
+              <div className="h-12 flex items-center justify-center my-1">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={
+                    (isInstructor
+                      ? dudi.instructorSignatureUrl
+                      : teacher.signatureUrl) ?? ""
+                  }
+                  alt="Tanda Tangan Digital"
+                  className="max-h-12 max-w-[155px] object-contain"
+                />
+              </div>
+            ) : (
+              <div className="h-12" />
+            )}
             <p className="font-bold underline">
               {isInstructor ? dudi.instructorName : teacher.name}
             </p>
@@ -843,7 +867,18 @@ export function DudiRubricPrintClient({
             <div>
               <p>Disetujui / Diketahui,</p>
               <p className="font-semibold">Guru Pembimbing PKL</p>
-              <div className="h-14" />
+              {showSignatures && teacher.signatureUrl ? (
+                <div className="h-14 flex items-center justify-center my-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={teacher.signatureUrl}
+                    alt={`TTD ${teacher.name}`}
+                    className="max-h-14 max-w-[160px] object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="h-14" />
+              )}
               <p className="font-bold underline">{teacher.name}</p>
               {teacher.nip && (
                 <p className="text-[7.8pt] font-mono">NIP. {teacher.nip}</p>
@@ -853,10 +888,34 @@ export function DudiRubricPrintClient({
               <p>Disepakati bersama,</p>
               <p className="font-semibold">Instruktur Dunia Kerja</p>
               <p className="text-[7.5pt] text-slate-600">{dudi.name}</p>
-              <div className="h-10" />
+              {showSignatures && dudi.instructorSignatureUrl ? (
+                <div className="h-12 flex items-center justify-center my-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={dudi.instructorSignatureUrl}
+                    alt={`TTD ${dudi.instructorName}`}
+                    className="max-h-12 max-w-[160px] object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="h-10" />
+              )}
               <p className="font-bold underline">{dudi.instructorName}</p>
             </div>
           </div>
+          {config.headmasterName && (
+            <div className="text-center mt-4">
+              <p>Mengetahui,</p>
+              <p>Kepala {teacher.schoolName}</p>
+              <div className="h-12" />
+              <p className="font-bold underline">{config.headmasterName}</p>
+              {config.headmasterNip && (
+                <p className="text-[7.8pt] font-mono">
+                  NIP. {config.headmasterNip}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </section>
     );
@@ -919,15 +978,24 @@ export function DudiRubricPrintClient({
             </button>
           </div>
 
-          <button
-            type="button"
-            disabled={!hasAnyTp}
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-xl bg-brand-gradient text-white px-4 py-2 text-xs font-bold shadow-sm transition-all disabled:opacity-50"
-          >
-            <Printer className="w-4 h-4" />
-            Cetak / Simpan PDF
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={`/api/reports/dudi-rubric/${dudi.id}/export-word`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 px-3.5 py-2 text-xs font-bold transition-colors"
+            >
+              <FileDown className="w-4 h-4" />
+              Unduh Word (.doc)
+            </a>
+            <button
+              type="button"
+              disabled={!hasAnyTp}
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-gradient text-white px-4 py-2 text-xs font-bold shadow-sm transition-all disabled:opacity-50"
+            >
+              <Printer className="w-4 h-4" />
+              Cetak / Simpan PDF
+            </button>
+          </div>
         </div>
 
         {/* Sub-options row */}
@@ -962,6 +1030,14 @@ export function DudiRubricPrintClient({
                 Kop Gambar
               </label>
             )}
+            <label className="inline-flex items-center gap-1.5 font-semibold text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showSignatures}
+                onChange={(e) => setShowSignatures(e.target.checked)}
+              />
+              TTD Digital
+            </label>
             {(mode === "instrument" || mode === "bundle") && (
               <>
                 <label className="inline-flex items-center gap-1.5 font-semibold text-ink cursor-pointer">

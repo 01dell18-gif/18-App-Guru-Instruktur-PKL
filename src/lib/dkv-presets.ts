@@ -20,7 +20,7 @@ function buildDkvTeacherObjectives(prefix: string): PresetLearningObjective[] {
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 33–34",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Diberikan penguatan karakter, pembimbingan intensif dalam penyelesaian jurnal harian/logbook serta dokumentasi laporan dan portofolio oleh guru pembimbing PKL.",
       indicators: [
@@ -45,6 +45,21 @@ function buildDkvTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Mematuhi seluruh tata tertib tempat PKL (jam kerja, kerapian berpakaian, etika komunikasi, K3LH) dan menjaga nama baik sekolah di dunia kerja.",
         },
         {
+          category: "Ketepatan Tenggat",
+          description:
+            "Menyelesaikan seluruh penugasan proyek dari instruktur DUDI serta unggahan jurnal/tugas sekolah tepat waktu sesuai tenggat yang disepakati.",
+        },
+        {
+          category: "Kolaborasi & Umpan Balik",
+          description:
+            "Menerima masukan revisi desain dari instruktur DUDI maupun guru pembimbing secara terbuka, santun, dan segera menindaklanjuti perbaikannya.",
+        },
+        {
+          category: "Validasi Logbook & Bukti",
+          description:
+            "Melampirkan bukti kerja terverifikasi (tautan berkas/foto progres sesuai izin DUDI) dan memperoleh paraf/konfirmasi berkala instruktur pada catatan kegiatan PKL.",
+        },
+        {
           category: "Laporan & Portofolio",
           description:
             "Menyelesaikan laporan PKL dan menyusun portofolio karya desain yang dikerjakan selama PKL sebagai bahan laporan tertulis maupun presentasi ujian akhir PKL.",
@@ -56,11 +71,11 @@ function buildDkvTeacherObjectives(prefix: string): PresetLearningObjective[] {
       title:
         "Menjelaskan alur bisnis dunia kerja dan proses kerja Desain Komunikasi Visual pada bidang kerjanya di tempat PKL melalui laporan atau presentasi hasil observasi.",
       description:
-        "Asesmen oleh Guru Pembimbing PKL saat presentasi observasi alur bisnis, kewirausahaan kreatif, dan refleksi akhir (Verbatim Panduan DKV 2026 Hal. 33 No. 6–8).",
+        "Asesmen oleh Guru Pembimbing PKL saat presentasi observasi alur bisnis, kewirausahaan kreatif, dan refleksi akhir (Diperluas 8 indikator dari Panduan DKV 2026 Hal. 33–34).",
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 33–34",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Wajib melengkapi bahan laporan/paparan observasi alur bisnis industri serta analisis peluang wirausaha DKV dan mengulang presentasi bersama guru pembimbing.",
       indicators: [
@@ -70,9 +85,34 @@ function buildDkvTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Menjelaskan secara runtut alur bisnis dan proses kerja (workflow) pada divisi Desain Komunikasi Visual di tempat PKL mulai dari penerimaan design brief klien, riset & konsep, asistensi revisi, hingga serah terima Final Artwork (FA) / produksi cetak.",
         },
         {
+          category: "Struktur Tim & Peran",
+          description:
+            "Memetakan struktur organisasi, pembagian peran tim kreatif/produksi, serta mekanisme koordinasi antar-divisi di tempat PKL.",
+        },
+        {
+          category: "Standar Mutu & SOP",
+          description:
+            "Menjelaskan standar operasional prosedur (SOP), kontrol kualitas (QC), serta standar keselamatan kerja (K3LH) yang berlaku di DUDI tempat PKL.",
+        },
+        {
+          category: "Pemanfaatan Teknologi",
+          description:
+            "Menguraikan perangkat keras, perangkat lunak industri, dan sistem manajemen aset/proyek digital yang digunakan selama PKL.",
+        },
+        {
           category: "Kewirausahaan DKV",
           description:
             "Mengidentifikasi peluang usaha (wirausaha) di bidang Desain Komunikasi Visual (seperti jasa desain lepas/freelance, branding & kemasan UMKM, percetakan kreatif, fotografi produk, atau kontributor microstock) dengan alasan logis dan mempresentasikan ide usaha tersebut dengan komunikasi yang jelas.",
+        },
+        {
+          category: "Sistematika Laporan",
+          description:
+            "Menyusun naskah laporan observasi dan salindia presentasi akhir secara runtut, sesuai kaidah penulisan ilmiah populer SMK, bebas plagiarisme, dan tepat waktu.",
+        },
+        {
+          category: "Komunikasi & Tanya Jawab",
+          description:
+            "Mempresentasikan hasil observasi dengan komunikasi lisan yang percaya diri, santun, serta mampu menjawab pertanyaan evaluasi guru pembimbing berbasis fakta lapangan.",
         },
         {
           category: "Refleksi Pembelajaran",
@@ -168,6 +208,16 @@ export const DKV_PRESETS: Record<DkvPresetId, RubricPreset> = {
             description:
               "Mematuhi K3 kelistrikan studio, merapikan kembali perangkat kamera/lensa/lampu, serta berkomunikasi santun dengan tim dan klien.",
           },
+          {
+            category: "Backup & Aset RAW",
+            description:
+              "Melakukan pencadangan (backup) file RAW dan hasil olah digital ke penyimpanan studio dengan struktur folder, penamaan file, dan metadata yang tertib.",
+          },
+          {
+            category: "QC & Serah Terima",
+            description:
+              "Melaksanakan inspeksi ketajaman, akurasi warna, resolusi ekspor (cetak/web), serta menyerahkan hasil final kepada tim/klien sesuai tenggat waktu.",
+          },
         ],
       },
       {
@@ -232,6 +282,16 @@ export const DKV_PRESETS: Record<DkvPresetId, RubricPreset> = {
             category: "Ekspor & Kolaborasi",
             description:
               "Merender video sesuai spesifikasi rasio/codec platform (16:9 / 9:16), tepat tenggat, serta merespons revisi dengan profesional.",
+          },
+          {
+            category: "Backup Footage & Project",
+            description:
+              "Mengelola proxy media dan mencadangkan (backup) project editing beserta seluruh footage mentah ke NAS/penyimpanan studio secara rapi.",
+          },
+          {
+            category: "QC Audio-Visual & Etika",
+            description:
+              "Melakukan pengecekan sinkronisasi audio, kelayakan level suara (LUFS), bebas glitch visual, serta mematuhi K3 lapangan dan kerahasiaan rekaman klien.",
           },
         ],
       },
@@ -315,6 +375,16 @@ export const DKV_PRESETS: Record<DkvPresetId, RubricPreset> = {
             description:
               "Mencatat masukan instruktur/klien dengan teliti dan mengeksekusi revisi desain secara sigap tanpa mengulang kesalahan.",
           },
+          {
+            category: "Checklist Teknis File",
+            description:
+              "Memastikan seluruh font telah di-create outline/embed, link gambar beresolusi tinggi (≥300 DPI CMYK), serta batas aman potong (bleed/trim margin) terpenuhi.",
+          },
+          {
+            category: "Pengarsipan Master Desain",
+            description:
+              "Menyimpan berkas kerja master desain dan file ekspor sesuai penamaan kode pesanan kerja (SPK) percetakan secara terstruktur.",
+          },
         ],
       },
       {
@@ -379,6 +449,16 @@ export const DKV_PRESETS: Record<DkvPresetId, RubricPreset> = {
             category: "K3LH & Disiplin",
             description:
               "Mematuhi K3LH area mesin cetak/pemotong dan tinta, menjaga kebersihan meja kerja, serta menyelesaikan pesanan tepat waktu.",
+          },
+          {
+            category: "Dokumentasi SPK & Reject",
+            description:
+              "Mencatat jumlah cetakan jadi (good output), hasil uji warna, serta penyebab produk cacat (waste/reject) pada lembar kerja produksi/SPK.",
+          },
+          {
+            category: "Pengemasan & Serah Terima",
+            description:
+              "Mengemas hasil cetakan/finishing secara rapi, aman dari tekukan atau kelembapan, serta melakukan serah terima kepada bagian pengiriman/pelanggan.",
           },
         ],
       },
@@ -462,6 +542,16 @@ export const DKV_PRESETS: Record<DkvPresetId, RubricPreset> = {
             description:
               "Menyelesaikan materi promosi tepat waktu sebelum jadwal event/posting dan mengeksekusi arahan revisi atasan dengan sigap.",
           },
+          {
+            category: "Koordinasi Departemen Hotel",
+            description:
+              "Berkomunikasi santun lintas departemen (Marketing/PR, F&B, Housekeeping, Front Office) saat mengumpulkan informasi promo maupun konfirmasi approval desain.",
+          },
+          {
+            category: "Arsip Aset Brand Hotel",
+            description:
+              "Mengelola pengarsipan template collateral, font resmi, dan foto promo di drive internal Marcomm sesuai standar kerahasiaan hotel.",
+          },
         ],
       },
       {
@@ -526,6 +616,16 @@ export const DKV_PRESETS: Record<DkvPresetId, RubricPreset> = {
             category: "K3 Area Tamu & NDA",
             description:
               "Menjaga keamanan kabel/tripod di area publik tamu serta menghormati privasi tamu, izin foto, dan kerahasiaan data internal (NDA).",
+          },
+          {
+            category: "Kurasi & Ekspor Multi-Kanal",
+            description:
+              "Mengkurasi hasil foto/video terbaik sesuai standar estetika brand hotel lalu mengekspornya dalam format siap unggah website, OTA, dan media sosial.",
+          },
+          {
+            category: "Pengembalian Peralatan & 5R",
+            description:
+              "Mengisi daya baterai, memformat kartu memori setelah backup tuntas, serta menyimpan kembali peralatan dokumentasi ke ruang penyimpanan dalam kondisi bersih.",
           },
         ],
       },
@@ -609,6 +709,16 @@ export const DKV_PRESETS: Record<DkvPresetId, RubricPreset> = {
             description:
               "Menjelaskan rasionalisasi konsep secara santun kepada Art Director/tim serta mengeksekusi revisi secara terbuka dan tepat waktu.",
           },
+          {
+            category: "Standarisasi File Brand Kit",
+            description:
+              "Menyiapkan paket master aset identitas merek (AI/EPS/SVG/PDF/PNG transparan dan kode warna CMYK/RGB/HEX) sesuai standar handoff agensi.",
+          },
+          {
+            category: "Kerahasiaan Klien (NDA) & Arsip",
+            description:
+              "Menjaga kerahasiaan materi kampanye klien yang belum rilis (NDA) serta menyusun file proyek di server/cloud agensi sesuai konvensi penamaan tim.",
+          },
         ],
       },
       {
@@ -673,6 +783,16 @@ export const DKV_PRESETS: Record<DkvPresetId, RubricPreset> = {
             category: "Kolaborasi Lintas Tim",
             description:
               "Berkomunikasi proaktif dengan copywriter, account executive, atau developer dan menuntaskan target sesuai tenggat sprint.",
+          },
+          {
+            category: "Uji Usabilitas & Responsivitas",
+            description:
+              "Melakukan pemeriksaan konsistensi komponen design system, kontras keterbacaan teks, dan kelayakan tata letak UI di ukuran layar mobile maupun desktop.",
+          },
+          {
+            category: "Dokumentasi Handoff & Versi",
+            description:
+              "Merapikan penamaan layer, frame status, dan catatan spesifikasi desain di Figma/tool kolaborasi sebelum diserahkan kepada tim developer/klien.",
           },
         ],
       },

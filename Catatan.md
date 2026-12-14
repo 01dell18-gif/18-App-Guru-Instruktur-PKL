@@ -28,11 +28,11 @@
    - Seluruh perubahan skema DB **wajib aditif** (tambah tabel baru / kolom nullable / kolom dengan default), didahului **backup** `prisma/dev.db` terlebih dahulu, dan selalu dicatat migrasi SQL-nya di `prisma/migrations/`.
    - Pengujian otomatis (E2E) **wajib** menggunakan akun guru sementara (`@test.local`) yang dihapus bersih pada blok `finally`, lalu memverifikasi jumlah baris asli (`teachers, students, dudis, rubrics, placements, assessments`) tidak berubah.
 
-2. **Kebijakan RBAC & Tanpa Portal Murid:**
-   - **DILARANG** membuat portal login atau akun murid (sesuai spesifikasi `prompt.md` & Panduan PKL 2026; logbook/jobsheet murid ditelaah di luar sistem).
-   - 3 peran resmi saja: `ADMIN` (akses penuh lintas guru + kelola guru + menu *API Key AI*), `TEACHER` (terisolasi ketat hanya data miliknya), dan `INSTRUCTOR` DUDI (akses tanpa akun lewat **Magic Link + PIN 6-digit** terenkripsi).
-   - Isolasi lintas guru (`TEACHER` A tidak boleh membaca/mengedit/mencetak data `TEACHER` B → `403`/`404`).
-   - Portal DUDI wajib menolak (`403`/`401`) bila akun `Teacher` pemiliknya berstatus `isActive: false`.
+2. **Kebijakan RBAC & Portal Murid Terbatas:**
+   - 3 peran pengelolaan penilaian: `ADMIN` (akses penuh lintas guru, kelola akun guru, *Pengaturan Sistem*, & *API Key AI*), `TEACHER` (terisolasi ketat hanya data miliknya), dan `INSTRUCTOR` DUDI (akses tanpa akun lewat **Magic Link + PIN 6-digit** terenkripsi).
+   - Mulai **v2.0**, tersedia **Portal Murid Terisolasi (`/murid`)** berbasis **NIS + PIN 6-digit terenkripsi** (tanpa registrasi akun, dapat diaktifkan/dinonaktifkan Admin di *Pengaturan Sistem*), khusus bagi murid untuk melihat jadwal/penempatan DUDI, target TP & modul DUDI (*tanpa* kunci jawaban Asesmen Mandiri), mengisi **Jurnal Kegiatan Harian & Refleksi** (`StudentLogbook`), serta melihat progres & nilai akhir (*read-only*, nilai sementara hanya tampil bila diizinkan Admin). Murid **dilarang keras** mengakses atau mengubah penilaian DUDI/Guru.
+   - Isolasi lintas guru (`TEACHER` A tidak boleh membaca/mengedit/mencetak data `TEACHER` B → `403`/`404`) dan isolasi lintas murid (`Student` A tidak boleh membaca/menghapus logbook `Student` B → `403`/`404`).
+   - Portal DUDI & Portal Murid wajib menolak (`403`/`401`) bila akun `Teacher` pemiliknya berstatus `isActive: false`.
 
 3. **Integritas Penilaian & Penguncian Finalisasi (`423 Locked`):**
    - Skor observasi wajib *tri-state* (`0` / `1` / belum dinilai `null`), anti *double-rounding* (pembulatan di tahap akhir).
@@ -93,16 +93,18 @@
 
 | Area | Lokasi Utama | Fungsi |
 | :--- | :--- | :--- |
-| **Skema DB & Migrasi** | `prisma/schema.prisma`, `prisma/migrations/*` | Model `Teacher`, `Student`, `DudiPartner`, `Placement`, `AssessmentConfig`, `LearningObjective`, `Indicator`, `Assessment`, `AssessmentDetail`, `AttendanceAndFinalNote`, `AuditLog`, `SystemSetting`, `TeachingModule` |
-| **Auth, RBAC & Enkripsi** | `src/lib/auth.ts`, `src/lib/rate-limit.ts`, `src/lib/audit.ts` | Sesi HMAC cookie, bcrypt, enkripsi AES-256-GCM (PIN DUDI & API Key AI), kunci password menu AI |
-| **Scoring & Konsolidasi** | `src/lib/scoring.ts`, `src/lib/consolidation.ts` | Kalkulasi rasio eksak `0/1`, pembulatan akhir, predikat, deskripsi otomatis, TRS multi-DUDI, `normalizeConcentrationKey()` |
-| **Template Rubrik (28 Preset)** | `src/lib/presets.ts`, `src/lib/dkv-presets.ts`, `src/lib/presets-bisman.ts`, `src/lib/presets-tekfar.ts`, `src/lib/concentrations.ts` | 25 preset bidang DUDI (`2 TP DUDI + 2 TP Guru`, bobot `3.5×2 : 1.5×2`) untuk 8 jurusan + 3 preset referensi |
+| **Skema DB & Migrasi** | `prisma/schema.prisma`, `prisma/migrations/*` | Model `Teacher` (+`username`, `phone`, `avatarUrl`, `signatureUrl`), `Student` (+`portalPin`), `StudentLogbook`, `DudiPartner` (+`instructorSignatureUrl`), `Placement`, `AssessmentConfig`, `LearningObjective`, `Indicator`, `Assessment`, `AuditLog`, `SystemSetting`, `TeachingModule` |
+| **Auth, RBAC & Enkripsi** | `src/lib/auth.ts`, `src/lib/rate-limit.ts`, `src/lib/audit.ts` | Sesi HMAC cookie (Guru/Admin, DUDI, & Murid), bcrypt, AES-256-GCM (PIN DUDI/Murid & API Key AI), auto-prune log audit |
+| **Pengaturan Sistem & KKM** | `src/lib/system-settings.ts`, `src/app/dashboard/{admin/system-settings,settings}` | Pemisahan Pengaturan Sistem (Admin-only: Kop/Logo/Identitas Sekolah/Batas Log/Portal Murid) & Pengaturan KKM (Admin + Guru) |
+| **Profil, TTD & Ekspor Word** | `src/components/SignaturePadField.tsx`, `src/lib/word-export.ts`, `src/lib/module-generator.ts` | Canvas/upload TTD digital (anti-SVG), ekspor Word `.doc` (`Arial Narrow 12pt`) + base64 Kop/TTD offline di semua PDF & `.doc` |
+| **Scoring, Konsolidasi & AI** | `src/lib/scoring.ts`, `src/lib/consolidation.ts`, `src/lib/description-generator.ts` | Kalkulasi rasio `0/1`, pembulatan akhir, predikat, TRS multi-DUDI, generator deskripsi konsolidasi Lokal & Gemini AI |
+| **Template Rubrik (28 Preset)** | `src/lib/presets.ts`, `src/lib/dkv-presets.ts`, `src/lib/presets-bisman.ts`, `src/lib/presets-tekfar.ts`, `src/lib/concentrations.ts` | 25 preset bidang DUDI (`12 indikator DUDI + 8 indikator Guru` per TP) untuk 8 jurusan + 3 preset referensi + `sync-preset` |
 | **Branding & Kop Surat** | `src/lib/branding.ts`, `src/lib/branding-server.ts`, `src/components/BrandImages.tsx`, `public/branding/*` | Normalisasi link Google Drive, validasi anti-XSS, fallback lokal offline, `BrandLogo` & `PrintLetterhead` |
-| **AI Gemini & Modul Ajar** | `src/lib/ai-config.ts`, `src/lib/module-generator.ts`, `src/lib/module-types.ts` | Baca/simpan API Key terenkripsi, deteksi model kompatibel, test koneksi, generator modul lokal & Gemini AI, ekspor Word `.doc` |
+| **AI Gemini & Modul Ajar** | `src/lib/ai-config.ts`, `src/lib/module-generator.ts`, `src/lib/module-types.ts` | API Key terenkripsi, deteksi model kompatibel, test koneksi, generator modul 6 bulan lokal & Gemini AI, ekspor Word `.doc` |
 | **Impor / Ekspor Excel** | `src/lib/spreadsheet.ts`, `src/app/api/{students,dudi-partners}/{export,import,bulk-delete}/route.ts` | Template `.xlsx`, impor `.xlsx`/HTML `.xls`/CSV, tolak BIFF8 `.xls` lama dengan panduan, guard formula-injection |
-| **Halaman Dashboard** | `src/app/dashboard/{page,students,dudi,rubrics,modules,settings,admin}` | Dashboard, Murid & Nilai (Grid/Tabel + modal Lihat), Mitra DUDI, Rubric Builder, Generator Modul, Pengaturan KKM, Admin, API Key AI |
-| **Halaman Cetak PDF A4** | `src/app/reports/{[studentId],dudi-rubric/[dudiId],module/[id]}/page.tsx` | Rapor Nilai Akhir / Observasi / Rekap Tugas, Cetak TP per DUDI (3 mode), Cetak Modul Ajar A4 (semua berkop surat) |
-| **Portal Instruktur DUDI** | `src/app/dudi/[accessToken]/*` | Gate PIN 6-digit + penilaian biner ramah HP (tanpa akun) |
+| **Halaman Dashboard** | `src/app/dashboard/{page,profile,guide,students,dudi,rubrics,modules,settings,admin}` | Dashboard, Profil Saya, Panduan Alur, Murid & Nilai (+PIN Murid), Mitra DUDI (+TTD), Rubric Builder (Accordion), Generator Modul, Pengaturan KKM, Admin, Pengaturan Sistem, API Key AI |
+| **Halaman Cetak PDF & Word** | `src/app/reports/{[studentId],dudi-rubric/[dudiId],module/[id]}/page.tsx`, `src/app/api/reports/*/export-word/route.ts` | Rapor Nilai Akhir, Cetak TP per DUDI, Modul Ajar 6 Bulan (semua mendukung PDF A4 & Word `.doc Arial Narrow 12pt` + TTD Digital) |
+| **Portal DUDI & Portal Murid** | `src/app/dudi/[accessToken]/*`, `src/app/murid/page.tsx`, `Panduan.md` | Portal Instruktur DUDI (full-width `max-w-7xl` + PIN) & Portal Murid terisolasi (NIS + PIN, tanpa kunci B/S, Jurnal Harian) + `Panduan.md` |
 
 ---
 
@@ -140,3 +142,14 @@
   - Tombol mata (`Eye`/`EyeOff`) untuk tampil/sembunyi password pada halaman **Login** dan gerbang password menu **API Key AI**.
   - Penyelarasan **Modul Ajar PKL 6 Bulan** sesuai *Panduan PKL SMK Revisi 27/8/2026* (Hal. 40, 51–63, 75–97, 118–125) lengkap dengan **Matriks Program 6 Bulan (24 Minggu)**, Orientasi `8 JP`, ceklis 8 Dimensi Profil Lulusan `☑`/`☐`, tabel TP terpisah DUDI + Guru, editor per-bulan & editor Langkah Kerja Job Sheet, komponen dokumen bersama `ModuleDocumentView.tsx`, serta **Tampilan Preview Dokumen A4 Live berdampingan** + mode Layar Penuh di menu **Generator Modul** dan pintasan tombol **Modul** di kartu **Mitra DUDI & PIN**.
   - Perbaikan otomatis hasil audit & uji live: kenaikan batas panjang Zod matriks 6 bulan (`keterkaitanTp` max 500), mode JSON ringan + retry jeda 1,2 dtk & failover otomatis antar model cepat Gemini saat `HTTP 503` (mencegah kegagalan grammar compiler pada skema besar), guard draf belum tersimpan saat membuka arsip modul, pembersihan baris kosong sementara di Live Preview saat mengetik Enter, dan penghilangan false-warning ketidakcocokan jurusan bidang di modal preset `Rubric Builder`.
+- **v2.0 (2026-12-14 — Terverifikasi `next build`, `tsc --noEmit` & E2E PASS):**
+  - **Migrasi DB aditif (`20261214010000_v2_profile_signatures_student_portal`):** `Teacher.{username,phone,avatarUrl,signatureUrl}`, `DudiPartner.instructorSignatureUrl`, `Student.{portalPin,portalPinVersion,failedPortalPinAttempts,portalPinLockedUntil}`, serta model `StudentLogbook`.
+  - Memisahkan **Pengaturan Sistem (Khusus Admin)** (`/dashboard/admin/system-settings`) untuk Identitas Sekolah, Kepala Sekolah, Logo & Kop Surat, batas auto-prune Log Audit (maks. `50` log via `pruneAuditLogs()`), dan toggle Portal Murid dari **Pengaturan KKM** (`/dashboard/settings`, seragam untuk Admin & Guru; field identitas sekolah diblokir `403` bagi non-Admin).
+  - Menambah menu **Profil Saya** (`/dashboard/profile`, `/api/profile`) untuk ganti foto, username alternatif login, NIP, HP, password (mata toggle), dan **TTD Digital Guru Pembimbing PKL** (`SignaturePadField` canvas + unggah raster anti-SVG), serta login fleksibel memakai **Email atau Username**.
+  - Menambah **TTD Digital Instruktur DUDI** di **Mitra DUDI & PIN** dan menyematkan TTD digital Guru & Instruktur (+ Kepala Sekolah opsional) pada semua cetak PDF A4 & Word `.doc`.
+  - Menambah hapus satuan/massal pada **3. Log Audit Sekolah** (`/api/admin/audit-logs`) dengan auto-prune otomatis.
+  - Melebarkan tampilan **Portal Penilaian Instruktur DUDI** (`/dudi/[accessToken]` & `assess/[placementId]`) ke `max-w-7xl` dengan layout 2 kolom desktop & panel panduan ringkas.
+  - Menambah **Generator Deskripsi Lokal & AI** (`/api/students/[id]/generate-descriptions`) di tab konsolidasi 4 TP & Catatan Akhir Guru Pembimbing serta panel **Jurnal Kegiatan Harian Murid**.
+  - Menstandarkan seluruh unduhan **Word (`.doc`)** (`src/lib/word-export.ts` & `src/lib/module-generator.ts`) memakai **Arial Narrow 12pt**, Kop Surat tersemat offline (base64 data URI), TTD Digital, serta tombol `.doc` di semua dokumen cetak (`/api/reports/[studentId]/export-word`, `/api/reports/dudi-rubric/[dudiId]/export-word`, `/api/modules/[id]/export-word`).
+  - Memperkaya indikator pada seluruh **25 preset 4-TP (8 jurusan)** menjadi **12 indikator per TP DUDI & 8 indikator per TP Guru**, disertai `/api/rubrics/sync-preset` aman (melewati TP yang sudah bernilai) dan **Accordion dropdown Per Mitra DUDI** di `Rubric Builder`.
+  - Menambah **Portal Murid Terisolasi (`/murid`)** (NIS + PIN 6-digit, Jurnal Harian & Refleksi, Target TP, Nilai *read-only*, Modul tanpa kunci jawaban, manajemen PIN di modal `Lihat` murid, tautan `/murid` di beranda) serta **`Panduan.md`** dan menu/panel **Panduan Alur** (`/dashboard/guide` & `RoleGuidePanel.tsx`).

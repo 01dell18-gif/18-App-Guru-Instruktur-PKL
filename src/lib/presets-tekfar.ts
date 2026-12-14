@@ -21,7 +21,7 @@ function buildFarTeacherObjectives(prefix: string): PresetLearningObjective[] {
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 25–27",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Murid yang mendapat predikat belum kompeten akan diberikan penguatan karakter, etika profesi, dan pembimbingan akademik intensif oleh guru pembimbing PKL bekerja sama dengan instruktur dunia kerja.",
       indicators: [
@@ -46,6 +46,21 @@ function buildFarTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Mematuhi seluruh tata tertib tempat PKL (jam kerja/shift, kelengkapan APD/seragam, etika profesi kefarmasian, K3LH) dan menjaga nama baik sekolah serta mitra dunia kerja.",
         },
         {
+          category: "Ketepatan Penugasan",
+          description:
+            "Menyelesaikan lembar kerja, tugas monitoring, serta pelaporan PKL tepat waktu tanpa menunda jadwal bimbingan.",
+        },
+        {
+          category: "Respon Pembimbingan",
+          description:
+            "Menerima koreksi terkait penyiapan sediaan, pelabelan etiket, atau komunikasi pasien secara terbuka lalu menindaklanjutinya dengan cermat.",
+        },
+        {
+          category: "Validasi Logbook & Kerahasiaan",
+          description:
+            "Memperoleh validasi berkala atas jurnal kegiatan PKL dan tetap menaati etika kerahasiaan rekam medis serta resep pasien.",
+        },
+        {
           category: "Laporan PKL",
           description:
             "Menyelesaikan laporan PKL serta menggunakan data pengamatan non-rahasia, pengalaman kerja, dan kajian pustaka selama PKL sebagai bahan laporan dan presentasi yang sistematis.",
@@ -57,11 +72,11 @@ function buildFarTeacherObjectives(prefix: string): PresetLearningObjective[] {
       title:
         "Menjelaskan alur bisnis fasilitas pelayanan kefarmasian dan proses kerja pada masing-masing bidang kerjanya di tempat PKL serta peluang wirausaha produk kesehatan komunitas melalui laporan atau presentasi hasil observasi.",
       description:
-        "Asesmen oleh Guru Pembimbing PKL saat ujian presentasi observasi alur pelayanan farmasi, wirausaha kesehatan komunitas, dan refleksi akhir (Verbatim Panduan FAR 2026 Hal. 26 No. 6–8).",
+        "Asesmen oleh Guru Pembimbing PKL saat ujian presentasi observasi alur pelayanan farmasi, wirausaha kesehatan komunitas, dan refleksi akhir (Diperluas 8 indikator dari Panduan FAR 2026 Hal. 25–27).",
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 26–27",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Wajib melengkapi bahan laporan/presentasi alur bisnis fasilitas pelayanan kefarmasian serta analisis peluang wirausaha kesehatan komunitas dan mengulang presentasi.",
       indicators: [
@@ -71,9 +86,34 @@ function buildFarTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Menjelaskan alur pelayanan dan proses bisnis di fasilitas pelayanan kefarmasian (Apotek/IFRS/Puskesmas/Klinik/PBF) mulai dari pengadaan, penyimpanan (FEFO & Cold Chain), pelayanan resep/swamedikasi, hingga pelaporan dan pemusnahan obat.",
         },
         {
+          category: "Struktur Organisasi & Peran",
+          description:
+            "Menguraikan struktur organisasi fasilitas kesehatan/apotek, pembagian kewenangan Apoteker dan Tenaga Vokasi Farmasi (TTK), serta koordinasi tim.",
+        },
+        {
+          category: "Regulasi & K3LH Farmasi",
+          description:
+            "Menjelaskan kepatuhan terhadap regulasi kefarmasian (CDOB/PMK pelayanan kefarmasian), pengelolaan limbah medis, dan keselamatan kerja.",
+        },
+        {
+          category: "SIM Farmasi & Teknologi",
+          description:
+            "Menjelaskan penggunaan sistem informasi manajemen apotek/farmasi (SIMRS/SIM-Apotek), kartu stok digital, dan pelaporan SIPNAP.",
+        },
+        {
           category: "Kewirausahaan Kesehatan",
           description:
             "Mengidentifikasi peluang wirausaha di bidang penunjang kesehatan dan kefarmasian komunitas (seperti produk minuman herbal/simplisia terstandar, toko alkes rumah tangga, atau edukator kesehatan) dengan alasan logis dan komunikasi yang jelas.",
+        },
+        {
+          category: "Sistematika Laporan",
+          description:
+            "Menyusun naskah laporan observasi dan bahan paparan presentasi secara ilmiah, terstruktur, dan bebas data identitas pasien.",
+        },
+        {
+          category: "Komunikasi Presentasi",
+          description:
+            "Menyampaikan presentasi dengan bahasa yang santun, tepat secara terminologi farmasi, dan mampu menjawab pertanyaan guru pembimbing.",
         },
         {
           category: "Refleksi Pembelajaran",
@@ -104,7 +144,7 @@ function buildTkjTeacherObjectives(prefix: string): PresetLearningObjective[] {
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 24–25",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Murid yang mendapat predikat Belum Kompeten akan diberikan penguatan karakter kerja, pembimbingan teknis penyusunan laporan/dokumentasi, serta pendampingan intensif oleh guru pembimbing PKL berkoordinasi dengan instruktur dunia kerja.",
       indicators: [
@@ -129,6 +169,21 @@ function buildTkjTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Mematuhi seluruh tata tertib tempat PKL (jam kerja/shift, penggunaan APD/K3LH, etika komunikasi dengan klien, serta NDA) dan menjaga nama baik sekolah.",
         },
         {
+          category: "Ketepatan Tenggat & SLA",
+          description:
+            "Menyelesaikan penugasan instalasi/troubleshoot jaringan, pembaruan topologi, serta pelaporan PKL tepat waktu sesuai target kerja.",
+        },
+        {
+          category: "Respon Umpan Balik",
+          description:
+            "Menerima koreksi teknis konfigurasi atau terminasi kabel dari instruktur DUDI secara profesional dan segera melaksanakan pengujian ulang.",
+        },
+        {
+          category: "Validasi Logbook Teknis",
+          description:
+            "Melampirkan dokumentasi foto topologi/pengujian redaman yang diizinkan NDA dan mendapatkan validasi rutin instruktur pada logbook.",
+        },
+        {
           category: "Laporan Teknis PKL",
           description:
             "Menyelesaikan laporan PKL dengan menggunakan data teknis nyata, topologi, hasil pengukuran, dan pengalaman kerja selama PKL sebagai bahan laporan atau presentasi yang dapat dipertanggungjawabkan (tanpa melanggar NDA klien).",
@@ -140,11 +195,11 @@ function buildTkjTeacherObjectives(prefix: string): PresetLearningObjective[] {
       title:
         "Menjelaskan alur bisnis perusahaan ISP/System Integrator dan proses kerja pada masing-masing bidang kerjanya di tempat PKL melalui laporan atau presentasi hasil observasi.",
       description:
-        "Asesmen oleh Guru Pembimbing PKL saat presentasi observasi alur bisnis jaringan, technopreneurship TKJ, dan refleksi akhir (Verbatim Panduan TKJ 2026 Hal. 24 No. 6–8).",
+        "Asesmen oleh Guru Pembimbing PKL saat presentasi observasi alur bisnis jaringan, technopreneurship TKJ, dan refleksi akhir (Diperluas 8 indikator dari Panduan TKJ 2026 Hal. 24–25).",
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 24–25",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Wajib melengkapi bahan laporan/paparan alur bisnis operasional jaringan serta rancangan peluang technopreneurship TKJ dan mengulang presentasi.",
       indicators: [
@@ -154,9 +209,34 @@ function buildTkjTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Menjelaskan alur proses bisnis dan operasional teknis pada divisi jaringan di tempat PKL (mulai dari survei lokasi/penerbitan Work Order, staging perangkat, instalasi & splicing, aktivasi/integrasi NOC, hingga pemeliharaan & penanganan gangguan/SLA).",
         },
         {
+          category: "Struktur Tim & Koordinasi",
+          description:
+            "Menguraikan peran NOC, Helpdesk, Teknisi Lapangan/Provisioning, dan System Engineer serta mekanisme eskalasi tiket gangguan.",
+        },
+        {
+          category: "Standar K3LH & Keamanan Jaringan",
+          description:
+            "Menjelaskan penerapan SOP keselamatan kerja ketinggian/kelistrikan, standar pengkabelan/redaman optik, dan kebijakan keamanan akses jaringan.",
+        },
+        {
+          category: "Perangkat & Tools Jaringan",
+          description:
+            "Menjelaskan fungsi alat ukur & perangkat utama (OTDR, OPM, Fusion Splicer, MikroTik/Cisco/OLT, NMS monitoring) yang digunakan di DUDI.",
+        },
+        {
           category: "Technopreneurship TKJ",
           description:
             "Mengidentifikasi peluang wirausaha (technopreneurship) di bidang Teknik Komputer dan Jaringan (seperti kemitraan resmi layanan internet/RT-RW Net legal, jasa instalasi LAN/Wi-Fi/IP CCTV, atau freelance network consultant) beserta analisis kebutuhan modal dan teknisnya secara logis serta komunikatif.",
+        },
+        {
+          category: "Sistematika Laporan Teknis",
+          description:
+            "Menyusun laporan teknis PKL dilengkapi diagram topologi/alur kerja yang terbaca jelas, akurat, dan menjaga keamanan kredensial/IP internal mitra.",
+        },
+        {
+          category: "Presentasi & Tanya Jawab",
+          description:
+            "Mempresentasikan laporan dengan terminologi jaringan yang benar, percaya diri, dan mampu menjawab pertanyaan troubleshooting guru pembimbing.",
         },
         {
           category: "Refleksi Pembelajaran",
@@ -187,7 +267,7 @@ function buildTsmTeacherObjectives(prefix: string): PresetLearningObjective[] {
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 24–26",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Murid yang mendapat predikat Belum Kompeten akan diberikan penguatan karakter kedisiplinan, pendampingan penyusunan dokumentasi teknis, serta pembimbingan intensif oleh guru pembimbing PKL berkoordinasi dengan pihak bengkel mitra.",
       indicators: [
@@ -212,6 +292,21 @@ function buildTsmTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Mematuhi seluruh tata tertib bengkel tempat PKL (jam kehadiran, penggunaan APD/wearpack, K3LH, budaya 5R, sopan santun) dan menjaga nama baik sekolah.",
         },
         {
+          category: "Ketepatan Waktu Servis",
+          description:
+            "Menyelesaikan pekerjaan pemeliharaan berkala, pencatatan hasil ukur, serta laporan sekolah tepat waktu sesuai estimasi pit bengkel.",
+        },
+        {
+          category: "Respon Evaluasi Mekanik",
+          description:
+            "Menerima koreksi penggunaan kunci momen, SST, atau urutan diagnosa dari Kepala Mekanik secara kooperatif lalu menindaklanjutinya dengan tepat.",
+        },
+        {
+          category: "Validasi Jurnal & Bukti Kerja",
+          description:
+            "Memastikan jurnal kegiatan harian terverifikasi secara berkala oleh instruktur bengkel disertai catatan unit/jenis servis yang ditangani.",
+        },
+        {
           category: "Laporan Teknis PKL",
           description:
             "Menyelesaikan laporan PKL dengan menggunakan data teknis nyata, dokumentasi pengerjaan, dan hasil pengamatan selama di bengkel sebagai bahan laporan dan presentasi.",
@@ -223,11 +318,11 @@ function buildTsmTeacherObjectives(prefix: string): PresetLearningObjective[] {
       title:
         "Menjelaskan alur bisnis bengkel resmi sepeda motor, budaya kerja industri, peluang wirausaha otomotif, dan proses kerja pada masing-masing bidang kerjanya di tempat PKL melalui laporan atau presentasi hasil observasi.",
       description:
-        "Asesmen oleh Guru Pembimbing PKL saat presentasi observasi alur bisnis bengkel, peluang wirausaha otomotif, dan refleksi akhir (Verbatim Panduan TSM 2026 Hal. 24–25 No. 6–8).",
+        "Asesmen oleh Guru Pembimbing PKL saat presentasi observasi alur bisnis bengkel, peluang wirausaha otomotif, dan refleksi akhir (Diperluas 8 indikator dari Panduan TSM 2026 Hal. 24–26).",
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 24–26",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Wajib melengkapi bahan paparan alur bisnis bengkel sepeda motor serta gagasan wirausaha otomotif dan mengulang presentasi bersama guru pembimbing.",
       indicators: [
@@ -237,9 +332,34 @@ function buildTsmTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Menjelaskan secara runtut alur bisnis bengkel sepeda motor dan proses kerja departemen servis mulai dari penerimaan di Service Advisor (PKB), pengerjaan di pit mekanik, pengambilan suku cadang di Partman, hingga Final Inspection dan penyerahan unit.",
         },
         {
+          category: "Struktur Organisasi Bengkel",
+          description:
+            "Memetakan struktur organisasi bengkel (Kepala Bengkel, SA, Kepala Mekanik, Mekanik, Partman, Kasir) beserta koordinasi antarbagian.",
+        },
+        {
+          category: "Budaya Kerja 5R & K3LH",
+          description:
+            "Menjelaskan penerapan SOP keselamatan kerja bengkel, penanganan limbah B3 (oli bekas/aki), serta disiplin 5R pada area servis.",
+        },
+        {
+          category: "Peralatan Diagnostik Modern",
+          description:
+            "Menguraikan fungsi Special Service Tools (SST), alat ukur presisi, dan diagnostic scanner sistem injeksi/EV yang digunakan di bengkel mitra.",
+        },
+        {
           category: "Wirausaha Otomotif",
           description:
             "Mengidentifikasi peluang wirausaha di bidang Teknik Sepeda Motor (misal: bengkel servis berkala mandiri, home service injeksi, atau toko suku cadang/oli) dengan alasan logis dan mempresentasikan ide usaha tersebut dengan komunikasi yang jelas.",
+        },
+        {
+          category: "Sistematika Laporan Teknis",
+          description:
+            "Menyusun laporan PKL dan paparan studi kasus perbaikan komponen secara runtut, akurat menurut data BPR, dan rapi.",
+        },
+        {
+          category: "Komunikasi & Tanya Jawab",
+          description:
+            "Mempresentasikan hasil observasi dengan bahasa teknis otomotif yang tepat, percaya diri, dan mampu menjawab pertanyaan evaluasi.",
         },
         {
           category: "Refleksi Pembelajaran",
@@ -342,6 +462,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             description:
               "Mengembalikan stok obat ke rak semula, membuang sampah kemasan pada tempatnya, dan menjaga kerahasiaan data pasien.",
           },
+          {
+            category: "Verifikasi Etiket & Dosis Aman",
+            description:
+              "Melakukan pemeriksaan akhir kesesuaian nama pasien, aturan pakai, tanggal kedaluwarsa, serta tanda peringatan khusus bersama pembimbing teknis.",
+          },
+          {
+            category: "Kebersihan Alat Racik & K3LH",
+            description:
+              "Membersihkan mortir, stamper, dan timbangan setelah peracikan serta mematuhi protokol APD dasar (jas praktik/masker) di ruang racik.",
+          },
         ],
       },
       {
@@ -406,6 +536,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             category: "Integritas & Kerahasiaan",
             description:
               "Menjaga kerapian konter, ketelitian input transaksi apotek, dan kerahasiaan riwayat pengobatan pasien.",
+          },
+          {
+            category: "Pemantauan Suhu & Kedaluwarsa",
+            description:
+              "Membantu pencatatan log suhu ruangan/lemari pendingin secara rutin dan menandai obat mendekati kedaluwarsa sesuai kaidah FEFO.",
+          },
+          {
+            category: "Etika Batas Kewenangan",
+            description:
+              "Merujuk pertanyaan klinis lanjutan atau penyerahan obat keras kepada Apoteker/TTK penanggung jawab sesuai batas kewenangan PKL.",
           },
         ],
       },
@@ -489,6 +629,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             description:
               "Menjaga kerahasiaan identitas, diagnosis, dan terapi pasien serta tidak mendokumentasikan data medis dengan ponsel pribadi.",
           },
+          {
+            category: "Double Check LASA / High Alert",
+            description:
+              "Melakukan pengecekan ganda kesesuaian nama, kekuatan sediaan, dan stiker penanda pada obat LASA/High Alert bersama tenaga teknis IFRS.",
+          },
+          {
+            category: "Kepatuhan PPI & Kebersihan Depo",
+            description:
+              "Menerapkan prinsip Pencegahan dan Pengendalian Infeksi (cuci tangan 6 langkah, APD) serta merapikan keranjang UDD/ODD sesuai alur depo.",
+          },
         ],
       },
       {
@@ -553,6 +703,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             category: "K3RS & Budaya Kerja 5R",
             description:
               "Menerapkan teknik angkat beban aman di gudang, menjaga jalur evakuasi bebas hambatan, serta menjaga kerapian area kerja.",
+          },
+          {
+            category: "Pencatatan Kartu Stok & Cold Chain",
+            description:
+              "Memperbarui kartu stok perbekalan farmasi secara real-time saat barang masuk/keluar serta memantau stabilitas suhu rantai dingin.",
+          },
+          {
+            category: "Verifikasi Dokumen Serah Terima",
+            description:
+              "Memeriksa kesesuaian nomor batch, jumlah, dan tanggal kedaluwarsa pada faktur/surat jalan dengan fisik barang sebelum ditandatangani.",
           },
         ],
       },
@@ -636,6 +796,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             description:
               "Menjaga kerahasiaan data pasien/keluhan klinis dan mematuhi batas kewenangan supervisi tenaga farmasi.",
           },
+          {
+            category: "Kebersihan Area Kerja & Alat",
+            description:
+              "Menjaga kebersihan meja pelayanan/pengolahan simplisia dan mensterilkan peralatan kerja sesuai standar puskesmas/unit kefarmasian.",
+          },
+          {
+            category: "Komunikasi Edukatif & Tertib Etiket",
+            description:
+              "Menyampaikan informasi dasar cara penyimpanan/penggunaan sediaan secara jelas serta memeriksa kelengkapan etiket di bawah supervisi.",
+          },
         ],
       },
       {
@@ -700,6 +870,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             category: "5R, K3 & Kerja Tim",
             description:
               "Menjaga gudang bebas hama/lembap/berantakan, menerapkan K3 pengangkatan barang, serta bekerja sama dengan tim unit.",
+          },
+          {
+            category: "Ketelitian CDOB & Pengelompokan",
+            description:
+              "Memastikan penataan obat di palet (tidak menempel lantai/dinding), pemisahan area karantina/recall, dan rotasi FEFO berjalan tertib.",
+          },
+          {
+            category: "Dokumentasi LPLPO & Arsip Faktur",
+            description:
+              "Menyusun arsip faktur, bukti penerimaan, dan rekap mutasi stok (LPLPO) dengan rapi serta bebas selisih hitung.",
           },
         ],
       },
@@ -786,6 +966,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             description:
               "Membuang potongan serat kaca ke wadah khusus (sharps container), merapikan lokasi, dan berkomunikasi sopan kepada pelanggan.",
           },
+          {
+            category: "Pelabelan Patch Cord & ODP",
+            description:
+              "Memberikan label identitas pelanggan/port secara jelas dan tahan cuaca pada dropcore, rosette, maupun ODP sesuai standar ISP.",
+          },
+          {
+            category: "Dokumentasi Foto & Uji Redaman",
+            description:
+              "Mendokumentasikan hasil ukur OPM (dBm) dan foto kerapian instalasi sebagai bukti serah terima aktivasi pada laporan teknisi.",
+          },
         ],
       },
       {
@@ -850,6 +1040,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             category: "Kepatuhan NDA & Eskalasi",
             description:
               "Menjaga kerahasiaan kredensial/IP publik klien (NDA) dan segera mengeskalasi gangguan kritis kepada engineer NOC.",
+          },
+          {
+            category: "Backup Konfigurasi & Uji Ping",
+            description:
+              "Melakukan ekspor backup konfigurasi perangkat sebelum/sesudah perubahan serta menguji konektivitas end-to-end dan latensi layanan.",
+          },
+          {
+            category: "Dokumentasi Tiket & SLA",
+            description:
+              "Mencatat akar masalah gangguan, langkah pemecahan, dan waktu penyelesaian pada sistem ticketing NOC secara jelas.",
           },
         ],
       },
@@ -933,6 +1133,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             description:
               "Membersihkan sisa potongan kabel/debu di area klien/data center dan mengembalikan seluruh perkakas lengkap.",
           },
+          {
+            category: "Standar Radius Tekuk & Label Port",
+            description:
+              "Memastikan penarikan kabel mematuhi batas radius tekuk serta seluruh port patch panel dan faceplate berlabel sesuai peta topologi.",
+          },
+          {
+            category: "Pencatatan Hasil Uji Konektivitas",
+            description:
+              "Merekam hasil pengujian wiremap LAN tester/sertifikasi kabel untuk dilampirkan dalam berita acara serah terima proyek.",
+          },
         ],
       },
       {
@@ -997,6 +1207,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             category: "Keamanan Kredensial & NDA",
             description:
               "Mengganti sandi bawaan pabrik perangkat dengan sandi kuat serta menjaga kerahasiaan rekaman/topologi klien.",
+          },
+          {
+            category: "Uji Redundansi & Failover Dasar",
+            description:
+              "Melakukan pengujian konektivitas lintas VLAN, akses remote IP CCTV/NVR, serta fungsi backup power/UPS secara sistematis.",
+          },
+          {
+            category: "Serah Terima Topologi & Dokumentasi",
+            description:
+              "Menyusun daftar IP perangkat, port mapping, dan backup konfigurasi terbaru sebagai dokumen dokumentasi integrasi sistem.",
           },
         ],
       },
@@ -1080,6 +1300,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             description:
               "Menjaga privasi file pribadi pengguna, membersihkan unit, dan mengisi log pekerjaan/tanda terima perangkat.",
           },
+          {
+            category: "Verifikasi K3 ESD & Keselamatan Daya",
+            description:
+              "Memutus sumber daya listrik dan menggunakan prosedur anti-statik (ESD) sebelum membongkar perangkat keras komputer/laptop.",
+          },
+          {
+            category: "Uji Burn-In & Kelengkapan Driver",
+            description:
+              "Memastikan seluruh driver perangkat keras, port I/O, koneksi jaringan, serta suhu kerja stabil setelah perakitan atau perbaikan.",
+          },
         ],
       },
       {
@@ -1144,6 +1374,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             category: "Kepatuhan & Kerapian",
             description:
               "Menjaga kerahasiaan akun/data perusahaan (NDA), merapikan ruang server/workshop IT (5R), dan bekerja kolaboratif.",
+          },
+          {
+            category: "Verifikasi Backup & Pemulihan Data",
+            description:
+              "Menguji keterbacaan berkas hasil pencadangan (backup) secara berkala agar data operasional siap dipulihkan bila terjadi insiden.",
+          },
+          {
+            category: "Pelabelan & Pembaruan Aset IT",
+            description:
+              "Memperbarui pencatatan nomor seri, kondisi hardware, dan lokasi pengguna perangkat pada buku/sistem inventaris aset IT.",
           },
         ],
       },
@@ -1230,6 +1470,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             description:
               "Membersihkan unit motor dari noda tangan/oli, memilah limbah B3, serta mengembalikan alat lengkap ke stall kerja.",
           },
+          {
+            category: "Pemeriksaan Torsi & Kebocoran Ulang",
+            description:
+              "Memastikan seluruh baut penguras oli, as roda, dan mur CVT dikencangkan memakai kunci momen sesuai nilai torsi pada BPR serta bebas rembesan.",
+          },
+          {
+            category: "Uji Jalan / Final Check Dasar",
+            description:
+              "Melakukan pemeriksaan fungsi rem, kelancaran tuas gas, lampu-lampu, dan stasioner mesin bersama instruktur sebelum unit diserahkan.",
+          },
         ],
       },
       {
@@ -1294,6 +1544,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             category: "Catatan & Rekomendasi Part",
             description:
               "Mencatat hasil ukur pada lembar jobsheet/PKB dan melaporkan rekomendasi penggantian suku cadang ke Kepala Mekanik/SA.",
+          },
+          {
+            category: "Keselamatan Kelistrikan & Memori ECU",
+            description:
+              "Memutus kunci kontak/sekring utama dengan benar saat melepas soket sensor agar tidak memicu kode kegagalan palsu (MIL) pada ECU.",
+          },
+          {
+            category: "Reset ECM & Validasi Pasca-Perbaikan",
+            description:
+              "Melakukan penghapusan riwayat kode DTC/reset ECM sesuai BPR setelah perbaikan dan memastikan indikator MIL padam normal.",
           },
         ],
       },
@@ -1377,6 +1637,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             description:
               "Membersihkan kunci/alat ukur, membuang oli bekas/limbah B3 ke drum khusus, dan merapikan area kerja setelah selesai.",
           },
+          {
+            category: "Verifikasi Celah & Tanda Top Timing",
+            description:
+              "Memastikan penyetelan celah katup, ketepatan tanda top TMA/rantai keteng, serta kekencangan baut kepala silinder sesuai spesifikasi pabrik.",
+          },
+          {
+            category: "Uji Kompresi, Pelumasan & Suara Mesin",
+            description:
+              "Memeriksa sirkulasi oli naik, bebas suara abnormal, dan tidak adanya kebocoran kompresi atau paking saat mesin dihidupkan awal.",
+          },
         ],
       },
       {
@@ -1441,6 +1711,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             category: "Komunikasi Pelanggan",
             description:
               "Menyapa pelanggan dengan sopan, menjaga kebersihan motor pelanggan, dan menunjukkan part bekas saat serah terima.",
+          },
+          {
+            category: "Pengecekan Pengereman & Bleeding Aman",
+            description:
+              "Memastikan tidak ada angin palsu (air lock) pada sistem rem cakram hidrolik serta jarak bebas tuas rem aman diuji di stall.",
+          },
+          {
+            category: "Pencatatan Part & Etika Bengkel",
+            description:
+              "Mencatat pemakaian suku cadang dan jasa pada nota/PKB secara jujur serta menjaga keamanan area kerja sesuai prinsip K3LH.",
           },
         ],
       },
@@ -1524,6 +1804,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             description:
               "Memahami lokasi APAR khusus/prosedur tanggap darurat baterai lithium serta penempatan baterai rusak di zona karantina.",
           },
+          {
+            category: "Verifikasi Isolasi & Soket Tegangan Tinggi",
+            description:
+              "Memastikan konektor tegangan tinggi (orange connector) terpasang rapat hingga bunyi klik pengunci dan pengukuran insulasi berada pada batas aman.",
+          },
+          {
+            category: "Dokumentasi Parameter BMS & Logbook EV",
+            description:
+              "Mencatat pembacaan tegangan total, selisih tegangan antarsel (cell balance), dan suhu baterai secara teliti ke lembar inspeksi EV.",
+          },
         ],
       },
       {
@@ -1588,6 +1878,16 @@ export const TEKFAR_PRESETS: Record<TekfarPresetId, RubricPreset> = {
             category: "5R & Serah Terima Unit",
             description:
               "Membersihkan unit hingga siap kirim, menyimpan kembali perkakas rapi, dan menjaga kebersihan lini kerja (5R).",
+          },
+          {
+            category: "Verifikasi Nomor Rangka & Kelengkapan Unit",
+            description:
+              "Memeriksa kesesuaian nomor rangka, nomor motor penggerak, charger bawaan, buku manual, dan perlengkapan standar pada lembar PDI.",
+          },
+          {
+            category: "Uji Pengereman Regeneratif & Beban Jalan",
+            description:
+              "Menguji respon throttle, mode berkendara, rem cakram/regeneratif, serta lampu indikator dashboard sesuai standar Final Inspection.",
           },
         ],
       },

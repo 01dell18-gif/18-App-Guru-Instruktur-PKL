@@ -103,6 +103,7 @@ export async function POST(req: Request) {
         instructorName: d.instructorName,
         instructorContact: d.instructorContact ?? "",
         concentration: d.concentration ?? "",
+        instructorSignatureUrl: d.instructorSignatureUrl ?? null,
         accessToken: generateAccessToken(d.name),
         pinCode: encryptPin(plainPin),
         pinVersion: 1,

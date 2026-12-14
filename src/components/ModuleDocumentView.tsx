@@ -22,9 +22,13 @@ export interface ModuleDocumentData {
   schoolAddress: string;
   teacherName: string;
   teacherNip: string;
+  teacherSignatureUrl?: string | null;
   dudiName: string;
   dudiAddress: string;
   instructorName: string;
+  instructorSignatureUrl?: string | null;
+  headmasterName?: string;
+  headmasterNip?: string;
   academicYear: string;
   cityName: string;
   kkm: number;
@@ -38,6 +42,7 @@ export interface ModuleDocumentViewProps {
   showAttachments?: boolean;
   showAnswerKey?: boolean;
   showRubricTables?: boolean;
+  showSignatures?: boolean;
   compactPreview?: boolean;
 }
 
@@ -52,6 +57,7 @@ export function ModuleDocumentView({
   showAttachments = true,
   showAnswerKey = false,
   showRubricTables = true,
+  showSignatures = true,
   compactPreview = false,
 }: ModuleDocumentViewProps) {
   const c = data.content;
@@ -528,7 +534,18 @@ export function ModuleDocumentView({
         <div className="grid grid-cols-2 gap-6 text-center">
           <div>
             <p>Guru Pembimbing PKL,</p>
-            <div className="h-14" />
+            {showSignatures && data.teacherSignatureUrl ? (
+              <div className="h-14 flex items-center justify-center my-1">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={data.teacherSignatureUrl}
+                  alt={`TTD ${data.teacherName}`}
+                  className="max-h-14 max-w-[160px] object-contain"
+                />
+              </div>
+            ) : (
+              <div className="h-14" />
+            )}
             <p className="font-bold underline">{data.teacherName}</p>
             {data.teacherNip && (
               <p className="text-[0.88em] font-mono">NIP. {data.teacherNip}</p>
@@ -537,19 +554,32 @@ export function ModuleDocumentView({
           <div>
             <p>Instruktur Dunia Kerja,</p>
             <p className="text-[0.88em] text-slate-700">{data.dudiName}</p>
-            <div className="h-10" />
+            {showSignatures && data.instructorSignatureUrl ? (
+              <div className="h-12 flex items-center justify-center my-1">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={data.instructorSignatureUrl}
+                  alt={`TTD ${data.instructorName}`}
+                  className="max-h-12 max-w-[160px] object-contain"
+                />
+              </div>
+            ) : (
+              <div className="h-10" />
+            )}
             <p className="font-bold underline">{data.instructorName}</p>
           </div>
         </div>
-        {c.headmasterName && (
+        {(data.headmasterName || c.headmasterName) && (
           <div className="text-center mt-4">
             <p>Mengetahui,</p>
             <p>Kepala {data.schoolName}</p>
             <div className="h-14" />
-            <p className="font-bold underline">{c.headmasterName}</p>
-            {c.headmasterNip && (
+            <p className="font-bold underline">
+              {data.headmasterName || c.headmasterName}
+            </p>
+            {(data.headmasterNip || c.headmasterNip) && (
               <p className="text-[0.88em] font-mono">
-                NIP. {c.headmasterNip}
+                NIP. {data.headmasterNip || c.headmasterNip}
               </p>
             )}
           </div>

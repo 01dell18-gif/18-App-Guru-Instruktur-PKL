@@ -5,6 +5,7 @@ import { hashPassword, requireAdminApi } from "@/lib/auth";
 import { adminTeacherCreateSchema } from "@/lib/validation";
 import { getAllStudentConsolidations } from "@/lib/consolidation";
 import { recordAuditLog } from "@/lib/audit";
+import { getGlobalSystemSettings } from "@/lib/system-settings";
 
 export async function GET() {
   const { admin, errorResponse } = await requireAdminApi();
@@ -34,7 +35,7 @@ export async function GET() {
     }),
     prisma.auditLog.findMany({
       orderBy: { createdAt: "desc" },
-      take: 40,
+      take: 50,
       select: {
         id: true,
         teacherId: true,
@@ -106,6 +107,7 @@ export async function POST(req: Request) {
     const d = parsed.data;
     const email = d.email.toLowerCase();
     const passwordHash = await hashPassword(d.password);
+    const sys = await getGlobalSystemSettings();
 
     const created = await prisma.teacher.create({
       data: {
@@ -116,17 +118,20 @@ export async function POST(req: Request) {
         role: d.role,
         isActive: true,
         sessionVersion: 1,
-        schoolName: d.schoolName?.trim() || admin.schoolName,
-        schoolAddress: d.schoolAddress?.trim() || admin.schoolAddress,
+        schoolName: d.schoolName?.trim() || sys.schoolName || admin.schoolName,
+        schoolAddress:
+          d.schoolAddress?.trim() || sys.schoolAddress || admin.schoolAddress,
         assessmentConfig: {
           create: {
-            minPassingScore: 70,
-            followUpThreshold: null,
-            predicateMode: "KOMPETEN_BK",
-            aggregationMode: "AVERAGE",
-            roundingMode: "ONE_DECIMAL",
-            academicYear: "2025/2026",
-            cityName: "Jakarta",
+            minPassingScore: sys.defaultKkm.minPassingScore,
+            followUpThreshold: sys.defaultKkm.followUpThreshold,
+            predicateMode: sys.defaultKkm.predicateMode,
+            aggregationMode: sys.defaultKkm.aggregationMode,
+            roundingMode: sys.defaultKkm.roundingMode,
+            academicYear: sys.academicYear,
+            cityName: sys.cityName,
+            logoUrl: sys.logoUrl,
+            letterheadUrl: sys.letterheadUrl,
           },
         },
       },

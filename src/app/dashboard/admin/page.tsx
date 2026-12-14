@@ -8,6 +8,7 @@ import {
   Check,
   Copy,
   Edit3,
+  FileDown,
   FileSpreadsheet,
   History,
   KeyRound,
@@ -121,6 +122,8 @@ export default function AdminPage() {
     role: "TEACHER" as "TEACHER" | "ADMIN",
   });
   const [submitting, setSubmitting] = useState(false);
+  const [deletingLogId, setDeletingLogId] = useState<string | null>(null);
+  const [deletingAllLogs, setDeletingAllLogs] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
   // Edit modal
@@ -219,6 +222,45 @@ export default function AdminPage() {
       await loadData();
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleDeleteAuditLog(logId?: string) {
+    setFeedback(null);
+    if (logId) {
+      setDeletingLogId(logId);
+    } else {
+      if (
+        typeof window !== "undefined" &&
+        !window.confirm("Hapus semua Log Audit Sekolah saat ini?")
+      ) {
+        return;
+      }
+      setDeletingAllLogs(true);
+    }
+    try {
+      const targetUrl = logId
+        ? `/api/admin/audit-logs/${encodeURIComponent(logId)}`
+        : "/api/admin/audit-logs?all=1";
+      const res = await fetch(targetUrl, { method: "DELETE" });
+      const body = await res.json();
+      if (!res.ok) {
+        setFeedback({
+          type: "err",
+          msg: body.error ?? "Gagal menghapus log audit.",
+        });
+        return;
+      }
+      setFeedback({
+        type: "ok",
+        msg: logId
+          ? "1 log audit berhasil dihapus."
+          : `${body.deletedCount ?? 0} log audit dibersihkan.`,
+      });
+      await loadData();
+    } finally {
+      setDeletingLogId(null);
+      setDeletingAllLogs(false);
     }
   }
 
@@ -946,6 +988,14 @@ export default function AdminPage() {
                             >
                               Detail
                             </Link>
+                            <a
+                              href={`/api/reports/${s.student.id}/export-word`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap"
+                              title="Unduh Word (.doc) Arial Narrow 12pt"
+                            >
+                              <FileDown className="w-3.5 h-3.5" />
+                              .doc
+                            </a>
                             <Link
                               href={`/reports/${s.student.id}`}
                               className="inline-flex items-center gap-1 rounded-lg bg-brand-gradient text-white px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap"
@@ -968,11 +1018,26 @@ export default function AdminPage() {
       {/* TAB 3: SCHOOL AUDIT LOG */}
       {tab === "audit" && (
         <section className="rounded-2xl border border-line bg-white p-5 space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-brand-700" />
-            <h2 className="text-sm font-extrabold text-ink">
-              Aktivitas Terbaru Lintas Sekolah (40 Log Terakhir)
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <History className="w-4 h-4 text-brand-700" />
+              <h2 className="text-sm font-extrabold text-ink">
+                Aktivitas Terbaru Lintas Sekolah (Maks. 50 Log · Auto-Prune)
+              </h2>
+            </div>
+            {data.auditLogs.length > 0 && (
+              <button
+                type="button"
+                disabled={deletingAllLogs}
+                onClick={() => handleDeleteAuditLog()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 px-3 py-1.5 text-xs font-bold text-red-800 transition-colors disabled:opacity-60"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {deletingAllLogs
+                  ? "Menghapus..."
+                  : `Hapus Semua (${data.auditLogs.length})`}
+              </button>
+            )}
           </div>
           {data.auditLogs.length === 0 ? (
             <p className="text-xs text-muted italic">
@@ -983,9 +1048,9 @@ export default function AdminPage() {
               {data.auditLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1 hover:bg-slate-50/50"
+                  className="px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/50"
                 >
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     <span
                       className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
                         log.actorRole === "ADMIN"
@@ -1006,9 +1071,21 @@ export default function AdminPage() {
                     </span>
                     <span className="text-muted">— {log.summary}</span>
                   </div>
-                  <span className="font-mono text-[10px] text-muted shrink-0 tabular-nums">
-                    {formatDateTimeShortId(log.createdAt)}
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                    <span className="font-mono text-[10px] text-muted tabular-nums">
+                      {formatDateTimeShortId(log.createdAt)}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={deletingLogId === log.id}
+                      onClick={() => handleDeleteAuditLog(log.id)}
+                      title="Hapus log ini"
+                      aria-label={`Hapus log ${log.id}`}
+                      className="p-1.5 rounded-lg text-muted hover:text-red-700 hover:bg-red-50 transition-colors disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

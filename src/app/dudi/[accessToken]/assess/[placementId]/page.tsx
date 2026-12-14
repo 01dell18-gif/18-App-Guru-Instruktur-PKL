@@ -543,7 +543,7 @@ export default function DudiAssessPlacementPage({
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md text-ink border-b border-line shadow-2xs">
         <div className="h-[3px] w-full bg-accent-strip" />
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3 flex items-center gap-3">
           <Link
             href={`/dudi/${accessToken}`}
             className="p-2 -ml-2 rounded-xl hover:bg-slate-100 text-ink shrink-0"
@@ -565,7 +565,7 @@ export default function DudiAssessPlacementPage({
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-5 space-y-4">
         {isFinalized && (
           <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs text-emerald-950 flex items-start gap-2.5">
             <Lock className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
@@ -624,7 +624,8 @@ export default function DudiAssessPlacementPage({
             <strong>{dudi.name}</strong>.
           </div>
         ) : (
-          <>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-4 xl:col-span-4 lg:sticky lg:top-20 space-y-4">
             {/* TP Picker */}
             <section className="space-y-2">
               <p className="text-[11px] font-bold uppercase tracking-wider text-muted px-0.5">
@@ -846,8 +847,10 @@ export default function DudiAssessPlacementPage({
                 </div>
               </section>
             )}
+            </div>
 
-            {/* Mobile-First Grouped Tri-State Indicator Cards */}
+            <div className="lg:col-span-8 xl:col-span-8 space-y-4">
+            {/* Full-Width Desktop Grouped Tri-State Indicator Cards */}
             {activeLo && (
               <section className="space-y-4">
                 <div className="flex items-center justify-between gap-2 text-[11px] text-muted px-0.5">
@@ -866,6 +869,7 @@ export default function DudiAssessPlacementPage({
                     <h3 className="text-xs font-extrabold uppercase tracking-wider text-brand-900 bg-brand-100/70 border border-brand-800/15 rounded-lg px-3 py-1.5">
                       {group.category}
                     </h3>
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
                     {group.items.map((ind) => {
                       const val = valuesMap[ind.id] ?? null;
                       const isMissing = val === null && highlightMissing;
@@ -979,6 +983,7 @@ export default function DudiAssessPlacementPage({
                         </div>
                       );
                     })}
+                    </div>
                   </div>
                 ))}
 
@@ -1084,14 +1089,15 @@ export default function DudiAssessPlacementPage({
                 </div>
               </section>
             )}
-          </>
+            </div>
+          </div>
         )}
       </main>
 
       {/* Sticky Bottom Real-Time Score & Save Bar */}
       {activeLo && (
         <div className="fixed bottom-0 inset-x-0 z-30 border-t border-line bg-white/95 backdrop-blur-xs shadow-[0_-4px_16px_rgba(15,61,62,0.08)]">
-          <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span

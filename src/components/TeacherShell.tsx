@@ -11,6 +11,9 @@ import {
   BookOpen,
   KeyRound,
   Settings,
+  SlidersHorizontal,
+  HelpCircle,
+  User,
   LogOut,
   Menu,
   X,
@@ -23,6 +26,7 @@ interface TeacherShellProps {
     name: string;
     nip: string;
     email: string;
+    avatarUrl?: string | null;
     role: "ADMIN" | "TEACHER";
     schoolName: string;
   };
@@ -37,6 +41,8 @@ const NAV_ITEMS = [
   { href: "/dashboard/rubrics", label: "Rubric Builder", icon: ClipboardList },
   { href: "/dashboard/modules", label: "Generator Modul", icon: BookOpen },
   { href: "/dashboard/settings", label: "Pengaturan KKM", icon: Settings },
+  { href: "/dashboard/profile", label: "Profil Saya", icon: User },
+  { href: "/dashboard/guide", label: "Panduan Alur", icon: HelpCircle },
 ];
 
 export function TeacherShell({
@@ -185,6 +191,24 @@ export function TeacherShell({
                 />
                 <span>API Key AI</span>
               </Link>
+              <Link
+                href="/dashboard/admin/system-settings"
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] transition-all ${
+                  isActive("/dashboard/admin/system-settings")
+                    ? "bg-brand-gradient text-white font-semibold shadow-sm"
+                    : "text-muted hover:bg-white/80 hover:text-brand-950 font-medium"
+                }`}
+              >
+                <SlidersHorizontal
+                  className={`w-4 h-4 shrink-0 ${
+                    isActive("/dashboard/admin/system-settings")
+                      ? "text-white"
+                      : "text-sky-700"
+                  }`}
+                />
+                <span>Pengaturan Sistem</span>
+              </Link>
             </div>
           )}
 
@@ -219,20 +243,39 @@ export function TeacherShell({
         </nav>
 
         <div className="p-4 border-t border-line/80 bg-gradient-to-br from-sky-50/75 via-white/90 to-emerald-50/85">
-          <div className="mb-3 space-y-1">
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                isAdmin
-                  ? "bg-brand-gradient text-white shadow-2xs"
-                  : "bg-emerald-50 border border-emerald-200 text-emerald-900"
-              }`}
-            >
-              {isAdmin ? "Admin · Akses Penuh" : "Guru Pembimbing"}
-            </span>
-            <p className="text-xs font-bold text-brand-950 truncate pt-0.5">
-              {teacher.name}
-            </p>
-          </div>
+          <Link
+            href="/dashboard/profile"
+            onClick={() => setMobileOpen(false)}
+            className="mb-3 flex items-center gap-2.5 rounded-xl p-1.5 -m-1.5 hover:bg-white/80 transition-colors"
+            title="Buka Profil Saya"
+          >
+            {teacher.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={teacher.avatarUrl}
+                alt={`Foto ${teacher.name}`}
+                className="w-9 h-9 rounded-xl object-cover border border-line shrink-0 bg-white"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-xl bg-brand-gradient text-white flex items-center justify-center text-xs font-extrabold shrink-0">
+                {teacher.name.trim().charAt(0).toUpperCase() || "G"}
+              </div>
+            )}
+            <div className="min-w-0 space-y-0.5">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                  isAdmin
+                    ? "bg-brand-gradient text-white shadow-2xs"
+                    : "bg-emerald-50 border border-emerald-200 text-emerald-900"
+                }`}
+              >
+                {isAdmin ? "Admin · Akses Penuh" : "Guru Pembimbing"}
+              </span>
+              <p className="text-xs font-bold text-brand-950 truncate">
+                {teacher.name}
+              </p>
+            </div>
+          </Link>
           <button
             type="button"
             onClick={handleLogout}

@@ -21,6 +21,7 @@ import {
 } from "@/lib/scoring";
 import { FollowUpAlertBadge, StatusBadge } from "@/components/StatusBadge";
 import { BrandLogo } from "@/components/BrandImages";
+import { RoleGuidePanel } from "@/components/RoleGuidePanel";
 
 interface DudiInfo {
   name: string;
@@ -293,7 +294,7 @@ export default function DudiPortalPage({
     <div className="min-h-screen bg-app-gradient pb-10">
       <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md text-ink border-b border-line shadow-2xs">
         <div className="h-[3px] w-full bg-accent-strip" />
-        <div className="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <BrandLogo
               logoUrl={info.logoUrl}
@@ -324,7 +325,7 @@ export default function DudiPortalPage({
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-4 pt-5 space-y-4">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-5 space-y-4">
         {/* RBAC Scope Strip */}
         <div className="rounded-xl border border-teal-200 bg-gradient-to-r from-sky-50 via-white to-emerald-50 px-3.5 py-2.5 text-xs text-brand-950 flex items-start gap-2 shadow-2xs">
           <Lock className="w-4 h-4 text-brand-700 shrink-0 mt-0.5" />
@@ -336,6 +337,9 @@ export default function DudiPortalPage({
             ).
           </span>
         </div>
+
+        {/* Role Guide Strip */}
+        <RoleGuidePanel role="INSTRUCTOR" compact defaultCollapsed />
 
         {/* Zero-TP Warning for Instructor */}
         {objectivesCount === 0 && (
@@ -379,7 +383,7 @@ export default function DudiPortalPage({
             Pembimbing ({info.teacherName}).
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {students.map((item) => (
               <Link
                 key={item.placementId}

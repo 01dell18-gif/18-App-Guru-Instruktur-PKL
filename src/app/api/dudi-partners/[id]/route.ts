@@ -53,6 +53,9 @@ export async function PATCH(req: Request, context: RouteContext) {
         ...(d.concentration !== undefined
           ? { concentration: d.concentration }
           : {}),
+        ...(d.instructorSignatureUrl !== undefined
+          ? { instructorSignatureUrl: d.instructorSignatureUrl ?? null }
+          : {}),
         ...(pinChanged && d.pinCode
           ? {
               pinCode: encryptPin(d.pinCode),

@@ -6,9 +6,11 @@ import { prisma } from "./prisma";
 
 export const TEACHER_COOKIE_NAME = "sim_pkl_teacher_session";
 export const DUDI_COOKIE_NAME = "sim_pkl_dudi_session";
+export const STUDENT_COOKIE_NAME = "sim_pkl_student_session";
 
 const TEACHER_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 const DUDI_TTL_SECONDS = 60 * 60 * 12; // 12 hours
+const STUDENT_TTL_SECONDS = 60 * 60 * 12; // 12 hours
 export const MAX_PIN_ATTEMPTS = 5;
 export const PIN_LOCKOUT_MINUTES = 5;
 export const MAX_LOGIN_ATTEMPTS = 8;
@@ -116,6 +118,14 @@ interface DudiTokenPayload {
   dudiId: string;
   accessToken: string;
   role: "INSTRUCTOR";
+  pv: number;
+  exp: number;
+}
+
+interface StudentTokenPayload {
+  studentId: string;
+  nis: string;
+  role: "STUDENT";
   pv: number;
   exp: number;
 }
@@ -258,6 +268,41 @@ export function clearDudiSessionCookie(res: NextResponse, req?: Request): void {
   });
 }
 
+export function attachStudentSessionCookie(
+  res: NextResponse,
+  student: { id: string; nis: string; portalPinVersion: number },
+  req?: Request
+): void {
+  const token = signPayload({
+    studentId: student.id,
+    nis: student.nis,
+    role: "STUDENT",
+    pv: student.portalPinVersion,
+    exp: Math.floor(Date.now() / 1000) + STUDENT_TTL_SECONDS,
+  } satisfies StudentTokenPayload);
+
+  res.cookies.set(STUDENT_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: shouldUseSecureCookie(req),
+    path: "/",
+    maxAge: STUDENT_TTL_SECONDS,
+  });
+}
+
+export function clearStudentSessionCookie(
+  res: NextResponse,
+  req?: Request
+): void {
+  res.cookies.set(STUDENT_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: shouldUseSecureCookie(req),
+    path: "/",
+    maxAge: 0,
+  });
+}
+
 export async function getTeacherSession() {
   const cookieStore = await cookies();
   const raw = cookieStore.get(TEACHER_COOKIE_NAME)?.value;
@@ -272,6 +317,10 @@ export async function getTeacherSession() {
       name: true,
       nip: true,
       email: true,
+      username: true,
+      phone: true,
+      avatarUrl: true,
+      signatureUrl: true,
       role: true,
       isActive: true,
       sessionVersion: true,
@@ -369,4 +418,66 @@ export async function requireDudiApi(expectedAccessToken: string) {
     };
   }
   return { dudi, errorResponse: null };
+}
+
+export async function getStudentSession() {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(STUDENT_COOKIE_NAME)?.value;
+  if (!raw) return null;
+  const payload = verifyToken<StudentTokenPayload>(raw);
+  if (!payload || payload.role !== "STUDENT") return null;
+
+  const portalFlag = await prisma.systemSetting.findUnique({
+    where: { key: "student_portal_enabled" },
+    select: { value: true },
+  });
+  if (portalFlag?.value === "false") return null;
+
+  const student = await prisma.student.findUnique({
+    where: { id: payload.studentId },
+    select: {
+      id: true,
+      teacherId: true,
+      nis: true,
+      name: true,
+      className: true,
+      programKeahlian: true,
+      concentration: true,
+      portalPinVersion: true,
+      teacher: {
+        select: {
+          id: true,
+          name: true,
+          nip: true,
+          isActive: true,
+          schoolName: true,
+          schoolAddress: true,
+          assessmentConfig: true,
+        },
+      },
+    },
+  });
+  if (
+    !student ||
+    !student.teacher.isActive ||
+    student.nis !== payload.nis ||
+    student.portalPinVersion !== payload.pv
+  ) {
+    return null;
+  }
+  return student;
+}
+
+export async function requireStudentApi() {
+  const student = await getStudentSession();
+  if (!student) {
+    return {
+      student: null,
+      errorResponse: NextResponse.json(
+        { error: "Sesi Portal Murid tidak valid atau telah berakhir. Silakan login kembali." },
+        { status: 401 }
+      ),
+    };
+  }
+  return { student, errorResponse: null };
 }

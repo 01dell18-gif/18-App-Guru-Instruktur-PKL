@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { pruneAuditLogs } from "./system-settings";
 
 export async function recordAuditLog(params: {
   teacherId: string;
@@ -23,6 +24,7 @@ export async function recordAuditLog(params: {
         summary: params.summary.slice(0, 500),
       },
     });
+    await pruneAuditLogs();
   } catch (err) {
     console.error("Failed to write audit log:", err);
   }

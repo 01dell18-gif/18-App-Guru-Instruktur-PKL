@@ -10,6 +10,7 @@ import {
   Download,
   Edit3,
   ExternalLink,
+  FileDown,
   KeyRound,
   Link2,
   MessageCircle,
@@ -27,6 +28,7 @@ import { CONCENTRATION_OPTIONS } from "@/lib/concentrations";
 import { buildWhatsAppHref, buildWhatsAppMessage } from "@/lib/format";
 import { ExcelImportModal } from "@/components/ExcelImportModal";
 import { BulkDeleteModal } from "@/components/BulkDeleteModal";
+import { SignaturePadField } from "@/components/SignaturePadField";
 
 interface DudiPartnerRow {
   id: string;
@@ -36,6 +38,7 @@ interface DudiPartnerRow {
   instructorName: string;
   instructorContact: string;
   concentration: string;
+  instructorSignatureUrl: string | null;
   accessToken: string;
   pinCode: string;
   failedPinAttempts: number;
@@ -84,6 +87,7 @@ export default function DudiPartnersPage() {
     instructorName: "",
     instructorContact: "",
     concentration: "",
+    instructorSignatureUrl: "",
     pinCode: "",
     teacherId: "",
   });
@@ -134,6 +138,7 @@ export default function DudiPartnersPage() {
       instructorName: "",
       instructorContact: "",
       concentration: "Desain Komunikasi Visual",
+      instructorSignatureUrl: "",
       pinCode: "",
       teacherId: defaultTeacherId,
     });
@@ -149,6 +154,7 @@ export default function DudiPartnersPage() {
       instructorName: d.instructorName,
       instructorContact: d.instructorContact ?? "",
       concentration: d.concentration ?? "",
+      instructorSignatureUrl: d.instructorSignatureUrl ?? "",
       pinCode: d.pinCode,
       teacherId: d.teacherId,
     });
@@ -203,6 +209,7 @@ export default function DudiPartnersPage() {
             instructorName: form.instructorName,
             instructorContact: form.instructorContact,
             concentration: form.concentration,
+            instructorSignatureUrl: form.instructorSignatureUrl.trim() || null,
             // Only send pinCode if actually changed so active DUDI mobile sessions aren't revoked unnecessarily
             ...(cleanedPin && cleanedPin !== editingTarget!.pinCode
               ? { pinCode: cleanedPin }
@@ -214,6 +221,7 @@ export default function DudiPartnersPage() {
             instructorName: form.instructorName,
             instructorContact: form.instructorContact,
             concentration: form.concentration,
+            instructorSignatureUrl: form.instructorSignatureUrl.trim() || null,
             pinCode: cleanedPin || undefined,
             ...(isAdminScope && form.teacherId
               ? { teacherId: form.teacherId }
@@ -604,6 +612,11 @@ export default function DudiPartnersPage() {
                           Perlu isi TP
                         </span>
                       )}
+                      {d.instructorSignatureUrl && (
+                        <span className="rounded-full bg-emerald-50 border border-emerald-300 text-emerald-900 px-2 py-0.5 text-[10px] font-semibold">
+                          ✓ TTD Instruktur
+                        </span>
+                      )}
                     </div>
                     {d.placements.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -673,6 +686,14 @@ export default function DudiPartnersPage() {
                     <Printer className="w-3.5 h-3.5 text-brand-700" />
                     Cetak TP
                   </Link>
+                  <a
+                    href={`/api/reports/dudi-rubric/${d.id}/export-word`}
+                    className="inline-flex items-center gap-1 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors"
+                    title="Unduh instrumen TP per DUDI ke Word (.doc)"
+                  >
+                    <FileDown className="w-3.5 h-3.5" />
+                    .doc
+                  </a>
                   <Link
                     href={`/dashboard/modules?dudiId=${d.id}`}
                     className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-950 px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors"
@@ -719,7 +740,7 @@ export default function DudiPartnersPage() {
       {/* Create / Edit Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-line max-w-lg w-full overflow-hidden shadow-2xl">
+          <div className="bg-white rounded-2xl border border-line max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
             <div className="h-1.5 w-full bg-accent-strip" />
             <div className="p-6 space-y-4">
               <div className="flex items-center justify-between">
@@ -873,6 +894,19 @@ export default function DudiPartnersPage() {
                       className="w-full rounded-xl border border-line px-3 py-2 text-sm font-mono tracking-widest focus:outline-none focus:border-brand-700"
                     />
                   </div>
+                </div>
+                <div>
+                  <SignaturePadField
+                    label="Tanda Tangan Digital Instruktur DUDI (Opsional)"
+                    value={form.instructorSignatureUrl}
+                    onChange={(val) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        instructorSignatureUrl: val ?? "",
+                      }))
+                    }
+                    helperText="Digunakan otomatis pada kolom tanda tangan Instruktur DUDI di Modul Ajar PKL, Daftar Nilai Akhir, dan Cetak TP per DUDI."
+                  />
                 </div>
                 {editingTarget && (
                   <p className="text-[11px] text-muted bg-canvas border border-line rounded-xl px-3 py-2">

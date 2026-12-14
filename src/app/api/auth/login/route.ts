@@ -25,9 +25,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const email = parsed.data.email.toLowerCase();
+    const identifier = parsed.data.email.toLowerCase();
     const ip = getClientIp(req);
-    const rateKey = `teacher-login:${ip}:${email}`;
+    const rateKey = `teacher-login:${ip}:${identifier}`;
     const gate = checkRateLimit(rateKey);
     if (!gate.allowed) {
       const mins = Math.max(1, Math.ceil(gate.retryAfterSeconds / 60));
@@ -42,8 +42,10 @@ export async function POST(req: Request) {
       );
     }
 
-    const teacher = await prisma.teacher.findUnique({
-      where: { email },
+    const teacher = await prisma.teacher.findFirst({
+      where: {
+        OR: [{ email: identifier }, { username: identifier }],
+      },
     });
 
     const valid = teacher

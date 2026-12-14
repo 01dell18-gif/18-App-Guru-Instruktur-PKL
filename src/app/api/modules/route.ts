@@ -9,6 +9,7 @@ import {
 import { moduleSaveSchema } from "@/lib/module-types";
 import { findProgramByConcentration } from "@/lib/concentrations";
 import { resolveTeacherBranding } from "@/lib/branding-server";
+import { getGlobalSystemSettings } from "@/lib/system-settings";
 import { formatDateShortId } from "@/lib/format";
 import { recordAuditLog } from "@/lib/audit";
 
@@ -25,7 +26,7 @@ export async function GET(req: Request) {
       : null
     : teacher.id;
 
-  const [modules, dudis, allObjectives, teacherOptions, aiCfg] =
+  const [modules, dudis, allObjectives, teacherOptions, aiCfg, sysSettings] =
     await Promise.all([
       prisma.teachingModule.findMany({
         where: scopeTeacherId ? { teacherId: scopeTeacherId } : undefined,
@@ -51,6 +52,7 @@ export async function GET(req: Request) {
               id: true,
               name: true,
               nip: true,
+              signatureUrl: true,
               schoolName: true,
               schoolAddress: true,
               assessmentConfig: true,
@@ -93,6 +95,7 @@ export async function GET(req: Request) {
           })
         : Promise.resolve([]),
       getEffectiveAiConfig(),
+      getGlobalSystemSettings(),
     ]);
 
   const brandingCache = new Map<string, string>();
@@ -141,15 +144,23 @@ export async function GET(req: Request) {
         teacherId: d.teacherId,
         teacherName: d.teacher.name,
         teacherNip: d.teacher.nip,
-        schoolName: d.teacher.schoolName,
-        schoolAddress: d.teacher.schoolAddress,
-        academicYear: d.teacher.assessmentConfig?.academicYear ?? "2026/2027",
-        cityName: d.teacher.assessmentConfig?.cityName ?? "Klungkung",
+        teacherSignatureUrl: d.teacher.signatureUrl ?? null,
+        schoolName: sysSettings.schoolName || d.teacher.schoolName,
+        schoolAddress: sysSettings.schoolAddress || d.teacher.schoolAddress,
+        academicYear:
+          sysSettings.academicYear ||
+          d.teacher.assessmentConfig?.academicYear ||
+          "2026/2027",
+        cityName:
+          sysSettings.cityName || d.teacher.assessmentConfig?.cityName || "Klungkung",
+        headmasterName: sysSettings.headmasterName,
+        headmasterNip: sysSettings.headmasterNip,
         kkm: Math.round(d.teacher.assessmentConfig?.minPassingScore ?? 70),
         letterheadUrl,
         name: d.name,
         address: d.address,
         instructorName: d.instructorName,
+        instructorSignatureUrl: d.instructorSignatureUrl ?? null,
         concentration: primaryConc,
         sectorLabel: displayConc.sectorLabel,
         programKeahlian: primaryProg,

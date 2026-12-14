@@ -48,15 +48,19 @@ interface DudiModuleOption {
   teacherId: string;
   teacherName: string;
   teacherNip: string;
+  teacherSignatureUrl?: string | null;
   schoolName: string;
   schoolAddress: string;
   academicYear: string;
   cityName: string;
+  headmasterName?: string;
+  headmasterNip?: string;
   kkm: number;
   letterheadUrl: string;
   name: string;
   address: string;
   instructorName: string;
+  instructorSignatureUrl?: string | null;
   concentration: string;
   sectorLabel?: string;
   programKeahlian: string;
@@ -635,9 +639,13 @@ export default function ModulesPage() {
       schoolAddress: dudiMeta?.schoolAddress || "",
       teacherName: dudiMeta?.teacherName || "Guru Pembimbing PKL",
       teacherNip: dudiMeta?.teacherNip || "",
+      teacherSignatureUrl: dudiMeta?.teacherSignatureUrl ?? null,
       dudiName: dudiMeta?.name || "Mitra Dunia Kerja",
       dudiAddress: dudiMeta?.address || "",
       instructorName: dudiMeta?.instructorName || "Instruktur DUDI",
+      instructorSignatureUrl: dudiMeta?.instructorSignatureUrl ?? null,
+      headmasterName: dudiMeta?.headmasterName || draft.content.headmasterName,
+      headmasterNip: dudiMeta?.headmasterNip || draft.content.headmasterNip,
       academicYear: dudiMeta?.academicYear || "2026/2027",
       cityName: dudiMeta?.cityName || "Klungkung",
       kkm: dudiMeta?.kkm ?? 70,

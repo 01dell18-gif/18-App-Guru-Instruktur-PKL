@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getTeacherSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { resolveTeacherBranding } from "@/lib/branding-server";
+import { getGlobalSystemSettings } from "@/lib/system-settings";
 import { teachingModuleContentSchema } from "@/lib/module-types";
 import { ModulePrintClient } from "@/components/ModulePrintClient";
 
@@ -41,7 +42,10 @@ export default async function ModuleReportPage({
   }
 
   const cfg = mod.teacher.assessmentConfig;
-  const branding = await resolveTeacherBranding(cfg);
+  const [branding, sysSettings] = await Promise.all([
+    resolveTeacherBranding(cfg),
+    getGlobalSystemSettings(),
+  ]);
 
   return (
     <ModulePrintClient
@@ -56,15 +60,20 @@ export default async function ModuleReportPage({
         sourceMode: mod.sourceMode === "AI_GEMINI" ? "AI_GEMINI" : "TEMPLATE",
         aiModelUsed: mod.aiModelUsed,
         updatedAtIso: mod.updatedAt.toISOString(),
-        schoolName: mod.teacher.schoolName,
-        schoolAddress: mod.teacher.schoolAddress,
+        schoolName: sysSettings.schoolName || mod.teacher.schoolName,
+        schoolAddress: sysSettings.schoolAddress || mod.teacher.schoolAddress,
         teacherName: mod.teacher.name,
         teacherNip: mod.teacher.nip,
+        teacherSignatureUrl: mod.teacher.signatureUrl,
         dudiName: mod.dudi.name,
         dudiAddress: mod.dudi.address,
         instructorName: mod.dudi.instructorName,
-        academicYear: cfg?.academicYear ?? "2026/2027",
-        cityName: cfg?.cityName ?? "Klungkung",
+        instructorSignatureUrl: mod.dudi.instructorSignatureUrl,
+        headmasterName: sysSettings.headmasterName || parsedContent.headmasterName,
+        headmasterNip: sysSettings.headmasterNip || parsedContent.headmasterNip,
+        academicYear:
+          sysSettings.academicYear || cfg?.academicYear || "2026/2027",
+        cityName: sysSettings.cityName || cfg?.cityName || "Klungkung",
         kkm: Math.round(cfg?.minPassingScore ?? 70),
         letterheadUrl: branding.letterheadUrl,
         content: parsedContent,

@@ -19,7 +19,7 @@ function buildBankTeacherObjectives(prefix: string): PresetLearningObjective[] {
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 25–27",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Murid yang mendapat predikat Belum Kompeten akan diberikan penguatan karakter, kedisiplinan, serta pembimbingan intensif dalam penyusunan dokumentasi dan pelaporan selama masa PKL berlangsung.",
       indicators: [
@@ -44,6 +44,21 @@ function buildBankTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Mematuhi seluruh peraturan tempat PKL (jam kerja bank, standar grooming/berpakaian, kode etik bankir, kerahasiaan bank) serta menjaga nama baik sekolah.",
         },
         {
+          category: "Ketepatan Tenggat",
+          description:
+            "Menyelesaikan seluruh penugasan administrasi perbankan serta pelaporan berkala kepada sekolah dan DUDI tepat waktu sesuai jadwal.",
+        },
+        {
+          category: "Respon Evaluasi",
+          description:
+            "Menerima arahan koreksi prosedur layanan nasabah maupun pencatatan transaksi dari instruktur secara profesional dan segera memperbaikinya.",
+        },
+        {
+          category: "Validasi Logbook",
+          description:
+            "Memastikan jurnal kegiatan harian tervalidasi berkala oleh pembimbing/instruktur lembaga keuangan tanpa pelanggaran kerahasiaan data.",
+        },
+        {
           category: "Laporan PKL",
           description:
             "Menyelesaikan laporan PKL dengan menggunakan data alur prosedur, pengalaman kerja, dan hasil pengamatan operasional selama di bank sebagai bahan laporan atau presentasi.",
@@ -55,11 +70,11 @@ function buildBankTeacherObjectives(prefix: string): PresetLearningObjective[] {
       title:
         "Menjelaskan alur bisnis operasional bank dan proses kerja pada masing-masing bidang kerjanya di tempat PKL melalui laporan atau presentasi hasil observasi.",
       description:
-        "Asesmen oleh Guru Pembimbing PKL saat presentasi observasi alur bisnis perbankan, peluang wirausaha keuangan, dan refleksi akhir (Verbatim Panduan BANK 2026 Hal. 26 No. 6–8).",
+        "Asesmen oleh Guru Pembimbing PKL saat presentasi observasi alur bisnis perbankan, peluang wirausaha keuangan, dan refleksi akhir (Diperluas 8 indikator dari Panduan BANK 2026 Hal. 25–27).",
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 26–27",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Wajib melengkapi bahan laporan/paparan observasi alur bisnis operasional bank serta analisis peluang usaha layanan keuangan dan mengulang presentasi bersama guru pembimbing.",
       indicators: [
@@ -69,9 +84,34 @@ function buildBankTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Menjelaskan alur bisnis operasional perbankan (penghimpunan dana, penyaluran kredit, dan layanan jasa) serta proses kerja pada unit kerjanya mulai dari pelayanan nasabah di front office hingga penyelesaian/pengarsipan di back office.",
         },
         {
+          category: "Struktur & Tata Kelola",
+          description:
+            "Menguraikan pembagian peran antara front office (CS/Teller), bagian kredit (AO), dan back office serta kepatuhan KYC/APU-PPT.",
+        },
+        {
+          category: "SOP & Mitigasi Risiko",
+          description:
+            "Menjelaskan SOP verifikasi dokumen, manajemen antrean/layanan prima, dan mitigasi risiko kesalahan transaksi di lembaga keuangan.",
+        },
+        {
+          category: "Digitalisasi Layanan",
+          description:
+            "Mengidentifikasi pemanfaatan sistem inti perbankan (core banking), layanan digital, dan kanal QRIS/mobile banking di tempat PKL.",
+        },
+        {
           category: "Kewirausahaan Keuangan",
           description:
             "Mengidentifikasi peluang usaha di bidang layanan keuangan dan perbankan (misal: keagenan Laku Pandai/BRILink/Agen46, mitra akuisisi QRIS UMKM, jasa pembukuan usaha mikro, atau edukator literasi finansial) dengan alasan logis serta mempresentasikan ide wirausaha dengan komunikasi yang jelas.",
+        },
+        {
+          category: "Sistematika Laporan",
+          description:
+            "Menyusun laporan observasi dan bahan presentasi secara runtut, akurat secara istilah perbankan, bebas data rahasia nasabah, dan rapi.",
+        },
+        {
+          category: "Komunikasi Presentasi",
+          description:
+            "Menyampaikan presentasi dengan artikulasi jelas, percaya diri, serta mampu menjawab pertanyaan teknis/studi kasus guru pembimbing secara tepat.",
         },
         {
           category: "Refleksi Pembelajaran",
@@ -102,7 +142,7 @@ function buildAkTeacherObjectives(prefix: string): PresetLearningObjective[] {
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 24–25",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Murid yang mendapat predikat Belum Kompeten akan diberikan penguatan karakter kedisiplinan, pembimbingan penyusunan ulang laporan observasi, serta pendampingan intensif oleh guru pembimbing selama masa PKL.",
       indicators: [
@@ -127,6 +167,21 @@ function buildAkTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Mematuhi seluruh tata tertib tempat PKL (jam kerja, standar kerapihan berpakaian kantor, etika profesi, dan kerahasiaan data) serta menjaga nama baik sekolah.",
         },
         {
+          category: "Ketepatan Waktu & Audit",
+          description:
+            "Menyelesaikan rekap dokumen akuntansi, kertas kerja, serta laporan tugas pembimbingan tepat waktu dan rapi untuk ditelusuri.",
+        },
+        {
+          category: "Tindak Lanjut Koreksi",
+          description:
+            "Menerima umpan balik koreksi penjurnalan atau rekonsiliasi dari instruktur dan guru pembimbing dengan terbuka lalu menuntaskan perbaikannya.",
+        },
+        {
+          category: "Validasi Logbook",
+          description:
+            "Memastikan entri logbook harian memperoleh konfirmasi berkala tanpa membocorkan data finansial rahasia milik klien/perusahaan.",
+        },
+        {
           category: "Laporan PKL",
           description:
             "Menyelesaikan laporan PKL tepat waktu dengan menggunakan alur sistem, pengalaman kerja, dan hasil pengamatan selama PKL (tanpa melanggar NDA klien) sebagai bahan laporan dan presentasi.",
@@ -138,11 +193,11 @@ function buildAkTeacherObjectives(prefix: string): PresetLearningObjective[] {
       title:
         "Menjelaskan alur bisnis Kantor Jasa Akuntan (KJA)/perusahaan dan proses kerja pada masing-masing bidang kerjanya di tempat PKL melalui laporan atau presentasi hasil observasi.",
       description:
-        "Asesmen oleh Guru Pembimbing PKL saat sidang/presentasi observasi alur bisnis akuntansi, peluang jasa profesional, dan refleksi akhir (Verbatim Panduan AK 2026 Hal. 24 No. 6–8).",
+        "Asesmen oleh Guru Pembimbing PKL saat sidang/presentasi observasi alur bisnis akuntansi, peluang jasa profesional, dan refleksi akhir (Diperluas 8 indikator dari Panduan AK 2026 Hal. 24–25).",
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 24–25",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Wajib merevisi paparan observasi siklus akuntansi dan peluang usaha jasa pembukuan/pajak lalu mengulang presentasi bersama guru pembimbing.",
       indicators: [
@@ -152,9 +207,34 @@ function buildAkTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Menjelaskan secara runtut alur pekerjaan pada divisi akuntansi/KJA/KAP mulai dari penerimaan dokumen sumber, penjurnalan di sistem ERP, rekonsiliasi, hingga pelaporan keuangan dan pajak kepada supervisor.",
         },
         {
+          category: "Struktur Pengendalian Internal",
+          description:
+            "Menjelaskan pemisahan tugas (segregation of duties), prosedur verifikasi bukti transaksi, dan struktur organisasi unit keuangan di tempat PKL.",
+        },
+        {
+          category: "Kepatuhan Standar & Pajak",
+          description:
+            "Menguraikan penerapan prinsip akuntansi (SAK/SAP) dan kewajiban kepatuhan perpajakan yang diamati pada objek kerja di DUDI.",
+        },
+        {
+          category: "Perangkat Lunak Akuntansi",
+          description:
+            "Menjelaskan alur penggunaan aplikasi pembukuan, spreadsheet, atau portal perpajakan elektronik yang diterapkan di tempat PKL.",
+        },
+        {
           category: "Kewirausahaan Jasa Akuntansi",
           description:
             "Mengidentifikasi peluang usaha/jasa profesional di bidang akuntansi (seperti jasa pembukuan UMKM digital, asistensi administrasi pajak, atau implementasi aplikasi POS/akuntansi) dengan alasan logis dan mempresentasikan ide wirausaha dengan komunikasi yang jelas.",
+        },
+        {
+          category: "Sistematika Laporan",
+          description:
+            "Menyusun laporan PKL dan bahan paparan presentasi secara sistematis, lugas, dan menjaga kerahasiaan angka bisnis asli klien.",
+        },
+        {
+          category: "Komunikasi Sidang PKL",
+          description:
+            "Memaparkan hasil observasi dengan komunikasi yang jelas serta mampu menjawab pertanyaan guru pembimbing mengenai alur siklus akuntansi.",
         },
         {
           category: "Refleksi Pembelajaran",
@@ -185,7 +265,7 @@ function buildBdTeacherObjectives(prefix: string): PresetLearningObjective[] {
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 24–25",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Murid yang mendapat predikat belum kompeten akan diberikan penguatan karakter, etika komunikasi bisnis, dan pembimbingan intensif oleh guru pembimbing selama masa PKL berlangsung.",
       indicators: [
@@ -210,6 +290,21 @@ function buildBdTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Mematuhi aturan tempat PKL (jam kerja, kerapian berpakaian, etika komunikasi digital, NDA) dan menjaga nama baik sekolah.",
         },
         {
+          category: "Ketepatan Jadwal Publikasi",
+          description:
+            "Menyelesaikan aset kampanye, kalender konten, serta tugas pelaporan sekolah dan DUDI tepat waktu sesuai jadwal tayang.",
+        },
+        {
+          category: "Responsif Terhadap Revisi",
+          description:
+            "Menerima arahan revisi copywriting, desain katalog, atau strategi promosi secara kooperatif lalu menindaklanjutinya dengan cepat.",
+        },
+        {
+          category: "Validasi Logbook & Bukti",
+          description:
+            "Melampirkan bukti aktivitas kerja digital (tanpa membocorkan data akun/akses internal) dan mengonfirmasikan jurnal kepada instruktur.",
+        },
+        {
           category: "Laporan & Portofolio",
           description:
             "Menyelesaikan laporan PKL dan menggunakan data analitik, portofolio konten, pengalaman, serta hasil pengamatan selama PKL sebagai bahan laporan atau presentasi.",
@@ -221,11 +316,11 @@ function buildBdTeacherObjectives(prefix: string): PresetLearningObjective[] {
       title:
         "Menjelaskan alur bisnis perusahaan/agensi digital dan proses kerja pada masing-masing bidang kerjanya di tempat PKL melalui laporan atau presentasi hasil observasi.",
       description:
-        "Asesmen oleh Guru Pembimbing PKL saat presentasi observasi alur pemasaran digital/e-commerce, peluang wirausaha digital, dan refleksi akhir (Verbatim Panduan BD 2026 Hal. 24 No. 6–8).",
+        "Asesmen oleh Guru Pembimbing PKL saat presentasi observasi alur pemasaran digital/e-commerce, peluang wirausaha digital, dan refleksi akhir (Diperluas 8 indikator dari Panduan BD 2026 Hal. 24–26).",
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 24–26",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Wajib melengkapi bahan laporan/presentasi alur bisnis digital serta analisis peluang wirausaha daring dan mengulang pemaparan bersama guru pembimbing.",
       indicators: [
@@ -235,9 +330,34 @@ function buildBdTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Menjelaskan alur pekerjaan pada divisi pemasaran digital / e-commerce mulai dari penerimaan client/product brief, riset pasar, produksi konten, publikasi, hingga pelaporan metrik performa kepada supervisor.",
         },
         {
+          category: "Struktur Tim & Peran",
+          description:
+            "Menguraikan struktur tim bisnis digital (content creator, advertiser, CS marketplace, admin operasional) serta alur komunikasinya.",
+        },
+        {
+          category: "Analisis Funnel & Metrik",
+          description:
+            "Menjelaskan indikator performa digital (reach, CTR, konversi, ROAS, atau SLA pemrosesan order) yang diterapkan di tempat PKL.",
+        },
+        {
+          category: "Ekosistem Tools Digital",
+          description:
+            "Menjelaskan platform e-commerce, analitik web/sosial media, dan alat otomasi operasional yang dimanfaatkan selama PKL.",
+        },
+        {
           category: "Kewirausahaan Digital",
           description:
             "Mengidentifikasi peluang usaha di bidang bisnis digital (seperti agensi manajemen media sosial, affiliate marketing, jasa foto/video katalog, atau toko daring mandiri) dengan alasan logis dan mempresentasikan ide wirausaha dengan komunikasi yang jelas.",
+        },
+        {
+          category: "Sistematika Laporan",
+          description:
+            "Menyusun laporan observasi PKL dan dek presentasi terstruktur berbasis data metrik umum tanpa melanggar NDA mitra DUDI.",
+        },
+        {
+          category: "Komunikasi Presentasi",
+          description:
+            "Menyampaikan presentasi hasil observasi dengan komunikasi persuasif, jelas, dan mampu menjawab pertanyaan evaluasi dengan tepat.",
         },
         {
           category: "Refleksi Pembelajaran",
@@ -268,7 +388,7 @@ function buildMpTeacherObjectives(prefix: string): PresetLearningObjective[] {
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 23–24",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Murid yang mendapat predikat belum kompeten akan diberikan penguatan karakter dan pembimbingan intensif selama PKL.",
       indicators: [
@@ -293,6 +413,21 @@ function buildMpTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Mematuhi aturan tempat PKL (jam kerja, berpakaian/grooming, etika kantor) dan menjaga nama baik sekolah.",
         },
         {
+          category: "Ketepatan Layanan & Tugas",
+          description:
+            "Menyelesaikan pekerjaan kesekretariatan/kearsipan dan pelaporan berkala kepada sekolah maupun DUDI tepat pada waktunya.",
+        },
+        {
+          category: "Sikap Terhadap Evaluasi",
+          description:
+            "Menerima arahan perbaikan tata naskah dinas, etiket layanan tamu, atau sistem arsip secara sopan lalu segera memperbaikinya.",
+        },
+        {
+          category: "Validasi Logbook Kantor",
+          description:
+            "Menjaga kerahasiaan dokumen instansi sambil memastikan jurnal kegiatan PKL mendapat verifikasi rutin instruktur/supervisor.",
+        },
+        {
           category: "Laporan PKL",
           description:
             "Menyelesaikan laporan PKL dan menggunakan data, pengalaman, dan hasil pengamatan selama PKL sebagai bahan laporan atau presentasi.",
@@ -304,11 +439,11 @@ function buildMpTeacherObjectives(prefix: string): PresetLearningObjective[] {
       title:
         "Menjelaskan alur bisnis perusahaan/instansi dan proses kerja pada masing-masing bidang kerjanya di tempat PKL melalui laporan atau presentasi hasil observasi.",
       description:
-        "Asesmen oleh Guru Pembimbing PKL saat presentasi observasi tata kelola dokumen, peluang usaha layanan perkantoran, dan refleksi akhir (Verbatim Panduan MP 2026 Hal. 23 No. 6–8).",
+        "Asesmen oleh Guru Pembimbing PKL saat presentasi observasi tata kelola dokumen, peluang usaha layanan perkantoran, dan refleksi akhir (Diperluas 8 indikator dari Panduan MP 2026 Hal. 23–24).",
       assessorRole: "TEACHER",
       weight: 1.5,
       sourcePage: "Hal. 23–24",
-      isVerbatim: true,
+      isVerbatim: false,
       defaultFollowUp:
         "Wajib menyempurnakan laporan observasi alur pengelolaan dokumen/layanan instansi dan mengulang presentasi bersama guru pembimbing.",
       indicators: [
@@ -318,9 +453,34 @@ function buildMpTeacherObjectives(prefix: string): PresetLearningObjective[] {
             "Menjelaskan alur pekerjaan pada divisi administrasi/pengelolaan dokumen di perusahaan mulai dari penerimaan surat/disposisi hingga distribusi dan pengarsipan digital/fisik kepada pimpinan unit.",
         },
         {
+          category: "Struktur Organisasi Unit",
+          description:
+            "Memetakan struktur organisasi, fungsi kesekretariatan/front-office, dan alur koordinasi antarunit kerja di tempat PKL.",
+        },
+        {
+          category: "SOP Tata Naskah & Arsip",
+          description:
+            "Menjelaskan SOP pencatatan surat, klasifikasi arsip aktif/inaktif, serta standar layanan prima dan K3LH perkantoran.",
+        },
+        {
+          category: "Otomasi Perkantoran",
+          description:
+            "Menguraikan aplikasi persuratan elektronik (e-office), manajemen dokumen cloud, dan peralatan kantor yang digunakan di DUDI.",
+        },
+        {
           category: "Kewirausahaan Perkantoran",
           description:
             "Mengidentifikasi peluang usaha di bidang manajemen perkantoran khususnya layanan administrasi dan manajemen dokumen dengan alasan logis dan mempresentasikan ide wirausaha dengan komunikasi yang jelas.",
+        },
+        {
+          category: "Sistematika Laporan",
+          description:
+            "Menyusun laporan PKL dan salindia presentasi dengan tata bahasa Indonesia baku, sistematis, dan tanpa melanggar kerahasiaan instansi.",
+        },
+        {
+          category: "Komunikasi & Tanya Jawab",
+          description:
+            "Mempresentasikan hasil observasi dengan sikap profesional, jelas, serta mampu menjawab pertanyaan evaluasi dengan argumentasi runtut.",
         },
         {
           category: "Refleksi Pembelajaran",
@@ -426,6 +586,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             description:
               "Menjaga kerahasiaan data, saldo, PIN, dan informasi rekening nasabah serta kebersihan area meja layanan (clean desk policy).",
           },
+          {
+            category: "Ketepatan Verifikasi & Validasi",
+            description:
+              "Melaksanakan pengecekan ulang kelengkapan tanda tangan nasabah, validitas e-KTP, dan keakuratan nominal sebelum transaksi diproses.",
+          },
+          {
+            category: "Etika Grooming & Sikap Prima",
+            description:
+              "Menerapkan standar penampilan kerja perbankan (grooming), sikap sigap, senyum-sapa-salam, dan manajemen antrean nasabah secara konsisten.",
+          },
         ],
       },
       {
@@ -490,6 +660,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             category: "Kolaborasi & Kepatuhan",
             description:
               "Bekerja sama dengan tim frontliner/supervisor dan menerapkan prosedur dual control serta K3LH ruang kerja kantor.",
+          },
+          {
+            category: "Rekonsiliasi & Verifikasi Warkat",
+            description:
+              "Melakukan pencocokan jumlah fisik warkat transaksi harian dengan daftar mutasi sistem guna mencegah selisih pembukuan end-of-day.",
+          },
+          {
+            category: "Pengarsipan Tertib & Aman",
+            description:
+              "Menyimpan berkas register warkat dan dokumen layanan e-channel ke dalam ordner terindeks di ruang arsip terkunci sesuai retensi dokumen.",
           },
         ],
       },
@@ -573,6 +753,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             description:
               "Menjaga kerahasiaan data nasabah, bekerja jujur tanpa merekayasa catatan, dan mematuhi instruksi supervisor.",
           },
+          {
+            category: "Ketelitian Penghitungan Kas",
+            description:
+              "Memastikan keakuratan penghitungan fisik uang tunai/bilyet simpanan dan keaslian uang sesuai prinsip kehati-hatian BPR/BPRS.",
+          },
+          {
+            category: "Standar Layanan & Clean Desk",
+            description:
+              "Menerapkan standar grooming, komunikasi ramah kepada nasabah mikro/UMKM, dan menjaga meja layanan tetap rapi serta aman.",
+          },
         ],
       },
       {
@@ -637,6 +827,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             category: "Keamanan & Kerapian Arsip",
             description:
               "Mematuhi aturan akses ruang arsip/vault (dual control), menjaga kerahasiaan berkas debitur, dan menerapkan 5R.",
+          },
+          {
+            category: "Kelengkapan Berkas Agunan",
+            description:
+              "Memeriksa kelengkapan daftar periksa (checklist) berkas permohonan kredit, identitas debitur/pasangan, dan salinan bukti kepemilikan agunan.",
+          },
+          {
+            category: "Pelaporan Progres AO",
+            description:
+              "Membantu menyusun rekapitulasi tindak lanjut survei/kolektibilitas angsuran secara objektif untuk dilaporkan kepada kepala bagian kredit.",
           },
         ],
       },
@@ -720,6 +920,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             description:
               "Menjaga kerahasiaan data simpanan/pinjaman anggota serta bersikap jujur, disiplin, dan bertanggung jawab.",
           },
+          {
+            category: "Akurasi Slip & Buku Anggota",
+            description:
+              "Memastikan kesesuaian nominal pada bukti setoran, buku simpanan anggota, dan catatan mutasi kas harian koperasi/LKM.",
+          },
+          {
+            category: "Edukasi & Komunikasi Ramah",
+            description:
+              "Memberikan informasi syarat keanggotaan serta jadwal simpanan secara jelas, santun, dan sesuai SOP lembaga.",
+          },
         ],
       },
       {
@@ -784,6 +994,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             category: "Kerapian & K3LH Kantor",
             description:
               "Menjaga kerapian ruang layanan/arsip (5R), menyimpan dokumen sensitif di lemari terkunci, dan bekerja kolaboratif.",
+          },
+          {
+            category: "Ketelitian Jadwal Angsuran",
+            description:
+              "Melakukan pemutakhiran daftar jatuh tempo angsuran anggota secara akurat untuk memudahkan pemantauan kolektibilitas oleh pengurus.",
+          },
+          {
+            category: "Kepatuhan Pencatatan & K3",
+            description:
+              "Memastikan buku register pinjaman bebas koreksi tidak sah serta mematuhi keamanan perangkat komputer/kas selama bekerja.",
           },
         ],
       },
@@ -870,6 +1090,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             description:
               "Menjaga kerahasiaan data keuangan klien (NDA) dan melakukan pencadangan (backup) file kerja secara disiplin.",
           },
+          {
+            category: "Telusur Bukti (Audit Trail)",
+            description:
+              "Memberi nomor referensi/indeks silang yang rapi pada setiap jurnal dan lampiran bukti transaksi agar mudah ditelusuri auditor.",
+          },
+          {
+            category: "Pengecekan Neraca & K3 Kantor",
+            description:
+              "Memverifikasi keseimbangan debit-kredit neraca saldo pasca-penyesuaian sebelum diserahkan ke supervisor serta menerapkan ergonomi/5R kantor.",
+          },
         ],
       },
       {
@@ -934,6 +1164,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             category: "Integritas & Komunikasi",
             description:
               "Melaporkan setiap kejanggalan/kekurangan bukti secara objektif kepada auditor/konsultan senior dan bekerja sesuai tenggat.",
+          },
+          {
+            category: "Ketelitian Ekualisasi Pajak",
+            description:
+              "Memeriksa konsistensi antara DPP pada pembukuan komersial dengan draf rekap faktur pajak/bukti potong agar meminimalkan selisih.",
+          },
+          {
+            category: "Kerapian Pengindeksan KKP",
+            description:
+              "Menyusun Kertas Kerja Pemeriksaan (KKP) dan lampiran dokumen pendukung secara sistematis, lengkap indeks, dan aman dari kehilangan data.",
           },
         ],
       },
@@ -1017,6 +1257,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             description:
               "Bekerja teliti, jujur, mematuhi tenggat pembayaran/penagihan, serta menjaga kerahasiaan data transaksi perusahaan.",
           },
+          {
+            category: "Pengecekan Otorisasi Voucher",
+            description:
+              "Memastikan seluruh bukti pengeluaran kas kecil dan tagihan AP/AR telah ditandatangani pejabat berwenang sebelum dicatat ke sistem.",
+          },
+          {
+            category: "Rekonsiliasi Saldo & 5R",
+            description:
+              "Melakukan pencocokan saldo fisik kas kecil dan mutasi mutakhir setiap akhir periode kerja serta menjaga kerapian arsip dokumen.",
+          },
         ],
       },
       {
@@ -1081,6 +1331,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             category: "Disiplin & K3LH",
             description:
               "Menerapkan 5R di meja kerja/area gudang saat opname serta berkomunikasi sopan lintas divisi (gudang, pembelian, HR).",
+          },
+          {
+            category: "Validasi Kartu Stok & Aset",
+            description:
+              "Memverifikasi kesesuaian kartu stok persediaan dan label inventaris aset tetap terhadap catatan sistem sebelum posting ke buku besar.",
+          },
+          {
+            category: "Keselamatan & Kerahasiaan Data",
+            description:
+              "Mematuhi prosedur K3LH saat melakukan stok opname gudang dan menjaga kerahasiaan data biaya/penggajian perusahaan.",
           },
         ],
       },
@@ -1164,6 +1424,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             description:
               "Menjaga integritas, kerahasiaan dokumen keuangan negara/lembaga, serta disiplin jam kerja dan etika pelayanan.",
           },
+          {
+            category: "Akurasi Klasifikasi Akun Belanja",
+            description:
+              "Memeriksa ketepatan kode rekening/sub-kegiatan dan kewajaran bukti dukung kuitansi/nota pada berkas SPJ sebelum diverifikasi.",
+          },
+          {
+            category: "Pengarsipan Berkas SPJ Tertib",
+            description:
+              "Menata bundel SPJ dan bukti setor pajak ke dalam arsip kronologis berindeks sesuai regulasi pemeriksaan instansi.",
+          },
         ],
       },
       {
@@ -1228,6 +1498,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             category: "Kolaborasi & K3LH",
             description:
               "Berkomunikasi santun dengan unit kerja/bendahara pembantu dan menjaga kerapian serta keselamatan ruang kerja.",
+          },
+          {
+            category: "Validasi Rekap Realisasi & Aset",
+            description:
+              "Melakukan cek silang angka realisasi anggaran dan mutasi aset antar-dokumen laporan sebelum diserahkan kepada pejabat penatausahaan.",
+          },
+          {
+            category: "Backup Data & Kepatuhan Jadwal",
+            description:
+              "Menyelesaikan input transaksi aplikasi keuangan tepat waktu sebelum batas pelaporan bulanan serta mencadangkan berkas kerja secara aman.",
           },
         ],
       },
@@ -1314,6 +1594,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             description:
               "Mengunggah atau menjadwalkan konten sesuai jam tayang, tagar relevan, dan pengecekan ulang bebas typo.",
           },
+          {
+            category: "Konsistensi Brand & Hak Cipta",
+            description:
+              "Memastikan palet warna, tipografi, tone of voice, serta musik/aset visual kampanye bebas pelanggaran hak cipta dan sesuai brand guideline.",
+          },
+          {
+            category: "Backup Aset & Dokumentasi Klien",
+            description:
+              "Menyimpan master file desain, video raw, dan kalender konten di cloud folder agensi agar mudah diaudit oleh tim maupun klien.",
+          },
         ],
       },
       {
@@ -1378,6 +1668,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             category: "Komunikasi & Tenggat",
             description:
               "Mempresentasikan progres kampanye secara jujur kepada tim agensi dan menyelesaikan tugas sesuai deadline.",
+          },
+          {
+            category: "Verifikasi Pixel & Tracking Link",
+            description:
+              "Memastikan UTM parameter, pixel/conversion event, dan tautan tujuan iklan berfungsi normal sebelum kampanye dijalankan.",
+          },
+          {
+            category: "Kepatuhan Kebijakan Iklan & NDA",
+            description:
+              "Mematuhi pedoman komunitas/kebijakan periklanan platform serta menjaga kerahasiaan data anggaran dan akun bisnis klien.",
           },
         ],
       },
@@ -1461,6 +1761,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             description:
               "Mencatat statistik kunjungan, tingkat konversi, produk terlaris, dan skor kesehatan toko secara berkala.",
           },
+          {
+            category: "Akurasi Harga, Stok & Promo",
+            description:
+              "Memastikan harga jual, masa aktif voucher/flash sale, serta ketersediaan varian SKU marketplace selalu sinkron dengan data gudang.",
+          },
+          {
+            category: "Kualitas Foto & Deskripsi SEO",
+            description:
+              "Melakukan pemeriksaan ulang kejernihan foto utama, kelengkapan spesifikasi produk, serta kata kunci judul sesuai kebijakan marketplace.",
+          },
         ],
       },
       {
@@ -1525,6 +1835,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             category: "Evaluasi Sesi Live",
             description:
               "Merekap data penonton, durasi tonton, jumlah pesanan, dan GMV pasca-live untuk dilaporkan ke supervisor.",
+          },
+          {
+            category: "Etika Respon Cepat & Eskalasi",
+            description:
+              "Menjawab pertanyaan atau komplain pelanggan dengan bahasa empatik, sesuai SLA waktu balas toko, serta mengeskalasikan kasus retur berat ke supervisor.",
+          },
+          {
+            category: "Kerapian Set Studio & K3 Listrik",
+            description:
+              "Memeriksa keamanan kabel lampu/ringlight sebelum siaran live serta merapikan produk display dan peralatan studio setelah selesai.",
           },
         ],
       },
@@ -1608,6 +1928,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             description:
               "Menjaga kebersihan area packing, keamanan alat potong (cutter/tape dispenser), serta ketepatan waktu cut-off pengiriman.",
           },
+          {
+            category: "Verifikasi Barcode & Resi Ganda",
+            description:
+              "Melakukan pemindaian barcode/pencocokan nomor resi dan daftar item sebelum paket disegel guna mencegah kesalahan pengiriman (wrong item).",
+          },
+          {
+            category: "Standar Keamanan Paket & Bukti",
+            description:
+              "Mendokumentasikan foto/video proses packing untuk produk rentan rusak (fragile) dan menjaga keutuhan segel kemasan hingga diserahkan ke kurir.",
+          },
         ],
       },
       {
@@ -1672,6 +2002,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             category: "Etika & Privasi Data",
             description:
               "Menjaga kerahasiaan nomor kontak/alamat pelanggan dan bekerja sama harmonis dengan tim toko/gudang.",
+          },
+          {
+            category: "Sinkronisasi Promo Offline-Online",
+            description:
+              "Memastikan ketersediaan stok etalase toko dan informasi promo lintas kanal (toko fisik, WhatsApp Business, marketplace) tersampaikan konsisten.",
+          },
+          {
+            category: "Tertib Pencatatan Lead & Feedback",
+            description:
+              "Merekap data umpan balik pelanggan maupun prospek pembeli pada CRM secara akurat untuk mendukung tindak lanjut penjualan.",
           },
         ],
       },
@@ -1758,6 +2098,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             description:
               "Menjaga kerahasiaan informasi tamu/pimpinan, kebersihan meja resepsionis (5R), serta keselamatan ruang kerja.",
           },
+          {
+            category: "Buku Tamu & Penerusan Pesan",
+            description:
+              "Mencatat identitas tamu, keperluan, jam masuk/keluar, serta meneruskan pesan masuk kepada pejabat tujuan secara lengkap dan tepat waktu.",
+          },
+          {
+            category: "Kesiapan Ruang & Perlengkapan Rapat",
+            description:
+              "Memeriksa kesiapan perangkat presentasi (proyektor/audio/konsumsi/daftar hadir) serta merapikan kembali ruang rapat setelah digunakan.",
+          },
         ],
       },
       {
@@ -1822,6 +2172,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             category: "Ketelitian & Kolaborasi",
             description:
               "Menyelesaikan pekerjaan tepat waktu, memeriksa ulang dokumen sebelum distribusi, dan bekerja sama lintas unit.",
+          },
+          {
+            category: "Ketelitian Penomoran & Indeks Arsip",
+            description:
+              "Memastikan penomoran surat keluar, kartu kendali, serta kode klasifikasi map arsip digital/fisik sesuai standar tata kelola korporasi.",
+          },
+          {
+            category: "Kepatuhan Retensi & K3 Perkantoran",
+            description:
+              "Memilah dokumen aktif/inaktif sesuai jadwal retensi, menjaga keamanan mesin penghancur/printer, dan menerapkan ergonomi kerja kantor.",
           },
         ],
       },
@@ -1905,6 +2265,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             description:
               "Membedakan penanganan surat biasa, penting, dan rahasia serta tidak menyebarkan dokumen dinas ke pihak luar.",
           },
+          {
+            category: "Verifikasi Tata Naskah Dinas",
+            description:
+              "Memeriksa kelengkapan kop dinas, nomor surat, lampiran, dan paraf hierarki sebelum naskah diajukan untuk tanda tangan pimpinan.",
+          },
+          {
+            category: "Pencatatan Disposisi & Retensi Arsip",
+            description:
+              "Mencatat lembar disposisi pimpinan secara akurat pada buku kendali/sistem Srikandi serta menata boks arsip sesuai kode klasifikasi.",
+          },
         ],
       },
       {
@@ -1969,6 +2339,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             category: "Etika & Disiplin ASN/Instansi",
             description:
               "Mematuhi jam kerja, apel/tata tertib kantor, bebas pungutan liar, serta menjaga nama baik sekolah dan instansi.",
+          },
+          {
+            category: "Standar Pelayanan Prima Publik",
+            description:
+              "Menerapkan sikap ramah, empati, dan kejelasan penjelasan syarat/alur layanan kepada masyarakat pada loket informasi/PTSP.",
+          },
+          {
+            category: "Kerapian Dokumentasi & Log Harian",
+            description:
+              "Merekap jumlah layanan/kegiatan keprotokolan serta mengarsipkan notula dan foto dokumentasi humas secara terstruktur.",
           },
         ],
       },
@@ -2052,6 +2432,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             description:
               "Menjaga kerahasiaan penuh atas data pribadi/medis/hukum/keuangan klien sesuai ketentuan privasi dan NDA kantor.",
           },
+          {
+            category: "Verifikasi Ulang Data Entry",
+            description:
+              "Melakukan pemeriksaan silang (cross-check) terhadap ejaan nama, NIK/NPWP, nomor berkas, dan nominal sebelum menyimpan data klien.",
+          },
+          {
+            category: "Ketertiban Indeks Digital & Fisik",
+            description:
+              "Menamai folder digital dan menempel label map fisik klien secara konsisten sesuai sistem pengindeksan unit back office.",
+          },
         ],
       },
       {
@@ -2116,6 +2506,16 @@ export const BISMAN_PRESETS: Record<BismanPresetId, RubricPreset> = {
             category: "Disiplin, 5R & K3LH",
             description:
               "Bekerja jujur, tepat waktu, kolaboratif antarbagian, serta menjaga kerapian dan keselamatan ruang kerja.",
+          },
+          {
+            category: "Pemeriksaan Kondisi & Stok ATK",
+            description:
+              "Membantu pengecekan fisik penerimaan barang logistik kantor terhadap Purchase Order serta mencatat mutasi keluar-masuk ATK dengan akurat.",
+          },
+          {
+            category: "Kelengkapan Nota & Rekap Petty Cash",
+            description:
+              "Memastikan setiap pengeluaran kas kecil operasional disertai kuitansi sah, tanggal, dan tanda terima yang lengkap.",
           },
         ],
       },

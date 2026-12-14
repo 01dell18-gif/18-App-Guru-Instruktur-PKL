@@ -31,7 +31,7 @@ export async function GET(_req: Request, context: RouteContext) {
   const teacherObjectiveIds = consolidation.teacherRows.map(
     (r) => r.learningObjectiveId
   );
-  const [teacherObjectives, auditLogs] = await Promise.all([
+  const [teacherObjectives, auditLogs, studentLogbooks] = await Promise.all([
     prisma.learningObjective.findMany({
       where: {
         id: { in: teacherObjectiveIds },
@@ -55,12 +55,25 @@ export async function GET(_req: Request, context: RouteContext) {
       orderBy: { createdAt: "desc" },
       take: 25,
     }),
+    prisma.studentLogbook.findMany({
+      where: { studentId: id },
+      orderBy: [{ entryDate: "desc" }, { createdAt: "desc" }],
+      take: 60,
+    }),
   ]);
 
   return NextResponse.json({
     consolidation,
     teacherObjectives,
     auditLogs,
+    studentLogbooks: studentLogbooks.map((l) => ({
+      id: l.id,
+      activityDate: l.entryDate.toISOString(),
+      title: l.activityTitle,
+      description: l.activityDetail,
+      reflection: l.reflection,
+      createdAt: l.createdAt.toISOString(),
+    })),
   });
 }
 

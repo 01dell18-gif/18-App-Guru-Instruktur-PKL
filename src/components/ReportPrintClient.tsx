@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Printer, FileText, ClipboardList, Table2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ClipboardList,
+  FileDown,
+  FileText,
+  Printer,
+  Table2,
+} from "lucide-react";
 import type { StudentConsolidation } from "@/lib/consolidation";
 import { formatDateId, getPlacementDateRange } from "@/lib/format";
 import { formatScoreDisplay } from "@/lib/scoring";
@@ -34,6 +41,7 @@ export function ReportPrintClient({
   const [useImageKop, setUseImageKop] = useState(
     !isBrandingDisabled(letterheadUrl)
   );
+  const [showSignatures, setShowSignatures] = useState(true);
 
   const { student, teacher, config, placements, allRows, instructorRows, teacherRows } =
     data;
@@ -57,6 +65,7 @@ export function ReportPrintClient({
           dudiName: p.dudiName,
           instructorName: p.instructorName,
           rotationOrder: p.rotationOrder,
+          instructorSignatureUrl: p.instructorSignatureUrl,
         },
       ])
     ).values()
@@ -132,6 +141,22 @@ export function ReportPrintClient({
               Kop Gambar
             </label>
           )}
+          <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink bg-canvas border border-line rounded-lg px-2.5 py-1.5 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={showSignatures}
+              onChange={(e) => setShowSignatures(e.target.checked)}
+              className="rounded"
+            />
+            Tampilkan TTD Digital
+          </label>
+          <a
+            href={`/api/reports/${student.id}/export-word`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 px-3.5 py-2 text-xs font-bold transition-colors"
+          >
+            <FileDown className="w-4 h-4" />
+            Unduh Word (.doc)
+          </a>
           <button
             type="button"
             onClick={() => window.print()}
@@ -632,7 +657,18 @@ export function ReportPrintClient({
           <div className="flex flex-wrap justify-around items-end gap-x-6 gap-y-8 text-center">
             <div className="min-w-[165px] max-w-[220px] flex-1">
               <p>Guru Pembimbing PKL</p>
-              <div className="h-16" />
+              {showSignatures && teacher.signatureUrl ? (
+                <div className="h-16 flex items-center justify-center my-1">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={teacher.signatureUrl}
+                    alt={`TTD ${teacher.name}`}
+                    className="max-h-14 max-w-[160px] object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="h-16" />
+              )}
               <p className="font-bold underline">{teacher.name}</p>
               {teacher.nip && (
                 <p className="text-[8pt] font-mono">NIP. {teacher.nip}</p>
@@ -658,12 +694,36 @@ export function ReportPrintClient({
                     {uniqueInstructors.length > 1 ? ` (R${ins.rotationOrder})` : ""}
                   </p>
                   <p className="text-[7.8pt] text-slate-600">{ins.dudiName}</p>
-                  <div className="h-12" />
+                  {showSignatures && ins.instructorSignatureUrl ? (
+                    <div className="h-14 flex items-center justify-center my-1">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={ins.instructorSignatureUrl}
+                        alt={`TTD ${ins.instructorName}`}
+                        className="max-h-12 max-w-[160px] object-contain"
+                      />
+                    </div>
+                  ) : (
+                    <div className="h-12" />
+                  )}
                   <p className="font-bold underline">{ins.instructorName}</p>
                 </div>
               ))
             )}
           </div>
+          {config.headmasterName && (
+            <div className="text-center mt-5">
+              <p>Mengetahui,</p>
+              <p>Kepala {teacher.schoolName}</p>
+              <div className="h-14" />
+              <p className="font-bold underline">{config.headmasterName}</p>
+              {config.headmasterNip && (
+                <p className="text-[8pt] font-mono">
+                  NIP. {config.headmasterNip}
+                </p>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Keterangan Resmi Dinamis (Hal. 65, 104, 222) */}

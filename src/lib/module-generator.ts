@@ -9,6 +9,12 @@ import {
   teachingModuleContentSchema,
   type TeachingModuleContent,
 } from "./module-types";
+import {
+  escapeWordHtml,
+  renderWordLetterheadHtml,
+  renderWordSignatureBlockHtml,
+  wrapWordHtmlDocument,
+} from "./word-export";
 
 export interface ModuleObjectiveInput {
   id: string;
@@ -1225,9 +1231,14 @@ export function buildModuleWordHtml(params: {
   schoolAddress: string;
   teacherName: string;
   teacherNip: string;
+  teacherSignatureUrl?: string | null;
   dudiName: string;
   dudiAddress: string;
   instructorName: string;
+  instructorSignatureUrl?: string | null;
+  letterheadUrl?: string | null;
+  headmasterName?: string;
+  headmasterNip?: string;
   programKeahlian: string;
   concentration: string;
   phase: string;
@@ -1239,7 +1250,7 @@ export function buildModuleWordHtml(params: {
   content: TeachingModuleContent;
   printedDateLabel: string;
 }): string {
-  const e = escapeHtml;
+  const e = escapeWordHtml;
   const c = params.content;
   const li = (items: string[]) =>
     items.map((x) => `<li>${e(x)}</li>`).join("");
@@ -1251,7 +1262,7 @@ export function buildModuleWordHtml(params: {
     const checked = c.dimensiProfilLulusan.some(
       (d) => d.trim().toLowerCase() === dim.toLowerCase()
     );
-    return `<td style="width:25%;border:1px solid #444;padding:4pt 6pt;font-size:9pt">${
+    return `<td style="width:25%;border:1pt solid #0f172a;padding:3.5pt 5pt;">${
       checked ? "&#9745;" : "&#9744;"
     } ${e(dim)}</td>`;
   });
@@ -1263,7 +1274,7 @@ export function buildModuleWordHtml(params: {
     c.rencanaEnamBulan && c.rencanaEnamBulan.length > 0
       ? `<h3>8. Matriks Program Pembelajaran PKL 6 Bulan (24 Minggu)</h3>
       <table>
-        <thead><tr><th style="width:105px">Periode</th><th style="width:130px">Tahap / Fokus</th><th style="width:135px">Keterkaitan TP</th><th>Kegiatan Utama di DUDI &amp; Sekolah</th><th style="width:125px">Target Bukti</th></tr></thead>
+        <thead><tr><th style="width:95pt;">Periode</th><th style="width:110pt;">Tahap / Fokus</th><th style="width:115pt;">Keterkaitan TP</th><th>Kegiatan Utama di DUDI &amp; Sekolah</th><th style="width:110pt;">Target Bukti</th></tr></thead>
         <tbody>
           ${c.rencanaEnamBulan
             .map(
@@ -1281,186 +1292,181 @@ export function buildModuleWordHtml(params: {
       <h4>TP ${i + 1} (${o.assessorRole === "INSTRUCTOR" ? "Instruktur DUDI" : "Guru Pembimbing"} · Bobot ${o.weight})</h4>
       <p><strong>${e(o.title)}</strong></p>
       <table>
-        <thead><tr><th style="width:36px">No</th><th>Komponen / Indikator Ketercapaian</th><th style="width:55px">Tidak (0)</th><th style="width:55px">Ya (1)</th><th style="width:140px">Catatan</th></tr></thead>
+        <thead><tr><th style="width:28pt;">No</th><th>Komponen / Indikator Ketercapaian</th><th style="width:45pt;">Tidak (0)</th><th style="width:45pt;">Ya (1)</th><th style="width:110pt;">Catatan</th></tr></thead>
         <tbody>
           ${o.indicators
             .map(
               (ind, j) =>
-                `<tr><td style="text-align:center">${j + 1}.</td><td>${ind.category ? `<strong>[${e(ind.category)}]</strong> ` : ""}${e(ind.description)}</td><td></td><td></td><td></td></tr>`
+                `<tr><td style="text-align:center;">${j + 1}.</td><td>${ind.category ? `<strong>[${e(ind.category)}]</strong> ` : ""}${e(ind.description)}</td><td></td><td></td><td></td></tr>`
             )
             .join("")}
-          <tr><td colspan="2" style="text-align:right"><strong>JUMLAH SKOR (Maks. ${o.indicators.length})</strong></td><td></td><td></td><td>Nilai = (Skor/${o.indicators.length})×100</td></tr>
+          <tr style="background:#f8fafc;font-weight:bold;"><td colspan="2" style="text-align:right;">JUMLAH SKOR (Maks. ${o.indicators.length})</td><td></td><td></td><td>(Skor/${o.indicators.length})×100</td></tr>
         </tbody>
       </table>`
     )
     .join("");
 
-  return `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="id">
-<head>
-<meta charset="utf-8" />
-<title>${e(params.title)}</title>
-<style>
-  @page { size: A4 portrait; margin: 1.5cm; }
-  body { font-family: Calibri, Arial, sans-serif; font-size: 10.5pt; line-height: 1.4; color: #111; }
-  h1 { font-size: 14pt; text-align: center; text-transform: uppercase; margin: 6pt 0 2pt; }
-  h2 { font-size: 11.5pt; background: #eef4f7; border-left: 3pt solid #075985; padding: 3pt 6pt; margin: 12pt 0 6pt; }
-  h3 { font-size: 10.5pt; margin: 8pt 0 3pt; }
-  h4 { font-size: 10pt; margin: 8pt 0 2pt; }
-  .kop { text-align: center; border-bottom: 2pt solid #111; padding-bottom: 6pt; margin-bottom: 10pt; }
-  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; }
-  th, td { border: 1px solid #222; padding: 4pt 6pt; vertical-align: top; }
-  th { background: #eef2f5; }
-  .meta td { border: none; padding: 2pt 4pt; }
-  .ttd td { border: none; text-align: center; padding-top: 12pt; }
-  ol, ul { margin: 3pt 0 6pt 18pt; padding: 0; }
-  li { margin-bottom: 2pt; }
-</style>
-</head>
-<body>
-  <div class="kop">
-    <div style="font-size:12pt;font-weight:bold;text-transform:uppercase">${e(params.schoolName)}</div>
-    ${params.schoolAddress ? `<div style="font-size:9pt">${e(params.schoolAddress)}</div>` : ""}
-  </div>
-  <h1>${e(params.title)}</h1>
-  <p style="text-align:center;font-size:9.5pt;margin-top:0">Modul Perencanaan Pembelajaran Mendalam PKL · Tahun Ajaran ${e(params.academicYear)}</p>
+  const effHeadmasterName = (params.headmasterName || c.headmasterName || "").trim();
+  const effHeadmasterNip = (params.headmasterNip || c.headmasterNip || "").trim();
 
-  <table class="meta">
-    <tr><td style="width:180px"><strong>Program Keahlian</strong></td><td>: ${e(params.programKeahlian)}</td></tr>
-    <tr><td><strong>Konsentrasi Keahlian</strong></td><td>: ${e(params.concentration)}</td></tr>
-    <tr><td><strong>Mata Pelajaran / Fase</strong></td><td>: Praktik Kerja Lapangan (PKL) / Fase ${e(params.phase)}</td></tr>
-    <tr><td><strong>Kelas / Semester</strong></td><td>: ${e(params.classSemester)}</td></tr>
-    <tr><td><strong>Alokasi Waktu</strong></td><td>: ${e(params.duration)}</td></tr>
-    <tr><td><strong>Mitra Dunia Kerja (DUDI)</strong></td><td>: ${e(params.dudiName)}${params.dudiAddress ? ` — ${e(params.dudiAddress)}` : ""}</td></tr>
-    <tr><td><strong>Posisi / Job Title</strong></td><td>: ${e(c.posisiKerja || "-")}</td></tr>
-    <tr><td><strong>Instruktur Dunia Kerja</strong></td><td>: ${e(params.instructorName)}</td></tr>
-    <tr><td><strong>Guru Pembimbing PKL</strong></td><td>: ${e(params.teacherName)}${params.teacherNip ? ` (NIP. ${e(params.teacherNip)})` : ""}</td></tr>
-  </table>
+  const bodyHtml = `
+    ${renderWordLetterheadHtml({
+      letterheadUrl: params.letterheadUrl,
+      schoolName: params.schoolName,
+      schoolAddress: params.schoolAddress,
+      title: params.title,
+      subtitle: `Perencanaan Pembelajaran Mendalam PKL (6 Bulan) · Tahun Ajaran ${params.academicYear}`,
+    })}
 
-  <h2>A. Identifikasi (Hal. 51 &amp; 75–77)</h2>
-  <h3>1. Kesiapan Murid</h3>
-  <p>${e(c.kesiapanMurid)}</p>
-  <h3>2. Karakteristik Materi Pelajaran</h3>
-  <p>${e(c.karakteristikMateri)}</p>
-  <h3>3. Dimensi Profil Lulusan</h3>
-  <table><tbody>${profilRowsHtml}</tbody></table>
+    <table class="meta">
+      <tr><td style="width:165pt;font-weight:bold;">Program Keahlian</td><td style="width:12pt;">:</td><td>${e(params.programKeahlian)}</td></tr>
+      <tr><td style="font-weight:bold;">Konsentrasi Keahlian</td><td>:</td><td>${e(params.concentration)}</td></tr>
+      <tr><td style="font-weight:bold;">Mata Pelajaran / Fase</td><td>:</td><td>Praktik Kerja Lapangan (PKL) / Fase ${e(params.phase)}</td></tr>
+      <tr><td style="font-weight:bold;">Kelas / Semester</td><td>:</td><td>${e(params.classSemester)}</td></tr>
+      <tr><td style="font-weight:bold;">Alokasi Waktu</td><td>:</td><td>${e(params.duration)}</td></tr>
+      <tr><td style="font-weight:bold;">Mitra Dunia Kerja (DUDI)</td><td>:</td><td>${e(params.dudiName)}${params.dudiAddress ? ` — ${e(params.dudiAddress)}` : ""}</td></tr>
+      <tr><td style="font-weight:bold;">Posisi / Job Title</td><td>:</td><td>${e(c.posisiKerja || "-")}</td></tr>
+      <tr><td style="font-weight:bold;">Instruktur Dunia Kerja</td><td>:</td><td>${e(params.instructorName)}</td></tr>
+      <tr><td style="font-weight:bold;">Guru Pembimbing PKL</td><td>:</td><td>${e(params.teacherName)}${params.teacherNip ? ` (NIP. ${e(params.teacherNip)})` : ""}</td></tr>
+    </table>
 
-  <h2>B. Desain Pembelajaran (Hal. 51–53 &amp; 77)</h2>
-  <h3>1. Tujuan Pembelajaran (${instObjectives.length} TP DUDI + ${teachObjectives.length} TP Guru)</h3>
-  <table>
-    <thead><tr><th style="width:34px">No</th><th style="width:120px">Penilai</th><th>Rumusan Tujuan Pembelajaran</th><th style="width:65px">Indikator</th><th style="width:50px">Bobot</th></tr></thead>
-    <tbody>
-      ${
-        c.objectives.length > 0
-          ? c.objectives
-              .map(
-                (o, i) =>
-                  `<tr><td style="text-align:center">${i + 1}.</td><td><strong>${
-                    o.assessorRole === "INSTRUCTOR" ? "Instruktur DUDI" : "Guru Pembimbing"
-                  }</strong></td><td>${e(o.title)}</td><td style="text-align:center">${
-                    o.indicators.length
-                  }</td><td style="text-align:center">${o.weight}</td></tr>`
-              )
-              .join("")
-          : `<tr><td colspan="5">Sesuai kesepakatan unit kerja DUDI.</td></tr>`
-      }
-    </tbody>
-  </table>
-  ${c.lintasDisiplin.length > 0 ? `<h3>2. Lintas Disiplin Ilmu</h3><ul>${li(c.lintasDisiplin)}</ul>` : ""}
-  <h3>3. Praktik Pedagogis</h3>
-  <p>${e(c.praktikPedagogis)}</p>
-  <h3>4. Lingkungan Pembelajaran</h3>
-  <p>${e(c.lingkunganPembelajaran)}</p>
-  <h3>5. Kemitraan Pembelajaran</h3>
-  <ul>${li(c.kemitraanPembelajaran)}</ul>
-  <h3>6. Pemanfaatan Digital</h3>
-  <ul>${li(c.pemanfaatanDigital)}</ul>
-  <h3>7. Deskripsi Pelaksanaan Pembelajaran (6 Bulan)</h3>
-  <p>${e(c.deskripsiPelaksanaan).replace(/\n+/g, "</p><p>")}</p>
-  ${sixMonthHtml}
+    <h2>A. Identifikasi (Hal. 51 &amp; 75–77)</h2>
+    <h3>1. Kesiapan Murid</h3>
+    <p>${e(c.kesiapanMurid)}</p>
+    <h3>2. Karakteristik Materi Pelajaran</h3>
+    <p>${e(c.karakteristikMateri)}</p>
+    <h3>3. Dimensi Profil Lulusan</h3>
+    <table><tbody>${profilRowsHtml}</tbody></table>
 
-  <h2>C. Langkah-langkah Pembelajaran (Lokasi: ${e(c.orientasiLokasi)} · Orientasi: ${e(c.durasiOrientasi || "8 JP (Minggu 1 — Bulan 1)")})</h2>
-  <table>
-    <thead><tr><th style="width:170px">Pengalaman &amp; Prinsip</th><th>Aktivitas Pembelajaran</th></tr></thead>
-    <tbody>
-      <tr>
-        <td><strong>1. Memahami</strong><br/><em>(${e(c.aktivitasMemahami.prinsip)})</em><br/><br/>${e(c.aktivitasMemahami.judul)}</td>
-        <td><ol>${li(c.aktivitasMemahami.langkah)}</ol></td>
-      </tr>
-      <tr>
-        <td><strong>2. Mengaplikasi</strong><br/><em>(${e(c.aktivitasMengaplikasi.prinsip)})</em><br/><br/>${e(c.aktivitasMengaplikasi.judul)}</td>
-        <td><ol>${li(c.aktivitasMengaplikasi.langkah)}</ol></td>
-      </tr>
-      <tr>
-        <td><strong>3. Merefleksi</strong><br/><em>(${e(c.aktivitasMerefleksi.prinsip)})</em><br/><br/>${e(c.aktivitasMerefleksi.judul)}</td>
-        <td><ol>${li(c.aktivitasMerefleksi.langkah)}</ol></td>
-      </tr>
-    </tbody>
-  </table>
+    <h2>B. Desain Pembelajaran (Hal. 51–53 &amp; 77)</h2>
+    <h3>1. Tujuan Pembelajaran (${instObjectives.length} TP DUDI + ${teachObjectives.length} TP Guru)</h3>
+    <table>
+      <thead><tr><th style="width:28pt;">No</th><th style="width:105pt;">Penilai</th><th>Rumusan Tujuan Pembelajaran</th><th style="width:55pt;">Indikator</th><th style="width:45pt;">Bobot</th></tr></thead>
+      <tbody>
+        ${
+          c.objectives.length > 0
+            ? c.objectives
+                .map(
+                  (o, i) =>
+                    `<tr><td style="text-align:center;">${i + 1}.</td><td><strong>${
+                      o.assessorRole === "INSTRUCTOR" ? "Instruktur DUDI" : "Guru Pembimbing"
+                    }</strong></td><td>${e(o.title)}</td><td style="text-align:center;">${
+                      o.indicators.length
+                    }</td><td style="text-align:center;">${o.weight}</td></tr>`
+                )
+                .join("")
+            : `<tr><td colspan="5">Sesuai kesepakatan unit kerja DUDI.</td></tr>`
+        }
+      </tbody>
+    </table>
+    ${c.lintasDisiplin.length > 0 ? `<h3>2. Lintas Disiplin Ilmu</h3><ul>${li(c.lintasDisiplin)}</ul>` : ""}
+    <h3>3. Praktik Pedagogis</h3>
+    <p>${e(c.praktikPedagogis)}</p>
+    <h3>4. Lingkungan Pembelajaran</h3>
+    <p>${e(c.lingkunganPembelajaran)}</p>
+    <h3>5. Kemitraan Pembelajaran</h3>
+    <ul>${li(c.kemitraanPembelajaran)}</ul>
+    <h3>6. Pemanfaatan Digital</h3>
+    <ul>${li(c.pemanfaatanDigital)}</ul>
+    <h3>7. Deskripsi Pelaksanaan Pembelajaran (6 Bulan)</h3>
+    <p>${e(c.deskripsiPelaksanaan).replace(/\n+/g, "</p><p>")}</p>
+    ${sixMonthHtml}
 
-  <h2>D. Strategi Asesmen &amp; Tindak Lanjut (KKM: ${params.kkm})</h2>
-  <ul>
-    <li><strong>Asesmen Awal (Mandiri):</strong> ${e(c.strategiAsesmen.awal)}</li>
-    <li><strong>Asesmen Proses (Formatif):</strong> ${e(c.strategiAsesmen.proses)}</li>
-    <li><strong>Asesmen Akhir (Sumatif):</strong> ${e(c.strategiAsesmen.akhir)}</li>
-  </ul>
-  <table>
-    <thead><tr><th style="width:150px">Kategori Capaian</th><th>Rencana Tindak Lanjut</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Kompeten (81–100)</strong></td><td>${e(c.tindakLanjut.kompetenTinggi)}</td></tr>
-      <tr><td><strong>Kompeten (${params.kkm}–80)</strong></td><td>${e(c.tindakLanjut.kompetenPengulangan)}</td></tr>
-      <tr><td><strong>Belum Kompeten (&lt; ${params.kkm})</strong></td><td>${e(c.tindakLanjut.belumKompeten)}</td></tr>
-    </tbody>
-  </table>
+    <h2>C. Langkah-langkah Pembelajaran (Lokasi: ${e(c.orientasiLokasi)} · Orientasi: ${e(c.durasiOrientasi || "8 JP (Minggu 1 — Bulan 1)")})</h2>
+    <table>
+      <thead><tr><th style="width:145pt;">Pengalaman &amp; Prinsip</th><th>Aktivitas Pembelajaran</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Memahami</strong><br/><em>(${e(c.aktivitasMemahami.prinsip)})</em><br/><br/>${e(c.aktivitasMemahami.judul)}</td>
+          <td><ol>${li(c.aktivitasMemahami.langkah)}</ol></td>
+        </tr>
+        <tr>
+          <td><strong>2. Mengaplikasi</strong><br/><em>(${e(c.aktivitasMengaplikasi.prinsip)})</em><br/><br/>${e(c.aktivitasMengaplikasi.judul)}</td>
+          <td><ol>${li(c.aktivitasMengaplikasi.langkah)}</ol></td>
+        </tr>
+        <tr>
+          <td><strong>3. Merefleksi</strong><br/><em>(${e(c.aktivitasMerefleksi.prinsip)})</em><br/><br/>${e(c.aktivitasMerefleksi.judul)}</td>
+          <td><ol>${li(c.aktivitasMerefleksi.langkah)}</ol></td>
+        </tr>
+      </tbody>
+    </table>
 
-  <h2>Lampiran 1. Asesmen Mandiri / Kesiapan Belajar (Hal. 54 &amp; 210)</h2>
-  <p><em>Berilah tanda centang (✓) pada kolom Benar atau Salah sesuai pemahaman Anda saat ini.</em></p>
-  <table>
-    <thead><tr><th style="width:36px">No</th><th>Pernyataan</th><th style="width:55px">Benar</th><th style="width:55px">Salah</th><th style="width:65px">Kunci*</th></tr></thead>
-    <tbody>
-      ${c.asesmenMandiri
-        .map(
-          (a, i) =>
-            `<tr><td style="text-align:center">${i + 1}.</td><td>${a.category ? `<strong>[${e(a.category)}]</strong> ` : ""}${e(a.statement)}</td><td></td><td></td><td style="text-align:center">${e(a.expectedAnswer)}</td></tr>`
-        )
-        .join("")}
-    </tbody>
-  </table>
-  <p style="font-size:8.5pt"><em>*Hapus kolom Kunci sebelum dibagikan ke murid.</em></p>
+    <h2>D. Strategi Asesmen &amp; Tindak Lanjut (KKM: ${params.kkm})</h2>
+    <ul>
+      <li><strong>Asesmen Awal (Mandiri):</strong> ${e(c.strategiAsesmen.awal)}</li>
+      <li><strong>Asesmen Proses (Formatif):</strong> ${e(c.strategiAsesmen.proses)}</li>
+      <li><strong>Asesmen Akhir (Sumatif):</strong> ${e(c.strategiAsesmen.akhir)}</li>
+    </ul>
+    <table>
+      <thead><tr><th style="width:130pt;">Kategori Capaian</th><th>Rencana Tindak Lanjut</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Kompeten (81–100)</strong></td><td>${e(c.tindakLanjut.kompetenTinggi)}</td></tr>
+        <tr><td><strong>Kompeten (${params.kkm}–80)</strong></td><td>${e(c.tindakLanjut.kompetenPengulangan)}</td></tr>
+        <tr><td><strong>Belum Kompeten (&lt; ${params.kkm})</strong></td><td>${e(c.tindakLanjut.belumKompeten)}</td></tr>
+      </tbody>
+    </table>
 
-  <h2>Lampiran 2. Lembar Kerja Murid / Job Sheet (Hal. 57, 86 &amp; 212)</h2>
-  <p><strong>Nama Pekerjaan:</strong> ${e(c.jobSheet.namaPekerjaan)} &nbsp;|&nbsp; <strong>Estimasi Durasi:</strong> ${e(c.jobSheet.estimasiDurasi)}</p>
-  <p><strong>Ketentuan K3LH Wajib:</strong></p>
-  <ol>${li(c.jobSheet.ketentuanK3lh)}</ol>
-  <table>
-    <thead><tr><th style="width:36px">No</th><th style="width:170px">Tahapan Kerja</th><th>Panduan Isian / Bukti Hasil Kerja Murid</th></tr></thead>
-    <tbody>
-      ${c.jobSheet.langkahKerja
-        .map(
-          (s, i) =>
-            `<tr><td style="text-align:center">${i + 1}.</td><td><strong>${e(s.title)}</strong></td><td>${e(s.instruction)}<br/><br/>&nbsp;</td></tr>`
-        )
-        .join("")}
-    </tbody>
-  </table>
+    ${renderWordSignatureBlockHtml({
+      cityName: params.cityName,
+      dateLabel: params.printedDateLabel,
+      leftRole: "Guru Pembimbing PKL,",
+      leftName: params.teacherName,
+      leftSub: params.teacherNip ? `NIP. ${params.teacherNip}` : undefined,
+      leftSignatureUrl: params.teacherSignatureUrl,
+      rightRole: "Instruktur Dunia Kerja,",
+      rightName: params.instructorName,
+      rightSub: params.dudiName,
+      rightSignatureUrl: params.instructorSignatureUrl,
+      centerHeadmaster: effHeadmasterName
+        ? {
+            name: effHeadmasterName,
+            nip: effHeadmasterNip,
+            schoolName: params.schoolName,
+          }
+        : null,
+    })}
 
-  <h2>Lampiran 3. Jurnal Refleksi Murid (Hal. 56)</h2>
-  <ol>${c.jurnalRefleksi.map((q) => `<li>${e(q)}<br/><span style="color:#666">........................................................................................................................................</span></li>`).join("")}</ol>
+    <div class="page-break">
+      <h2>Lampiran 1. Asesmen Mandiri / Kesiapan Belajar (Hal. 54 &amp; 210)</h2>
+      <p><em>Berilah tanda centang (✓) pada kolom Benar atau Salah sesuai pemahaman Anda saat ini.</em></p>
+      <table>
+        <thead><tr><th style="width:28pt;">No</th><th>Pernyataan</th><th style="width:48pt;">Benar</th><th style="width:48pt;">Salah</th><th style="width:55pt;">Kunci*</th></tr></thead>
+        <tbody>
+          ${c.asesmenMandiri
+            .map(
+              (a, i) =>
+                `<tr><td style="text-align:center;">${i + 1}.</td><td>${a.category ? `<strong>[${e(a.category)}]</strong> ` : ""}${e(a.statement)}</td><td></td><td></td><td style="text-align:center;">${e(a.expectedAnswer)}</td></tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>
+      <p><em>*Hapus kolom Kunci sebelum dibagikan ke murid.</em></p>
 
-  ${c.objectives.length > 0 ? `<h2>Lampiran 4. Instrumen Observasi Skor Biner 0/1 (Hal. 58–63 &amp; 90–97)</h2>${tpHtml}` : ""}
+      <h2>Lampiran 2. Lembar Kerja Murid / Job Sheet (Hal. 57, 86 &amp; 212)</h2>
+      <p><strong>Nama Pekerjaan:</strong> ${e(c.jobSheet.namaPekerjaan)} &nbsp;|&nbsp; <strong>Estimasi Durasi:</strong> ${e(c.jobSheet.estimasiDurasi)}</p>
+      <p><strong>Ketentuan K3LH Wajib:</strong></p>
+      <ol>${li(c.jobSheet.ketentuanK3lh)}</ol>
+      <table>
+        <thead><tr><th style="width:28pt;">No</th><th style="width:145pt;">Tahapan Kerja</th><th>Panduan Isian / Bukti Hasil Kerja Murid</th></tr></thead>
+        <tbody>
+          ${c.jobSheet.langkahKerja
+            .map(
+              (s, i) =>
+                `<tr><td style="text-align:center;">${i + 1}.</td><td><strong>${e(s.title)}</strong></td><td>${e(s.instruction)}<br/><br/>&nbsp;</td></tr>`
+            )
+            .join("")}
+        </tbody>
+      </table>
 
-  <p style="text-align:right;margin-top:20pt">${e(params.cityName)}, ${e(params.printedDateLabel)}</p>
-  <table class="ttd">
-    <tr>
-      <td>Guru Pembimbing PKL<br/><br/><br/><br/><strong><u>${e(params.teacherName)}</u></strong>${params.teacherNip ? `<br/>NIP. ${e(params.teacherNip)}` : ""}</td>
-      <td>Instruktur Dunia Kerja<br/><span style="font-size:9pt">${e(params.dudiName)}</span><br/><br/><br/><strong><u>${e(params.instructorName)}</u></strong></td>
-    </tr>
-    ${
-      c.headmasterName
-        ? `<tr><td colspan="2" style="padding-top:18pt">Mengetahui,<br/>Kepala ${e(params.schoolName)}<br/><br/><br/><br/><strong><u>${e(c.headmasterName)}</u></strong>${c.headmasterNip ? `<br/>NIP. ${e(c.headmasterNip)}` : ""}</td></tr>`
-        : ""
-    }
-  </table>
-</body>
-</html>`;
+      <h2>Lampiran 3. Jurnal Refleksi Murid (Hal. 56)</h2>
+      <ol>${c.jurnalRefleksi.map((q) => `<li>${e(q)}<br/><span style="color:#666;">..............................................................................................................</span></li>`).join("")}</ol>
+
+      ${c.objectives.length > 0 ? `<h2>Lampiran 4. Instrumen Observasi Skor Biner 0/1 (Hal. 58–63 &amp; 90–97)</h2>${tpHtml}` : ""}
+    </div>
+  `;
+
+  return wrapWordHtmlDocument({
+    title: params.title,
+    bodyHtml,
+  });
 }

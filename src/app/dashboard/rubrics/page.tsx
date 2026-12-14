@@ -13,11 +13,13 @@ import {
   ChevronDown,
   ChevronRight,
   Edit3,
+  FileDown,
   Layers,
   List,
   ListChecks,
   Plus,
   Printer,
+  RefreshCw,
   Search,
   Sparkles,
   Trash2,
@@ -394,6 +396,8 @@ function RubricsContent() {
   const [roleFilter, setRoleFilter] = useState<"ALL" | "INSTRUCTOR" | "TEACHER">("ALL");
   const [rubricSearch, setRubricSearch] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [openDudiIds, setOpenDudiIds] = useState<Record<string, boolean>>({});
+  const [syncingDudiId, setSyncingDudiId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     msg: string;
@@ -466,6 +470,33 @@ function RubricsContent() {
       setLoading(false);
     }
   }, []);
+
+  async function handleSyncPresetIndicators(dudiId?: string) {
+    setSyncingDudiId(dudiId ?? "ALL");
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/rubrics/sync-preset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dudiId ? { dudiId } : {}),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        setFeedback({
+          type: "err",
+          msg: body.error ?? "Gagal memperbarui indikator preset.",
+        });
+        return;
+      }
+      setFeedback({
+        type: "ok",
+        msg: body.message ?? "Indikator preset berhasil disinkronkan.",
+      });
+      await loadData();
+    } finally {
+      setSyncingDudiId(null);
+    }
+  }
 
   useEffect(() => {
     loadData();
@@ -1369,6 +1400,39 @@ function RubricsContent() {
               })}
             </select>
           )}
+          {viewMode === "by_dudi" && groupedDudiSections.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next: Record<string, boolean> = {};
+                    const shouldOpen = !groupedDudiSections.every((s) =>
+                      openDudiIds[s.dudi.id] !== undefined
+                        ? openDudiIds[s.dudi.id]
+                        : groupedDudiSections.length === 1 ||
+                          Boolean(normRubricSearch) ||
+                          effectiveDudiFilter !== "ALL"
+                    );
+                    for (const s of groupedDudiSections) {
+                      next[s.dudi.id] = shouldOpen;
+                    }
+                    setOpenDudiIds(next);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-line bg-white hover:bg-sky-50 px-2.5 py-1.5 text-xs font-semibold text-brand-950"
+                >
+                  <ChevronDown className="w-3.5 h-3.5 text-brand-700" />
+                  {groupedDudiSections.every((s) =>
+                    openDudiIds[s.dudi.id] !== undefined
+                      ? openDudiIds[s.dudi.id]
+                      : groupedDudiSections.length === 1 ||
+                        Boolean(normRubricSearch) ||
+                        effectiveDudiFilter !== "ALL"
+                  )
+                    ? "Tutup Semua"
+                    : "Buka Semua"}
+                </button>
+              </div>
+            )}
           {isAdminScope && teacherOptions.length > 0 && (
             <select
               value={teacherFilter}
@@ -1401,47 +1465,103 @@ function RubricsContent() {
             Tidak ada Tujuan Pembelajaran yang cocok dengan filter atau pencarian.
           </div>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-3.5">
             {groupedDudiSections.map((sec) => {
               const totalActive = sec.allInstCount + sec.allTeachCount;
+              const accordionOpen =
+                openDudiIds[sec.dudi.id] !== undefined
+                  ? openDudiIds[sec.dudi.id]
+                  : groupedDudiSections.length === 1 ||
+                    Boolean(normRubricSearch) ||
+                    effectiveDudiFilter !== "ALL";
+              const totalIndCount =
+                sec.instructorTps.reduce((a, r) => a + r.indicators.length, 0) +
+                sec.teacherTps.reduce((a, r) => a + r.indicators.length, 0);
+              const needsPresetUpgrade =
+                sec.instructorTps.some(
+                  (r) =>
+                    Boolean(r.templateGroup) &&
+                    r._count.assessments === 0 &&
+                    r.indicators.length < 12
+                ) ||
+                sec.teacherTps.some(
+                  (r) =>
+                    Boolean(r.templateGroup) &&
+                    r._count.assessments === 0 &&
+                    r.indicators.length < 8
+                );
+
               return (
                 <section
                   key={sec.dudi.id}
                   className="rounded-2xl border border-line card-glass overflow-hidden shadow-2xs"
                 >
-                  {/* Header Kartu Mitra DUDI */}
+                  {/* Accordion Header Mitra DUDI */}
                   <div className="bg-soft-gradient border-b border-line px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Building2 className="w-4 h-4 text-brand-700 shrink-0" />
-                        <h2 className="text-sm sm:text-base font-extrabold text-brand-950">
-                          {sec.dudi.name}
-                        </h2>
-                        <span className="rounded-full bg-sky-100 text-sky-900 border border-sky-200 px-2 py-0.5 text-[10.5px] font-bold">
-                          {sec.allInstCount} TP DUDI
-                        </span>
-                        <span className="rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 px-2 py-0.5 text-[10.5px] font-bold">
-                          {sec.allTeachCount} TP Guru
-                        </span>
-                        <span className="rounded-full bg-white text-brand-950 border border-line px-2 py-0.5 text-[10.5px] font-mono font-bold">
-                          Total {totalActive} TP
-                        </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenDudiIds((prev) => ({
+                          ...prev,
+                          [sec.dudi.id]: !accordionOpen,
+                        }))
+                      }
+                      aria-expanded={accordionOpen}
+                      className="min-w-0 flex-1 text-left flex items-start gap-2.5 group"
+                    >
+                      <span className="mt-0.5 p-1 rounded-lg bg-white/80 border border-line text-brand-700 group-hover:bg-sky-50 shrink-0">
+                        {accordionOpen ? (
+                          <ChevronDown className="w-4 h-4" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4" />
+                        )}
+                      </span>
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Building2 className="w-4 h-4 text-brand-700 shrink-0" />
+                          <h2 className="text-sm sm:text-base font-extrabold text-brand-950">
+                            {sec.dudi.name}
+                          </h2>
+                          <span className="rounded-full bg-sky-100 text-sky-900 border border-sky-200 px-2 py-0.5 text-[10.5px] font-bold">
+                            {sec.allInstCount} TP DUDI
+                          </span>
+                          <span className="rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 px-2 py-0.5 text-[10.5px] font-bold">
+                            {sec.allTeachCount} TP Guru
+                          </span>
+                          <span className="rounded-full bg-white text-brand-950 border border-line px-2 py-0.5 text-[10.5px] font-mono font-bold">
+                            Total {totalActive} TP · {totalIndCount} Indikator
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-muted">
+                          Konsentrasi:{" "}
+                          <strong className="text-ink">
+                            {sec.displayConcentration || "Belum diatur"}
+                          </strong>
+                          {sec.sectorLabel ? (
+                            <span> · Bidang: {sec.sectorLabel}</span>
+                          ) : null}{" "}
+                          · Instruktur: {sec.dudi.instructorName}
+                          {isAdminScope && sec.dudi.teacher ? (
+                            <span> · Guru: {sec.dudi.teacher.name}</span>
+                          ) : null}
+                        </p>
                       </div>
-                      <p className="text-[11px] text-muted">
-                        Konsentrasi:{" "}
-                        <strong className="text-ink">
-                          {sec.displayConcentration || "Belum diatur"}
-                        </strong>
-                        {sec.sectorLabel ? (
-                          <span> · Bidang: {sec.sectorLabel}</span>
-                        ) : null}{" "}
-                        · Instruktur: {sec.dudi.instructorName}
-                        {isAdminScope && sec.dudi.teacher ? (
-                          <span> · Guru: {sec.dudi.teacher.name}</span>
-                        ) : null}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0 pl-8 lg:pl-0">
+                      {needsPresetUpgrade && (
+                        <button
+                          type="button"
+                          disabled={syncingDudiId !== null}
+                          onClick={() => handleSyncPresetIndicators(sec.dudi.id)}
+                          title="Perbarui TP preset (yang belum dinilai) ke standar 12/8 indikator"
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 px-2.5 py-1.5 text-[11px] font-bold disabled:opacity-60"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          {syncingDudiId === sec.dudi.id
+                            ? "Memperbarui..."
+                            : "Upgrade 12/8"}
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => openPrintDudiModal(sec.dudi.id)}
@@ -1450,6 +1570,14 @@ function RubricsContent() {
                         <Printer className="w-3.5 h-3.5 text-brand-700" />
                         Cetak TP
                       </button>
+                      <a
+                        href={`/api/reports/dudi-rubric/${sec.dudi.id}/export-word`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 px-2.5 py-1.5 text-[11px] font-bold"
+                        title="Unduh instrumen TP per DUDI ke Word (.doc)"
+                      >
+                        <FileDown className="w-3.5 h-3.5" />
+                        .doc
+                      </a>
                       <Link
                         href={`/dashboard/modules?dudiId=${sec.dudi.id}`}
                         className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 px-2.5 py-1.5 text-[11px] font-bold"
@@ -1473,6 +1601,7 @@ function RubricsContent() {
                     </div>
                   </div>
 
+                  {accordionOpen && (
                   <div className="p-4 space-y-4">
                     {/* Sub-bagian 1: TP Instruktur DUDI */}
                     {roleFilter !== "TEACHER" && (
@@ -1539,6 +1668,7 @@ function RubricsContent() {
                       </div>
                     )}
                   </div>
+                  )}
                 </section>
               );
             })}
@@ -2659,14 +2789,23 @@ function RubricsContent() {
                   Batal
                 </button>
                 {selectedPrintDudi && (
-                  <Link
-                    href={`/reports/dudi-rubric/${selectedPrintDudi.id}?mode=${printMode}`}
-                    onClick={() => setPrintModalOpen(false)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-gradient text-white px-4 py-2 text-xs font-bold shadow-xs"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    Buka &amp; Cetak PDF A4
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a
+                      href={`/api/reports/dudi-rubric/${selectedPrintDudi.id}/export-word`}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 px-3.5 py-2 text-xs font-bold"
+                    >
+                      <FileDown className="w-3.5 h-3.5" />
+                      Unduh Word (.doc)
+                    </a>
+                    <Link
+                      href={`/reports/dudi-rubric/${selectedPrintDudi.id}?mode=${printMode}`}
+                      onClick={() => setPrintModalOpen(false)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-brand-gradient text-white px-4 py-2 text-xs font-bold shadow-xs"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      Buka &amp; Cetak PDF A4
+                    </Link>
+                  </div>
                 )}
               </div>
             </div>

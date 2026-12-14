@@ -3,8 +3,93 @@ import { PRESET_IDS } from "./presets";
 import { isValidBrandingUrlInput, MAX_BRANDING_URL_LENGTH } from "./branding";
 
 export const loginSchema = z.object({
-  email: z.string().trim().email("Format email tidak valid"),
+  email: z
+    .string()
+    .trim()
+    .min(3, "Masukkan Email Sekolah atau Username (min. 3 karakter)")
+    .max(160),
   password: z.string().min(4, "Password minimal 4 karakter"),
+});
+
+export const profileUpdateSchema = z.object({
+  name: z.string().trim().min(2, "Nama lengkap wajib diisi").max(120),
+  nip: z.string().trim().max(50).optional().default(""),
+  email: z.string().trim().email("Format email tidak valid").max(160),
+  username: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(
+        /^[a-z0-9._-]{3,32}$/,
+        "Username harus 3–32 karakter (huruf kecil a–z, angka 0–9, titik, _ atau -)."
+      )
+      .nullable()
+      .optional()
+  ),
+  phone: z.string().trim().max(40).optional().default(""),
+  avatarUrl: z
+    .string()
+    .trim()
+    .max(MAX_BRANDING_URL_LENGTH, "Ukuran foto profil maksimal 1,5 MB")
+    .refine((v) => isValidBrandingUrlInput(v), {
+      message:
+        "Foto profil harus berupa PNG/JPG/WebP/GIF atau link HTTPS/Google Drive valid (SVG ditolak).",
+    })
+    .nullable()
+    .optional(),
+  signatureUrl: z
+    .string()
+    .trim()
+    .max(MAX_BRANDING_URL_LENGTH, "Ukuran gambar tanda tangan maksimal 1,5 MB")
+    .refine((v) => isValidBrandingUrlInput(v), {
+      message:
+        "Tanda tangan digital harus berupa PNG/JPG/WebP/GIF atau link HTTPS valid (SVG ditolak).",
+    })
+    .nullable()
+    .optional(),
+});
+
+export const systemSettingsUpdateSchema = z.object({
+  schoolName: z.string().trim().min(2, "Nama sekolah wajib diisi").max(160),
+  schoolAddress: z.string().trim().max(260).optional().default(""),
+  cityName: z.string().trim().min(2, "Kota titimangsa wajib diisi").max(80),
+  academicYear: z.string().trim().min(4, "Tahun ajaran wajib diisi").max(30),
+  headmasterName: z.string().trim().max(120).optional().default(""),
+  headmasterNip: z.string().trim().max(50).optional().default(""),
+  logoUrl: z
+    .string()
+    .trim()
+    .max(MAX_BRANDING_URL_LENGTH, "Ukuran data logo melebihi batas (maks. 1,5 MB)")
+    .refine((v) => isValidBrandingUrlInput(v), {
+      message:
+        "URL logo harus berupa link Google Drive / HTTPS valid atau unggahan PNG/JPG/WebP (SVG tidak diizinkan).",
+    })
+    .nullable()
+    .optional(),
+  letterheadUrl: z
+    .string()
+    .trim()
+    .max(
+      MAX_BRANDING_URL_LENGTH,
+      "Ukuran data kop surat melebihi batas (maks. 1,5 MB)"
+    )
+    .refine((v) => isValidBrandingUrlInput(v), {
+      message:
+        "URL kop surat harus berupa link Google Drive / HTTPS valid atau unggahan PNG/JPG/WebP (SVG tidak diizinkan).",
+    })
+    .nullable()
+    .optional(),
+  auditLogMaxCount: z.coerce
+    .number()
+    .int()
+    .min(10, "Batas log audit minimal 10")
+    .max(500, "Batas log audit maksimal 500")
+    .optional()
+    .default(50),
+  studentPortalEnabled: z.boolean().optional().default(true),
+  studentPortalShowInterimScore: z.boolean().optional().default(false),
 });
 
 export const changePasswordSchema = z.object({
@@ -85,6 +170,7 @@ export const configUpdateSchema = z
       .nullable()
       .optional(),
     applyBrandingToAll: z.boolean().optional(),
+    applyKkmToAll: z.boolean().optional(),
   })
   .refine(
     (d) =>
@@ -128,6 +214,16 @@ export const dudiCreateSchema = z.object({
     .min(2, "Nama instruktur wajib diisi")
     .max(120),
   instructorContact: z.string().trim().max(60).optional().default(""),
+  instructorSignatureUrl: z
+    .string()
+    .trim()
+    .max(MAX_BRANDING_URL_LENGTH, "Ukuran gambar TTD instruktur maksimal 1,5 MB")
+    .refine((v) => isValidBrandingUrlInput(v), {
+      message:
+        "TTD Instruktur harus berupa PNG/JPG/WebP/GIF atau link HTTPS valid (SVG tidak diizinkan).",
+    })
+    .nullable()
+    .optional(),
   concentration: z.string().trim().max(160).optional().default(""),
   pinCode: z
     .string()

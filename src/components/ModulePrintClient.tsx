@@ -20,6 +20,7 @@ export function ModulePrintClient({ data }: { data: ModulePrintPayload }) {
   const [showAnswerKey, setShowAnswerKey] = useState(false);
   const [showAttachments, setShowAttachments] = useState(true);
   const [showRubricTables, setShowRubricTables] = useState(true);
+  const [showSignatures, setShowSignatures] = useState(true);
 
   return (
     <div className="min-h-screen bg-app-gradient py-6 px-4 print:bg-white print:p-0">
@@ -91,6 +92,14 @@ export function ModulePrintClient({ data }: { data: ModulePrintPayload }) {
               Lampiran Ceklis Observasi 0/1 ({data.content.objectives.length} TP)
             </label>
           )}
+          <label className="inline-flex items-center gap-1.5 font-semibold text-ink cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showSignatures}
+              onChange={(e) => setShowSignatures(e.target.checked)}
+            />
+            Tampilkan TTD Digital
+          </label>
         </div>
       </div>
 
@@ -100,6 +109,7 @@ export function ModulePrintClient({ data }: { data: ModulePrintPayload }) {
         showAttachments={showAttachments}
         showAnswerKey={showAnswerKey}
         showRubricTables={showRubricTables}
+        showSignatures={showSignatures}
       />
     </div>
   );

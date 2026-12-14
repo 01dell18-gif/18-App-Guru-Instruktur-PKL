@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FileSpreadsheet,
+  GraduationCap,
   Printer,
   ShieldCheck,
 } from "lucide-react";
@@ -58,7 +59,7 @@ export default async function HomePage() {
           <div className="lg:col-span-7 space-y-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-brand-900 shadow-2xs">
               <ShieldCheck className="w-3.5 h-3.5 text-brand-700" />
-              Admin Sekolah · Guru Pembimbing · Instruktur DUDI
+              Admin Sekolah · Guru Pembimbing · Instruktur DUDI · Portal Murid
             </div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-brand-950 leading-[1.12]">
@@ -83,6 +84,13 @@ export default async function HomePage() {
               >
                 Masuk Admin / Guru
                 <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/murid"
+                className="inline-flex items-center gap-2 rounded-xl border border-sky-300 bg-white hover:bg-sky-50 text-brand-950 px-5 py-3 text-sm font-bold shadow-xs transition-all"
+              >
+                <GraduationCap className="w-4 h-4 text-brand-700" />
+                Portal Murid (NIS + PIN)
               </Link>
             </div>
 
@@ -156,7 +164,7 @@ export default async function HomePage() {
                   Pembagian Kewenangan (RBAC)
                 </p>
                 <h2 className="text-lg font-extrabold text-brand-950 mt-1">
-                  Tiga Peran Terstruktur (Tanpa Portal Murid)
+                  Empat Peran Terstruktur &amp; Terisolasi
                 </h2>
               </div>
 
@@ -199,6 +207,18 @@ export default async function HomePage() {
                     <strong>Ya (1) / Tidak (0)</strong>.
                   </p>
                 </div>
+
+                <div className="rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50/80 to-white p-3.5">
+                  <p className="text-xs font-extrabold text-brand-950">
+                    4. Murid Peserta PKL (/murid)
+                  </p>
+                  <p className="text-[11.5px] text-muted mt-1 leading-relaxed">
+                    Masuk dengan <strong>NIS + PIN 6-digit</strong> dari Guru
+                    Pembimbing untuk melihat target TP, Modul Ajar &amp; Job
+                    Sheet, nilai final, serta mengisi{" "}
+                    <strong>Jurnal Kegiatan Harian</strong>.
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -208,7 +228,7 @@ export default async function HomePage() {
       <footer className="border-t border-line bg-white py-4">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted">
           <p>SIM-Nilai PKL SMK · Selaras Panduan PKL SMK 2026</p>
-          <p>Murid tidak memiliki akun; bukti belajar ditelaah di luar sistem.</p>
+          <p>Mendukung Cetak PDF A4 &amp; Unduh Word (.doc Arial Narrow 12pt).</p>
         </div>
       </footer>
     </div>

@@ -5,7 +5,9 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeft,
+  BookOpen,
   CheckCircle2,
+  FileDown,
   History,
   Lock,
   Plus,
@@ -13,8 +15,10 @@ import {
   Repeat2,
   RotateCcw,
   Save,
+  Sparkles,
   Trash2,
   Unlock,
+  Wand2,
   X,
 } from "lucide-react";
 import type { StudentConsolidation } from "@/lib/consolidation";
@@ -74,6 +78,18 @@ interface AuditLogEntry {
   createdAt: string;
 }
 
+interface StudentLogbookEntry {
+  id: string;
+  activityDate: string;
+  title: string;
+  description: string;
+  reflection: string | null;
+  placement?: {
+    rotationOrder: number;
+    dudi: { name: string };
+  } | null;
+}
+
 export default function StudentDetailPage({
   params,
 }: {
@@ -86,6 +102,10 @@ export default function StudentDetailPage({
     TeacherObjectiveFull[]
   >([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [studentLogbooks, setStudentLogbooks] = useState<StudentLogbookEntry[]>(
+    []
+  );
+  const [generatingKey, setGeneratingKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<
     "consolidation" | "teacher-assess" | "attendance"
@@ -152,6 +172,7 @@ export default function StudentDetailPage({
         setConsolidation(c);
         setTeacherObjectives(tos);
         setAuditLogs(data.auditLogs ?? []);
+        setStudentLogbooks(data.studentLogbooks ?? []);
 
         setSickDays(c.attendance.sickDays);
         setPermitDays(c.attendance.permitDays);
@@ -239,6 +260,62 @@ export default function StudentDetailPage({
       await loadData(activeLoId, activeTaskNum);
     } finally {
       setSavingMeta(false);
+    }
+  }
+
+  async function handleGenerateDescription(params: {
+    mode: "LOCAL" | "AI";
+    targetRowKey?: string;
+    includeFinalNote?: boolean;
+    onlyFinalNote?: boolean;
+    keyTag: string;
+  }) {
+    if (!consolidation || isFinalized) return;
+    setGeneratingKey(params.keyTag);
+    setFeedback(null);
+    try {
+      const res = await fetch(
+        `/api/students/${consolidation.student.id}/generate-descriptions`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: params.mode,
+            targetRowKey: params.targetRowKey,
+            includeFinalNote: params.includeFinalNote,
+            onlyFinalNote: params.onlyFinalNote,
+          }),
+        }
+      );
+      const body = await res.json();
+      if (!res.ok) {
+        setFeedback({
+          type: "err",
+          msg:
+            body.error ??
+            `Gagal men-generate deskripsi (${params.mode}).`,
+        });
+        return;
+      }
+
+      if (body.descriptions && typeof body.descriptions === "object") {
+        setCustomDescs((prev) => ({ ...prev, ...body.descriptions }));
+      }
+      if (params.includeFinalNote && typeof body.teacherFinalNote === "string") {
+        setTeacherFinalNote(body.teacherFinalNote);
+      }
+      const generatedCount = body.descriptions
+        ? Object.keys(body.descriptions).length
+        : 0;
+      setFeedback({
+        type: "ok",
+        msg:
+          params.mode === "AI"
+            ? `Deskripsi ${params.targetRowKey ? "TP" : `${generatedCount} TP`} diperbarui via AI (${body.modelUsed ?? "Gemini"}). Klik "Simpan" bila sudah sesuai.`
+            : `Deskripsi ${params.targetRowKey ? "TP" : params.includeFinalNote && generatedCount === 0 ? "Catatan Akhir Guru" : `${generatedCount} TP`} dirangkum otomatis secara lokal. Klik "Simpan" untuk menyimpan ke rapor.`,
+      });
+    } finally {
+      setGeneratingKey(null);
     }
   }
 
@@ -377,13 +454,22 @@ export default function StudentDetailPage({
           <ArrowLeft className="w-3.5 h-3.5" />
           Kembali ke Data Murid
         </Link>
-        <Link
-          href={`/reports/${student.id}`}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-gradient text-white px-4 py-2 text-xs font-bold shadow-sm transition-all"
-        >
-          <Printer className="w-4 h-4" />
-          Pratinjau &amp; Cetak PDF A4
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`/api/reports/${student.id}/export-word`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 px-3.5 py-2 text-xs font-bold transition-colors"
+          >
+            <FileDown className="w-4 h-4" />
+            Unduh Word (.doc)
+          </a>
+          <Link
+            href={`/reports/${student.id}`}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-gradient text-white px-4 py-2 text-xs font-bold shadow-sm transition-all"
+          >
+            <Printer className="w-4 h-4" />
+            Pratinjau &amp; Cetak PDF A4
+          </Link>
+        </div>
       </div>
 
       {/* Student Header Card */}
@@ -574,19 +660,55 @@ export default function StudentDetailPage({
           <div className="rounded-lg border border-brand-800/20 bg-brand-50/70 px-4 py-3 text-xs text-brand-950 flex flex-wrap items-center justify-between gap-2">
             <span>
               <strong>Aturan Auto-Deskripsi (Hal. 98):</strong> Disusun otomatis
-              dari <strong>penugasan terakhir</strong>. Kategori hanya diringkas
-              penuh bila seluruh indikatornya bernilai <code>1</code>.
+              dari <strong>penugasan terakhir</strong>, atau gunakan Generator
+              Lokal / AI untuk narasi konsolidasi 4 TP siap rapor.
             </span>
             {!isFinalized && (
-              <button
-                type="button"
-                onClick={() => saveAttendanceAndDescriptions()}
-                disabled={savingMeta}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-brand-900 hover:bg-brand-800 text-white px-3.5 py-1.5 text-xs font-bold disabled:opacity-60"
-              >
-                <Save className="w-3.5 h-3.5" />
-                {savingMeta ? "Menyimpan..." : "Simpan Perubahan Deskripsi"}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={generatingKey !== null}
+                  onClick={() =>
+                    handleGenerateDescription({
+                      mode: "LOCAL",
+                      includeFinalNote: true,
+                      keyTag: "ALL_LOCAL",
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-brand-700/30 bg-white hover:bg-sky-50 text-brand-950 px-3 py-1.5 text-xs font-bold disabled:opacity-60"
+                >
+                  <Wand2 className="w-3.5 h-3.5 text-brand-700" />
+                  {generatingKey === "ALL_LOCAL"
+                    ? "Menyusun..."
+                    : "Generate Semua (Lokal)"}
+                </button>
+                <button
+                  type="button"
+                  disabled={generatingKey !== null}
+                  onClick={() =>
+                    handleGenerateDescription({
+                      mode: "AI",
+                      includeFinalNote: true,
+                      keyTag: "ALL_AI",
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-emerald-50 hover:bg-emerald-100 text-emerald-950 px-3 py-1.5 text-xs font-bold disabled:opacity-60"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
+                  {generatingKey === "ALL_AI"
+                    ? "Memanggil AI..."
+                    : "Generate Semua (AI)"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => saveAttendanceAndDescriptions()}
+                  disabled={savingMeta}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand-900 hover:bg-brand-800 text-white px-3.5 py-1.5 text-xs font-bold disabled:opacity-60"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  {savingMeta ? "Menyimpan..." : "Simpan Perubahan Deskripsi"}
+                </button>
+              </div>
             )}
           </div>
 
@@ -706,7 +828,7 @@ export default function StudentDetailPage({
                   )}
 
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[11px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                       <span className="font-semibold text-muted">
                         Deskripsi Capaian Final{" "}
                         {row.latestTaskNumber
@@ -718,19 +840,53 @@ export default function StudentDetailPage({
                           </span>
                         )}
                       </span>
-                      {isCustomized && !isFinalized && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next = { ...customDescs };
-                            delete next[row.rowKey];
-                            setCustomDescs(next);
-                          }}
-                          className="inline-flex items-center gap-1 text-brand-800 hover:underline font-semibold"
-                        >
-                          <RotateCcw className="w-3 h-3" />
-                          Reset ke Auto-Deskripsi
-                        </button>
+                      {!isFinalized && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={generatingKey !== null}
+                            onClick={() =>
+                              handleGenerateDescription({
+                                mode: "LOCAL",
+                                targetRowKey: row.rowKey,
+                                keyTag: `L:${row.rowKey}`,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-md border border-line bg-white hover:bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-brand-900 disabled:opacity-50"
+                          >
+                            <Wand2 className="w-3 h-3 text-brand-700" />
+                            {generatingKey === `L:${row.rowKey}` ? "..." : "Lokal"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={generatingKey !== null}
+                            onClick={() =>
+                              handleGenerateDescription({
+                                mode: "AI",
+                                targetRowKey: row.rowKey,
+                                keyTag: `A:${row.rowKey}`,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900 disabled:opacity-50"
+                          >
+                            <Sparkles className="w-3 h-3 text-emerald-700" />
+                            {generatingKey === `A:${row.rowKey}` ? "..." : "AI"}
+                          </button>
+                          {isCustomized && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = { ...customDescs };
+                                delete next[row.rowKey];
+                                setCustomDescs(next);
+                              }}
+                              className="inline-flex items-center gap-1 text-brand-800 hover:underline font-semibold"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              Reset
+                            </button>
+                          )}
+                        </div>
                       )}
                     </div>
                     <textarea
@@ -1221,9 +1377,51 @@ export default function StudentDetailPage({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1">
-                Catatan Guru Pembimbing PKL
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <label className="block text-xs font-semibold">
+                  Catatan Guru Pembimbing PKL
+                </label>
+                {!isFinalized && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={generatingKey !== null}
+                      onClick={() =>
+                        handleGenerateDescription({
+                          mode: "LOCAL",
+                          includeFinalNote: true,
+                          onlyFinalNote: true,
+                          keyTag: "NOTE_LOCAL",
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-md border border-line bg-white hover:bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-brand-900 disabled:opacity-50"
+                    >
+                      <Wand2 className="w-3 h-3 text-brand-700" />
+                      {generatingKey === "NOTE_LOCAL"
+                        ? "Menyusun..."
+                        : "Generate Lokal"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={generatingKey !== null}
+                      onClick={() =>
+                        handleGenerateDescription({
+                          mode: "AI",
+                          includeFinalNote: true,
+                          onlyFinalNote: true,
+                          keyTag: "NOTE_AI",
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900 disabled:opacity-50"
+                    >
+                      <Sparkles className="w-3 h-3 text-emerald-700" />
+                      {generatingKey === "NOTE_AI"
+                        ? "Memanggil AI..."
+                        : "Generate AI"}
+                    </button>
+                  </div>
+                )}
+              </div>
               <textarea
                 rows={3}
                 disabled={isFinalized}
@@ -1322,6 +1520,13 @@ export default function StudentDetailPage({
                     Finalisasi &amp; Kunci Rapor
                   </button>
                 )}
+                <a
+                  href={`/api/reports/${student.id}/export-word`}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 px-3.5 py-2.5 text-xs font-bold"
+                >
+                  <FileDown className="w-4 h-4" />
+                  Word (.doc)
+                </a>
                 <Link
                   href={`/reports/${student.id}`}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-brand-900 hover:bg-brand-800 text-white px-4 py-2.5 text-xs font-bold"
@@ -1331,6 +1536,54 @@ export default function StudentDetailPage({
                 </Link>
               </div>
             </div>
+          </section>
+
+          {/* Student Logbooks from Portal Murid */}
+          <section className="rounded-xl border border-line bg-white p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-brand-700" />
+                <h3 className="text-sm font-extrabold text-ink">
+                  Jurnal Kegiatan Harian Murid (Portal Murid · {studentLogbooks.length})
+                </h3>
+              </div>
+            </div>
+            {studentLogbooks.length === 0 ? (
+              <p className="text-xs text-muted italic">
+                Murid belum mengisi jurnal kegiatan harian di Portal Murid.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {studentLogbooks.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="rounded-lg border border-line bg-canvas/50 p-3 text-xs space-y-1"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-brand-950">
+                        {entry.title}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {entry.placement?.dudi?.name && (
+                          <span className="rounded bg-sky-100 text-sky-900 px-1.5 py-0.5 text-[10px] font-semibold">
+                            {entry.placement.dudi.name} (R{entry.placement.rotationOrder})
+                          </span>
+                        )}
+                        <span className="font-mono text-[10px] text-muted">
+                          {formatDateShortId(entry.activityDate)}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-ink leading-relaxed">{entry.description}</p>
+                    {entry.reflection && (
+                      <p className="text-[11px] text-teal-900 bg-emerald-50/70 border border-emerald-200 rounded px-2.5 py-1">
+                        <strong>Refleksi Murid:</strong> {entry.reflection}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Audit Trail */}
