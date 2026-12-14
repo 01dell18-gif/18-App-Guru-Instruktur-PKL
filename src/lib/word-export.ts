@@ -1065,16 +1065,16 @@ export function buildStudentPortfolioWordHtml(
       <tbody>${objRowsHtml}</tbody>
     </table>
 
-    <h2>B. Lembar Kerja / Job Sheet Peserta Didik (${jobSheets.length} Tugas)</h2>
-    ${jobSheetsHtml}
-
-    <h2>C. Asesmen Mandiri Awal / Kesiapan PKL (${selfAssessments.length} Entri)</h2>
+    <h2>B. Tahap Memahami — Asesmen Mandiri Awal / Kesiapan PKL (${selfAssessments.length} Entri)</h2>
     ${selfAssessHtml}
 
-    <h2>D. Jurnal Refleksi Berkala Murid (${reflections.length} Entri)</h2>
+    <h2>C. Tahap Mengaplikasi — Lembar Kerja / Job Sheet Peserta Didik (${jobSheets.length} Tugas)</h2>
+    ${jobSheetsHtml}
+
+    <h2>D. Tahap Merefleksi — Jurnal Refleksi Berkala Murid (${reflections.length} Entri)</h2>
     ${reflectionHtml}
 
-    <h2>E. Observasi Alur Bisnis &amp; Kewirausahaan — TP 3 &amp; TP 4 (${bizObs.length} Laporan)</h2>
+    <h2>E. Tahap Akhir — Observasi Alur Bisnis &amp; Kewirausahaan (TP 3 &amp; TP 4) (${bizObs.length} Laporan)</h2>
     ${bizHtml}
 
     <div class="avoid-break" style="margin-top:12pt;">

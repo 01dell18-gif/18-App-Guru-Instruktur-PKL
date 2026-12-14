@@ -111,10 +111,16 @@ export default function StudentsPage() {
     studentId: string;
     nis: string;
     pin: string;
+    customPin: string;
     loading: boolean;
     rotating: boolean;
     copied: boolean;
   } | null>(null);
+  const [bulkPinOpen, setBulkPinOpen] = useState(false);
+  const [bulkPinMode, setBulkPinMode] = useState<"CUSTOM" | "RANDOM">("CUSTOM");
+  const [bulkPinValue, setBulkPinValue] = useState("123456");
+  const [bulkPinError, setBulkPinError] = useState<string | null>(null);
+  const [bulkPinSaving, setBulkPinSaving] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     msg: string;
@@ -130,6 +136,7 @@ export default function StudentsPage() {
     className: "",
     programKeahlian: "Desain Komunikasi Visual",
     concentration: "Desain Komunikasi Visual",
+    portalPin: "",
     teacherId: "",
   });
   const [submitting, setSubmitting] = useState(false);
@@ -208,6 +215,7 @@ export default function StudentsPage() {
       studentId: viewingStudentId,
       nis: "",
       pin: "",
+      customPin: "",
       loading: true,
       rotating: false,
       copied: false,
@@ -221,6 +229,7 @@ export default function StudentsPage() {
             studentId: viewingStudentId,
             nis: d.nis ?? "",
             pin: d.portalPin ?? "",
+            customPin: "",
             loading: false,
             rotating: false,
             copied: false,
@@ -237,7 +246,14 @@ export default function StudentsPage() {
     };
   }, [viewingStudentId]);
 
-  async function handleRotatePortalPin(studentId: string) {
+  async function handleRotatePortalPin(studentId: string, customPin?: string) {
+    if (customPin !== undefined && !/^\d{6}$/.test(customPin.trim())) {
+      setFeedback({
+        type: "err",
+        msg: "PIN Portal Murid harus tepat 6 digit angka.",
+      });
+      return;
+    }
     setPortalPinInfo((prev) =>
       prev ? { ...prev, rotating: true, copied: false } : prev
     );
@@ -245,7 +261,7 @@ export default function StudentsPage() {
       const res = await fetch(`/api/students/${studentId}/portal-pin`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify(customPin ? { pinCode: customPin.trim() } : {}),
       });
       const data = await res.json();
       if (res.ok) {
@@ -253,13 +269,53 @@ export default function StudentsPage() {
           studentId,
           nis: data.nis ?? "",
           pin: data.portalPin ?? "",
+          customPin: "",
           loading: false,
           rotating: false,
           copied: false,
         });
+        setFeedback({
+          type: "ok",
+          msg: `PIN Portal Murid (NIS ${data.nis}) diperbarui ke ${data.portalPin}.`,
+        });
       }
     } finally {
       setPortalPinInfo((prev) => (prev ? { ...prev, rotating: false } : prev));
+    }
+  }
+
+  async function handleBulkPinSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setBulkPinError(null);
+    if (bulkPinMode === "CUSTOM" && !/^\d{6}$/.test(bulkPinValue.trim())) {
+      setBulkPinError("PIN seragam harus tepat 6 digit angka (contoh: 123456).");
+      return;
+    }
+    setBulkPinSaving(true);
+    try {
+      const targetIds = filtered.map((c) => c.student.id);
+      const res = await fetch("/api/students/bulk-pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: bulkPinMode,
+          ...(bulkPinMode === "CUSTOM" ? { pinCode: bulkPinValue.trim() } : {}),
+          ...(targetIds.length > 0 ? { studentIds: targetIds } : {}),
+          ...(isAdminScope && teacherFilter !== "ALL"
+            ? { teacherId: teacherFilter }
+            : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBulkPinError(data.error ?? "Gagal menyamakan PIN murid.");
+        return;
+      }
+      setBulkPinOpen(false);
+      setFeedback({ type: "ok", msg: data.message });
+      await loadAll();
+    } finally {
+      setBulkPinSaving(false);
     }
   }
 
@@ -324,6 +380,7 @@ export default function StudentsPage() {
       className: "",
       programKeahlian: prev.programKeahlian || "Desain Komunikasi Visual",
       concentration: prev.concentration || "Desain Komunikasi Visual",
+      portalPin: "",
       teacherId: preferredTeacherId,
     }));
     setStudentModalOpen(true);
@@ -345,6 +402,7 @@ export default function StudentsPage() {
       className: c.student.className,
       programKeahlian: c.student.programKeahlian,
       concentration: c.student.concentration,
+      portalPin: "",
       teacherId: c.teacher.id,
     });
     setStudentModalOpen(true);
@@ -356,6 +414,11 @@ export default function StudentsPage() {
     setStudentModalError(null);
     setFeedback(null);
     try {
+      const cleanPin = sForm.portalPin.trim();
+      if (cleanPin && !/^\d{6}$/.test(cleanPin)) {
+        setStudentModalError("PIN Portal Murid harus tepat 6 digit angka (atau kosongkan).");
+        return;
+      }
       const isEdit = Boolean(editingStudentId);
       const url = isEdit ? `/api/students/${editingStudentId}` : "/api/students";
       const method = isEdit ? "PATCH" : "POST";
@@ -366,6 +429,7 @@ export default function StudentsPage() {
             className: sForm.className,
             programKeahlian: sForm.programKeahlian,
             concentration: sForm.concentration,
+            ...(cleanPin ? { portalPin: cleanPin } : {}),
           }
         : {
             nis: sForm.nis,
@@ -373,6 +437,7 @@ export default function StudentsPage() {
             className: sForm.className,
             programKeahlian: sForm.programKeahlian,
             concentration: sForm.concentration,
+            ...(cleanPin ? { portalPin: cleanPin } : {}),
             ...(isAdminScope && sForm.teacherId
               ? { teacherId: sForm.teacherId }
               : {}),
@@ -397,7 +462,9 @@ export default function StudentsPage() {
         type: "ok",
         msg: isEdit
           ? `Data murid "${data.student.name}" berhasil diperbarui.`
-          : `Murid "${data.student.name}" berhasil ditambahkan.`,
+          : `Murid "${data.student.name}" berhasil ditambahkan (PIN Portal: ${
+              data.portalPin ?? (cleanPin || "Acak")
+            }).`,
       });
       await loadAll();
     } finally {
@@ -771,6 +838,21 @@ export default function StudentsPage() {
               Tabel
             </button>
           </div>
+
+          {scopedStudents.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setBulkPinError(null);
+                setBulkPinOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 px-3 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0"
+              title="Buat atau samakan PIN akses Portal Murid secara cepat"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              Atur / Samakan PIN
+            </button>
+          )}
 
           {scopedStudents.length > 0 && (
             <button
@@ -1450,6 +1532,42 @@ export default function StudentsPage() {
                       )}
                       {portalPinInfo?.copied ? "Tersalin" : "Salin Akses"}
                     </button>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={portalPinInfo?.customPin ?? ""}
+                      onChange={(e) =>
+                        setPortalPinInfo((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                customPin: e.target.value.replace(/\D/g, "").slice(0, 6),
+                              }
+                            : prev
+                        )
+                      }
+                      placeholder="PIN 6-digit"
+                      className="w-24 rounded-lg border border-line bg-white px-2 py-1 text-[11px] font-mono tracking-wider"
+                    />
+                    <button
+                      type="button"
+                      disabled={
+                        portalPinInfo?.rotating ||
+                        portalPinInfo?.loading ||
+                        (portalPinInfo?.customPin?.length ?? 0) !== 6
+                      }
+                      onClick={() =>
+                        handleRotatePortalPin(
+                          c.student.id,
+                          portalPinInfo?.customPin
+                        )
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 px-2.5 py-1.5 text-[11px] font-bold text-sky-900 disabled:opacity-50"
+                      title="Terapkan PIN 6-digit buatan Anda untuk murid ini"
+                    >
+                      Set PIN
+                    </button>
                     <button
                       type="button"
                       disabled={portalPinInfo?.rotating || portalPinInfo?.loading}
@@ -1457,7 +1575,7 @@ export default function StudentsPage() {
                       className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 px-2.5 py-1.5 text-[11px] font-bold text-amber-950 disabled:opacity-50"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
-                      {portalPinInfo?.rotating ? "Mereset..." : "PIN Baru"}
+                      {portalPinInfo?.rotating ? "Mereset..." : "Acak Baru"}
                     </button>
                   </div>
                 </div>
@@ -1782,6 +1900,34 @@ export default function StudentsPage() {
                     ).
                   </p>
                 </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">
+                    PIN Portal Murid (6-Digit, Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={sForm.portalPin}
+                    onChange={(e) =>
+                      setSForm({
+                        ...sForm,
+                        portalPin: e.target.value.replace(/\D/g, "").slice(0, 6),
+                      })
+                    }
+                    placeholder={
+                      editingStudentId
+                        ? "Kosongkan bila tidak ingin mengubah PIN"
+                        : "Kosongkan = acak otomatis, atau isi mis. 123456"
+                    }
+                    className="w-full rounded-xl border border-line px-3 py-2 text-sm font-mono tracking-widest focus:outline-none focus:border-brand-700"
+                  />
+                  <p className="text-[11px] text-muted mt-1">
+                    {editingStudentId
+                      ? "Isi 6 angka jika ingin mengatur ulang PIN murid ini; kosongkan agar PIN lama tetap."
+                      : "Anda dapat membuatkan PIN seragam (mis. 123456) agar mudah dibagikan di awal. Murid tetap bisa mengganti PIN sendiri di Portal Murid."}
+                  </p>
+                </div>
 
                 <div className="flex justify-end gap-2 pt-2">
                   <button
@@ -1988,19 +2134,126 @@ export default function StudentsPage() {
         open={importOpen}
         onClose={() => setImportOpen(false)}
         title="Impor Data Murid PKL dari Excel / CSV"
-        subtitle="Tambah puluhan murid (termasuk penempatan DUDI & rotasi TRS opsional) sekaligus."
+        subtitle="Tambah puluhan murid (termasuk penempatan DUDI, rotasi TRS, & PIN Portal opsional) sekaligus."
         templateUrl="/api/students/export?template=1"
         importUrl="/api/students/import"
         duplicateKeyLabel="NIS"
-        columnHint="Kolom wajib: NIS, Nama Lengkap Murid, Kelas, Konsentrasi Keahlian. Sheet 2 memuat daftar jurusan resmi."
+        columnHint="Kolom wajib: NIS, Nama Lengkap Murid, Kelas, Konsentrasi Keahlian (opsional: PIN Portal 6-Digit). Sheet 2 memuat daftar jurusan resmi."
         isAdminScope={isAdminScope}
         teacherOptions={teacherOptions}
         defaultTeacherId={defaultImportTeacherId}
+        allowDefaultStudentPin={true}
         onSuccess={async (msg) => {
           setFeedback({ type: "ok", msg });
           await loadAll();
         }}
       />
+
+      {/* Modal Atur / Samakan PIN Massal */}
+      {bulkPinOpen && (
+        <div className="fixed inset-0 z-[60] bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-line max-w-md w-full overflow-hidden shadow-2xl">
+            <div className="h-1.5 w-full bg-accent-strip" />
+            <form onSubmit={handleBulkPinSubmit} className="p-6 space-y-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-extrabold text-brand-950 flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-brand-700" />
+                    Atur / Samakan PIN Portal Murid
+                  </h2>
+                  <p className="text-[11px] text-muted mt-0.5">
+                    Berlaku untuk {filtered.length} murid pada daftar aktif saat ini.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBulkPinOpen(false)}
+                  className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-slate-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {bulkPinError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                  {bulkPinError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBulkPinMode("CUSTOM")}
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                    bulkPinMode === "CUSTOM"
+                      ? "bg-brand-900 text-white border-brand-900"
+                      : "bg-white text-muted border-line hover:text-ink"
+                  }`}
+                >
+                  Samakan PIN (Kustom)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBulkPinMode("RANDOM")}
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                    bulkPinMode === "RANDOM"
+                      ? "bg-brand-900 text-white border-brand-900"
+                      : "bg-white text-muted border-line hover:text-ink"
+                  }`}
+                >
+                  Acak Berbeda Semua
+                </button>
+              </div>
+
+              {bulkPinMode === "CUSTOM" ? (
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-brand-950">
+                    PIN Seragam 6-Digit *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={bulkPinValue}
+                    onChange={(e) =>
+                      setBulkPinValue(e.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                    placeholder="Contoh: 123456"
+                    className="w-full rounded-xl border border-line px-3 py-2 text-sm font-mono tracking-widest"
+                  />
+                  <p className="text-[11px] text-muted leading-relaxed">
+                    Murid login menggunakan <strong>NIS masing-masing</strong> + PIN awal ini, dan dapat mengganti ke PIN pribadi di menu <strong>6. Profil &amp; TTD</strong> Portal Murid.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-muted bg-canvas border border-line rounded-xl p-3">
+                  Setiap murid akan mendapat PIN 6-digit acak yang unik. Sesi login lama murid akan diminta login ulang memakai PIN baru.
+                </p>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
+                <button
+                  type="button"
+                  onClick={() => setBulkPinOpen(false)}
+                  className="rounded-xl border border-line px-4 py-2 text-xs font-semibold hover:bg-slate-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={bulkPinSaving}
+                  className="rounded-xl bg-brand-gradient text-white px-4 py-2 text-xs font-bold shadow-xs disabled:opacity-60"
+                >
+                  {bulkPinSaving
+                    ? "Menerapkan..."
+                    : `Terapkan ke ${filtered.length} Murid`}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       <BulkDeleteModal
         open={bulkDeleteOpen}

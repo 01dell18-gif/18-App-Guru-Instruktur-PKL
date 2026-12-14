@@ -1,6 +1,6 @@
 import ExcelJS from "exceljs";
 import { prisma } from "@/lib/prisma";
-import { requireTeacherApi } from "@/lib/auth";
+import { decryptPin, requireTeacherApi } from "@/lib/auth";
 import { CONCENTRATION_OPTIONS } from "@/lib/concentrations";
 import { buildWorkbookResponse, safeExcelCell } from "@/lib/spreadsheet";
 import { toIsoDateInput } from "@/lib/format";
@@ -56,6 +56,7 @@ export async function GET(req: Request) {
     "Kelas",
     "Program Keahlian",
     "Konsentrasi Keahlian",
+    "PIN Portal (6-Digit Opsional)",
     "Nama DUDI (Opsional)",
     "Posisi / Bidang Kerja",
     "Tanggal Mulai (YYYY-MM-DD)",
@@ -68,15 +69,16 @@ export async function GET(req: Request) {
   const headerRow = sheet.addRow(headers);
   styleHeaderRow(headerRow);
 
-  const widths = [14, 30, 14, 34, 42, 28, 26, 18, 18, 13, 18, ...(isAdmin ? [28] : [])];
+  const widths = [14, 30, 14, 34, 42, 22, 28, 26, 18, 18, 13, 18, ...(isAdmin ? [28] : [])];
   widths.forEach((w, idx) => {
     sheet.getColumn(idx + 1).width = w;
   });
 
-  // Format NIS & Date columns strictly as Text so Excel keeps leading zeros & ISO format
+  // Format NIS, PIN & Date columns strictly as Text so Excel keeps leading zeros & ISO format
   sheet.getColumn(1).numFmt = "@";
-  sheet.getColumn(8).numFmt = "@";
+  sheet.getColumn(6).numFmt = "@";
   sheet.getColumn(9).numFmt = "@";
+  sheet.getColumn(10).numFmt = "@";
 
   if (isTemplate) {
     const sampleRows = [
@@ -86,6 +88,7 @@ export async function GET(req: Request) {
         "XII DKV 1",
         "Desain Komunikasi Visual",
         "Desain Komunikasi Visual",
+        "123456",
         "",
         "Asisten Fotografer & Editor",
         "2026-11-01",
@@ -100,6 +103,7 @@ export async function GET(req: Request) {
         "XII TKJ 1",
         "Teknik Jaringan Komputer dan Telekomunikasi",
         "Teknik Komputer dan Jaringan",
+        "",
         "",
         "Teknisi Jaringan",
         "2026-11-01",
@@ -135,6 +139,7 @@ export async function GET(req: Request) {
     });
 
     for (const s of students) {
+      const plainPin = s.portalPin ? decryptPin(s.portalPin) : "";
       if (s.placements.length === 0) {
         const added = sheet.addRow([
           safeExcelCell(s.nis),
@@ -142,6 +147,7 @@ export async function GET(req: Request) {
           safeExcelCell(s.className),
           safeExcelCell(s.programKeahlian),
           safeExcelCell(s.concentration),
+          safeExcelCell(plainPin),
           "",
           "",
           "",
@@ -166,6 +172,7 @@ export async function GET(req: Request) {
             safeExcelCell(s.className),
             safeExcelCell(s.programKeahlian),
             safeExcelCell(s.concentration),
+            safeExcelCell(plainPin),
             safeExcelCell(p.dudi.name),
             safeExcelCell(p.jobTitle),
             toIsoDateInput(p.startDate),

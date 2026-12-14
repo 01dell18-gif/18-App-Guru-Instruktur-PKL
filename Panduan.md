@@ -53,9 +53,9 @@ Disusun selaras dengan **Panduan Mata Pelajaran Praktik Kerja Lapangan (PKL) SMK
    - Buka **Modul Ajar PKL**, pilih Mitra DUDI sehingga seluruh **4 TP** (TP DUDI + TP Guru) termuat beserta indikatornya.
    - Klik **Susun draf (Lokal)** atau **Generate AI (Gemini)**. Pratinjau dokumen 6 bulan tampil di sebelah kanan, lengkap dengan Kop Surat & TTD Digital Guru + Instruktur DUDI.
    - Simpan ke database, lalu cetak **PDF A4** atau unduh **Word (.doc)**.
-5. **Daftarkan Murid, Rotasi TRS & Cek Akun Portal Murid & DUDI (`/dashboard/students`, `/dashboard/portals`)**
-   - Tambahkan data murid pada **Data Murid & Nilai** (atau **Impor Excel** `.xlsx/.xls`) lalu tambahkan **Penempatan / Rotasi DUDI** (mendukung multi-DUDI TRS R1/R2).
-   - Buka menu **Akun Portal Murid & DUDI** untuk mengecek, menyalin, atau mencetak kartu PDF / Word `.doc` berisi NIS + PIN Murid dan Magic Link + PIN DUDI khusus peserta didik bimbingan Anda.
+5. **Daftarkan Murid, Atur/Samakan PIN, Rotasi TRS & Cek Akun Portal (`/dashboard/students`, `/dashboard/portals`)**
+   - Tambahkan data murid pada **Data Murid & Nilai** (atau **Impor Excel** `.xlsx/.xls`): saat menambah, mengedit, atau mengimpor Excel, Guru/Admin dapat memasukkan **PIN Portal 6-digit kustom** (mis. `123456` untuk menyeragamkan PIN awal) maupun menggunakan tombol **Atur / Samakan PIN** massal di daftar murid / direktori akun portal. Murid tetap dapat mengubah ke PIN pribadi kapan saja melalui Portal Murid.
+   - Tambahkan **Penempatan / Rotasi DUDI** (mendukung multi-DUDI TRS R1/R2), lalu buka **Akun Portal Murid & DUDI** untuk menyalin atau mencetak kartu PDF / Word `.doc` berisi NIS + PIN Murid dan Magic Link + PIN DUDI khusus peserta didik bimbingan Anda.
 6. **Penilaian TP Guru, Jurnal Murid, Konsolidasi & Cetak Rapor (`/dashboard/students/[id]`)**
    - Setelah Instruktur DUDI mengisi skor TP 1 & TP 2, buka halaman **Nilai Guru & Konsolidasi** murid:
      - **Tab 2 (`Input Nilai TP Guru`)**: Pilih `Ya (1)` atau `Tidak (0)` pada semua indikator TP 3 & TP 4, lalu simpan penugasan.
@@ -81,13 +81,13 @@ Disusun selaras dengan **Panduan Mata Pelajaran Praktik Kerja Lapangan (PKL) SMK
 2. Masukkan **NIS** dan **PIN 6-Digit** untuk masuk.
 3. Periksa **Tab 1 (Ringkasan & DUDI)** dan **Tab 2 (Target TP & Nilai)** untuk mengetahui mitra DUDI, instruktur, jadwal, dan target kompetensi PKL.
 4. Pelajari **Tab 3 (Modul & Job Sheet)** sebelum praktik (berisi ketentuan K3LH, tahapan Job Sheet, latihan Asesmen Mandiri, dan pertanyaan Refleksi).
-5. Kerjakan **Tab 4 (Tugas & Lembar Kerja)** sesuai Panduan PKL 2026 & TP industri Anda (dilengkapi tautan URL **maupun upload foto/file bukti langsung** pada setiap tugas):
-   - **A. Job Sheet (TP DUDI)**: laporkan pekerjaan nyata beserta alat/software, K3LH, langkah & hasil, serta tautan/foto bukti karya.
-   - **B. Asesmen Mandiri (B/S)**: isi ceklis kesiapan awal sesuai modul ajar.
-   - **C. Jurnal Refleksi**: jawab pertanyaan refleksi kendala, keberhasilan, dan rencana pengembangan diri.
-   - **D. Alur Bisnis & Wirausaha (TP 3 & TP 4)**: uraikan alur bisnis DUDI, budaya kerja tim, ringkasan portofolio, dan gagasan peluang usaha.
-6. Isi **Tab 5 (Jurnal Harian PKL)** secara rutin sepulang PKL, dan lengkapi **Tab 6 (Profil & TTD)** (foto profil, kontak, ganti PIN opsional, dan **Tanda Tangan Elektronik Murid**).
-7. Klik **Cetak PDF Tugas** atau **Unduh .doc** kapan saja: bukti foto tampil rapi pada lembar **Lampiran** terpisah, bukti link/dokumen tercantum di tugas terkait, dan Rekap Jurnal Harian otomatis tampil di Lampiran hanya bila sudah ada entri jurnal.
+5. Kerjakan **Tab 4 (Tugas & Lembar Kerja)** berurutan sesuai **Panduan Pembelajaran Mendalam PKL SMK 2026**. Pada setiap pengiriman bukti tugas, gunakan **Toggle Switch** untuk memilih **Upload File / Foto** *atau* **Tautan URL** sesuai **Penjelasan Bukti** yang tertera di bawah formulir:
+   - **1. Asesmen Mandiri (B/S) — Tahap Memahami *(Kerjakan Pertama)*:** dikerjakan saat orientasi POS & K3LH sebelum praktik kerja nyata. *Bukti (opsional/disarankan)*: foto kegiatan orientasi/briefing K3LH & POS atau tautan catatan orientasi awal.
+   - **2. Job Sheet / Lembar Kerja (TP DUDI) — Tahap Mengaplikasi:** dikerjakan berulang sesuai proyek nyata di DUDI (disertai **Tab 5. Jurnal Harian**). *Bukti*: foto proses/hasil karya produk, screenshot software, berkas laporan PDF/Word, atau tautan Google Drive/portofolio (tetap patuhi NDA DUDI).
+   - **3. Jurnal Refleksi — Tahap Merefleksi:** evaluasi berkala atas kendala, capaian, & pengembangan diri. *Bukti (opsional)*: foto diskusi asistensi/revisi bersama Instruktur/Guru atau catatan revisi.
+   - **4. Alur Bisnis & Wirausaha (TP 3 & TP 4) — Tahap Akhir:** pemetaan alur bisnis DUDI, budaya kerja SOP, portofolio karya terbaik, & ide wirausaha. *Bukti*: foto/diagram alur kerja DUDI, kolase karya terbaik, atau tautan/file salindia presentasi laporan PKL.
+6. Isi **Tab 5 (Jurnal Harian PKL)** secara rutin sepulang PKL, dan lengkapi **Tab 6 (Profil & TTD)** (foto profil, kontak, **ganti PIN pribadi** jika sekolah memberi PIN awal seragam, serta **Tanda Tangan Elektronik Murid**).
+7. Klik **Cetak PDF Tugas** atau **Unduh .doc** kapan saja: bagian tersusun runtut sesuai urutan Panduan 2026 (`Memahami → Mengaplikasi → Merefleksi → Bisnis`), bukti foto tampil rapi pada lembar **Lampiran** terpisah, bukti tautan/berkas tercantum di tugas terkait, dan Rekap Jurnal Harian otomatis tampil di Lampiran hanya bila sudah ada entri jurnal.
 
 ---
 

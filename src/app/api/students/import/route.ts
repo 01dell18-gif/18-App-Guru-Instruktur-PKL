@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireTeacherApi } from "@/lib/auth";
+import { encryptPin, generatePinCode, requireTeacherApi } from "@/lib/auth";
 import { findProgramByConcentration } from "@/lib/concentrations";
 import {
   parseFlexibleDate,
@@ -45,6 +45,13 @@ export async function POST(req: Request) {
 
     const modeRaw = String(formData.get("mode") ?? "skip").toLowerCase();
     const mode: "skip" | "upsert" = modeRaw === "upsert" ? "upsert" : "skip";
+    const defaultPortalPinRaw = String(formData.get("defaultPortalPin") ?? "").trim();
+    if (defaultPortalPinRaw && !/^\d{6}$/.test(defaultPortalPinRaw)) {
+      return NextResponse.json(
+        { error: "PIN Awal Seragam harus tepat 6 digit angka." },
+        { status: 400 }
+      );
+    }
 
     const isAdmin = teacher.role === "ADMIN";
     const fallbackTeacherIdRaw = String(formData.get("teacherId") ?? "").trim();
@@ -147,6 +154,21 @@ export async function POST(req: Request) {
         continue;
       }
 
+      const rawRowPin = pickCell(row.values, [
+        "pin portal (6-digit opsional)",
+        "pin portal murid",
+        "pin portal",
+        "pin akses",
+        "pin",
+      ]).trim();
+      if (rawRowPin && !/^\d{6}$/.test(rawRowPin)) {
+        errors.push({
+          row: row.rowNumber,
+          message: `PIN Portal untuk "${name}" harus tepat 6 digit angka (atau kosongkan).`,
+        });
+        continue;
+      }
+
       if (nis.length < 2 || nis.length > 40) {
         errors.push({
           row: row.rowNumber,
@@ -209,6 +231,7 @@ export async function POST(req: Request) {
       ]).trim();
 
       if (!studentEntry) {
+        const plainInitialPin = rawRowPin || defaultPortalPinRaw || generatePinCode();
         const created = await prisma.student.create({
           data: {
             teacherId: ownerId,
@@ -217,6 +240,8 @@ export async function POST(req: Request) {
             className,
             programKeahlian: programKeahlian.slice(0, 120),
             concentration,
+            portalPin: encryptPin(plainInitialPin),
+            portalPinVersion: 1,
             attendanceAndFinalNote: {
               create: { sickDays: 0, permitDays: 0, absentDays: 0 },
             },
@@ -240,6 +265,7 @@ export async function POST(req: Request) {
           });
           continue;
         }
+        const explicitPin = rawRowPin || defaultPortalPinRaw;
         await prisma.student.update({
           where: { id: studentEntry.id },
           data: {
@@ -247,6 +273,14 @@ export async function POST(req: Request) {
             className,
             programKeahlian: programKeahlian.slice(0, 120),
             concentration,
+            ...(explicitPin
+              ? {
+                  portalPin: encryptPin(explicitPin),
+                  portalPinVersion: { increment: 1 },
+                  failedPortalPinAttempts: 0,
+                  portalPinLockedUntil: null,
+                }
+              : {}),
           },
         });
         updatedCount++;

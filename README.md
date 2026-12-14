@@ -13,15 +13,15 @@ Sistem Informasi Manajemen **Perencanaan Pembelajaran, Pemantauan Tugas, & Penil
    - **Akun Portal Murid & DUDI**: Direktori lengkap NIS + PIN Murid dan Magic Link + PIN DUDI dengan multi-filter, cetak PDF Tabel/Kartu Potong, dan Word `.doc`.
    - **Kunci API AI (Gemini)**: Tersimpan terenkripsi AES-256-GCM, terlindungi password sekunder, dan auto-deteksi model kompatibel.
 2. **Guru Pembimbing PKL (`/dashboard/*`)**
-   - **Data Murid & Nilai**: Kelola peserta didik, rotasi multi-DUDI (**Training Rotation System / TRS**), impor/ekspor Excel (`.xlsx`), konsolidasi skor berbobot (`70% DUDI : 30% Guru`), generator deskripsi Lokal & AI, finalisasi kunci rapor (`423 Locked`), dan verifikasi tugas murid.
+   - **Data Murid & Nilai**: Kelola peserta didik, atur/samakan **PIN Portal 6-digit awal** (individu, impor Excel, maupun massal), rotasi multi-DUDI (**Training Rotation System / TRS**), impor/ekspor Excel (`.xlsx`), konsolidasi skor berbobot (`70% DUDI : 30% Guru`), generator deskripsi Lokal & AI, finalisasi kunci rapor (`423 Locked`), dan verifikasi tugas murid.
    - **Mitra DUDI & PIN**: Kelola DUDI, **TTD Digital Instruktur**, salin/kirim WhatsApp Magic Link + PIN 6-digit dinamis sesuai domain web.
-   - **Akun Portal Murid & DUDI** (`/dashboard/portals`): Direktori terisolasi khusus murid & DUDI bimbingan guru bersangkutan, lengkap dengan cetak kartu PDF & Word `.doc`.
+   - **Akun Portal Murid & DUDI** (`/dashboard/portals`): Direktori terisolasi khusus murid & DUDI bimbingan guru bersangkutan, atur/samakan PIN murid, lengkap dengan cetak kartu PDF & Word `.doc`.
    - **Tujuan & Rubrik PKL**: 25 paket template resmi 4-TP (`12 indikator DUDI + 8 indikator Guru`), cetak lembar kontrak TP & instrumen PDF/Word.
    - **Modul Ajar PKL**: Generator Modul Ajar 6 Bulan (24 Minggu) Lokal maupun AI Gemini dengan pratinjau langsung, TTD digital, serta ekspor PDF A4 & Word `.doc`.
 3. **Instruktur Dunia Kerja (`/dudi/[accessToken]`)**
    - Akses langsung lewat **Magic Link + PIN 6-Digit** tanpa perlu registrasi akun, ramah HP, observasi biner `Ya (1)` / `Tidak (0)` per indikator & catatan akhir terisolasi per penempatan TRS.
 4. **Murid Peserta PKL (`/murid`)**
-   - Masuk memakai **NIS + PIN 6-Digit**, lihat DUDI & target 4 TP, baca Modul Ajar (tanpa kunci jawaban `expectedAnswer`), isi **Tugas & Lembar Kerja Panduan 2026** (Job Sheet tertaut TP DUDI, Asesmen Mandiri B/S, Jurnal Refleksi, Observasi Alur Bisnis & Wirausaha) dengan **tautan URL maupun upload file/foto langsung**, isi **Jurnal Harian**, kelola **Profil & TTD Elektronik**, lalu ekspor **PDF A4 & Word (`.doc`)** (foto bukti tampil di lembar Lampiran baru; rekap jurnal otomatis disembunyikan bila kosong).
+   - Masuk memakai **NIS + PIN 6-Digit**, lihat DUDI & target 4 TP, baca Modul Ajar (tanpa kunci jawaban `expectedAnswer`), kerjakan **Tugas & Lembar Kerja Panduan 2026** sesuai urutan resmi (`1. Asesmen Mandiri B/S → 2. Job Sheet → 3. Jurnal Refleksi → 4. Alur Bisnis & Wirausaha`) dilengkapi **Toggle Switch** (`Upload File/Foto` ⇄ `Tautan URL`) dan penjelasan bukti pada tiap tugas, isi **Jurnal Harian**, atur **Profil, ganti PIN pribadi & TTD Elektronik**, lalu ekspor **PDF A4 & Word (`.doc`)** (foto bukti tampil di lembar Lampiran baru; rekap jurnal otomatis disembunyikan bila kosong).
 
 ### Kualitas Ekspor Dokumen Resmi
 - **PDF A4 (`@media print`)**: Kop Surat terintegrasi, TTD Digital Guru + Instruktur + Murid (+ Kepala Sekolah opsional), kartu potong kredensial Portal Murid & DUDI, serta Lampiran foto pada halaman tersendiri.

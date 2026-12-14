@@ -272,10 +272,81 @@ export function StudentPortfolioPrintClient({
           </table>
         </section>
 
-        {/* B. Job Sheet */}
+        {/* B. Asesmen Mandiri (Tahap Memahami — Pertama) */}
         <section className="mb-4">
           <h2 className="text-[10pt] font-bold uppercase bg-slate-100 border-l-4 border-slate-900 px-2.5 py-1 mb-2">
-            B. Lembar Kerja / Job Sheet Peserta Didik ({jobSheets.length} Tugas)
+            B. Tahap Memahami — Asesmen Mandiri Awal / Kesiapan PKL ({selfAssessments.length} Entri)
+          </h2>
+          {selfAssessments.length === 0 ? (
+            <p className="text-[9pt] italic text-slate-600">
+              Murid belum mengisi Asesmen Mandiri B/S.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {selfAssessments.map((s, idx) => {
+                const p = s.payload as {
+                  moduleTitle?: string;
+                  items?: Array<{
+                    category?: string;
+                    statement: string;
+                    answer: string;
+                  }>;
+                };
+                return (
+                  <div key={s.id} className="space-y-1">
+                    <p className="text-[9pt] font-bold">
+                      Asesmen #{idx + 1}: {s.title} ({formatDateShortId(s.workDate)})
+                    </p>
+                    <table className="print-table w-full border-collapse text-[8.5pt]">
+                      <thead>
+                        <tr className="bg-slate-50">
+                          <th className="border border-slate-900 px-1.5 py-1 w-8 text-center">
+                            No
+                          </th>
+                          <th className="border border-slate-900 px-2 py-1 text-left">
+                            Pernyataan Kesiapan / K3LH
+                          </th>
+                          <th className="border border-slate-900 px-2 py-1 w-32 text-center">
+                            Jawaban Murid
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(p.items ?? []).map((it, j) => (
+                          <tr key={j}>
+                            <td className="border border-slate-900 px-1.5 py-1 text-center">
+                              {j + 1}.
+                            </td>
+                            <td className="border border-slate-900 px-2 py-1">
+                              {it.category && <strong>[{it.category}] </strong>}
+                              {it.statement}
+                            </td>
+                            <td className="border border-slate-900 px-2 py-1 text-center font-bold">
+                              {it.answer === "BENAR"
+                                ? "Benar / Siap"
+                                : "Salah / Perlu Bimbingan"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {renderEvidenceNote(s)}
+                    {s.reviewerNote && (
+                      <p className="text-[8.5pt] italic">
+                        Catatan Guru: {s.reviewerNote}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* C. Job Sheet (Tahap Mengaplikasi — Kedua) */}
+        <section className="mb-4">
+          <h2 className="text-[10pt] font-bold uppercase bg-slate-100 border-l-4 border-slate-900 px-2.5 py-1 mb-2">
+            C. Tahap Mengaplikasi — Lembar Kerja / Job Sheet Peserta Didik ({jobSheets.length} Tugas)
           </h2>
           {jobSheets.length === 0 ? (
             <p className="text-[9pt] italic text-slate-600">
@@ -344,81 +415,10 @@ export function StudentPortfolioPrintClient({
           )}
         </section>
 
-        {/* C. Asesmen Mandiri */}
-        <section className="mb-4">
-          <h2 className="text-[10pt] font-bold uppercase bg-slate-100 border-l-4 border-slate-900 px-2.5 py-1 mb-2">
-            C. Asesmen Mandiri Awal / Kesiapan PKL ({selfAssessments.length} Entri)
-          </h2>
-          {selfAssessments.length === 0 ? (
-            <p className="text-[9pt] italic text-slate-600">
-              Murid belum mengisi Asesmen Mandiri B/S.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {selfAssessments.map((s, idx) => {
-                const p = s.payload as {
-                  moduleTitle?: string;
-                  items?: Array<{
-                    category?: string;
-                    statement: string;
-                    answer: string;
-                  }>;
-                };
-                return (
-                  <div key={s.id} className="space-y-1">
-                    <p className="text-[9pt] font-bold">
-                      Asesmen #{idx + 1}: {s.title} ({formatDateShortId(s.workDate)})
-                    </p>
-                    <table className="print-table w-full border-collapse text-[8.5pt]">
-                      <thead>
-                        <tr className="bg-slate-50">
-                          <th className="border border-slate-900 px-1.5 py-1 w-8 text-center">
-                            No
-                          </th>
-                          <th className="border border-slate-900 px-2 py-1 text-left">
-                            Pernyataan Kesiapan / K3LH
-                          </th>
-                          <th className="border border-slate-900 px-2 py-1 w-32 text-center">
-                            Jawaban Murid
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(p.items ?? []).map((it, j) => (
-                          <tr key={j}>
-                            <td className="border border-slate-900 px-1.5 py-1 text-center">
-                              {j + 1}.
-                            </td>
-                            <td className="border border-slate-900 px-2 py-1">
-                              {it.category && <strong>[{it.category}] </strong>}
-                              {it.statement}
-                            </td>
-                            <td className="border border-slate-900 px-2 py-1 text-center font-bold">
-                              {it.answer === "BENAR"
-                                ? "Benar / Siap"
-                                : "Salah / Perlu Bimbingan"}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {renderEvidenceNote(s)}
-                    {s.reviewerNote && (
-                      <p className="text-[8.5pt] italic">
-                        Catatan Guru: {s.reviewerNote}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
         {/* D. Refleksi */}
         <section className="mb-4">
           <h2 className="text-[10pt] font-bold uppercase bg-slate-100 border-l-4 border-slate-900 px-2.5 py-1 mb-2">
-            D. Jurnal Refleksi Berkala Murid ({reflections.length} Entri)
+            D. Tahap Merefleksi — Jurnal Refleksi Berkala Murid ({reflections.length} Entri)
           </h2>
           {reflections.length === 0 ? (
             <p className="text-[9pt] italic text-slate-600">

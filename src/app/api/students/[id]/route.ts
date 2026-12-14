@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireTeacherApi } from "@/lib/auth";
+import { encryptPin, requireTeacherApi } from "@/lib/auth";
 import { getStudentConsolidation } from "@/lib/consolidation";
 import { recordAuditLog } from "@/lib/audit";
 import { studentUpdateSchema } from "@/lib/validation";
@@ -148,9 +148,20 @@ export async function PATCH(req: Request, context: RouteContext) {
       );
     }
 
+    const { portalPin: rawPortalPin, ...studentFields } = parsed.data;
     const updated = await prisma.student.update({
       where: { id },
-      data: parsed.data,
+      data: {
+        ...studentFields,
+        ...(rawPortalPin
+          ? {
+              portalPin: encryptPin(rawPortalPin),
+              portalPinVersion: { increment: 1 },
+              failedPortalPinAttempts: 0,
+              portalPinLockedUntil: null,
+            }
+          : {}),
+      },
     });
 
     await recordAuditLog({
@@ -161,7 +172,9 @@ export async function PATCH(req: Request, context: RouteContext) {
       action: "UPDATE_STUDENT",
       entityType: "Student",
       entityId: existing.id,
-      summary: `Data murid "${updated.name}" (NIS ${updated.nis}, ${updated.className}, ${updated.concentration}) diperbarui.`,
+      summary: `Data murid "${updated.name}" (NIS ${updated.nis}, ${updated.className}, ${updated.concentration}) diperbarui${
+        rawPortalPin ? " termasuk PIN Portal" : ""
+      }.`,
     });
 
     return NextResponse.json({ student: updated });

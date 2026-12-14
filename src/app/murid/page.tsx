@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   ArrowLeft,
   BookOpen,
   Briefcase,
@@ -15,7 +16,9 @@ import {
   EyeOff,
   FileDown,
   GraduationCap,
+  Info,
   KeyRound,
+  Link2,
   Lock,
   LogOut,
   MessageSquareText,
@@ -176,6 +179,101 @@ const ALLOWED_EVIDENCE_MIME = new Set([
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ]);
 
+type TaskDeliverableType =
+  | "SELF_ASSESSMENT"
+  | "JOB_SHEET"
+  | "REFLECTION"
+  | "PORTFOLIO_BUSINESS";
+
+const TASK_SEQUENCE: Array<{
+  id: TaskDeliverableType;
+  step: number;
+  label: string;
+  phase: string;
+  badge: string;
+}> = [
+  {
+    id: "SELF_ASSESSMENT",
+    step: 1,
+    label: "1. Asesmen Mandiri (B/S)",
+    phase: "Tahap Memahami",
+    badge: "Kerjakan Pertama",
+  },
+  {
+    id: "JOB_SHEET",
+    step: 2,
+    label: "2. Job Sheet (TP DUDI)",
+    phase: "Tahap Mengaplikasi",
+    badge: "Praktik Kerja",
+  },
+  {
+    id: "REFLECTION",
+    step: 3,
+    label: "3. Jurnal Refleksi",
+    phase: "Tahap Merefleksi",
+    badge: "Evaluasi Berkala",
+  },
+  {
+    id: "PORTFOLIO_BUSINESS",
+    step: 4,
+    label: "4. Alur Bisnis & Wirausaha (TP 3–4)",
+    phase: "Tahap Akhir",
+    badge: "Laporan & Portofolio",
+  },
+];
+
+const TASK_EVIDENCE_GUIDE: Record<
+  TaskDeliverableType,
+  {
+    title: string;
+    whatToAttach: string;
+    uploadHint: string;
+    linkHint: string;
+    requiredNote: string;
+  }
+> = {
+  SELF_ASSESSMENT: {
+    title: "Bukti Orientasi & Asesmen Mandiri (Tahap Memahami)",
+    whatToAttach:
+      "Foto dokumentasi orientasi / briefing K3LH & POS bersama Instruktur DUDI, atau scan/foto tata tertib kerja awal (atau tautan folder orientasi).",
+    uploadHint:
+      "Unggah foto kegiatan orientasi/briefing K3LH atau scan catatan POS awal (JPG/PNG/PDF).",
+    linkHint:
+      "Tempel tautan Google Drive berisi catatan orientasi/POS awal dari tempat PKL.",
+    requiredNote: "Opsional (disarankan sebagai dokumentasi orientasi hari pertama).",
+  },
+  JOB_SHEET: {
+    title: "Bukti Hasil Praktik & Job Sheet (Tahap Mengaplikasi)",
+    whatToAttach:
+      "Foto proses/hasil karya produk nyata sesuai proyek Job Sheet (desain, perakitan, servis, foto cetak, atau screenshot software), atau tautan file kerja asli (Google Drive/Behance/GitHub). Patuhi aturan kerahasiaan/NDA DUDI.",
+    uploadHint:
+      "Unggah foto hasil karya/proses kerja atau berkas laporan teknis PDF/Word (foto otomatis masuk halaman Lampiran baru di PDF & Word).",
+    linkHint:
+      "Tempel tautan Google Drive / portofolio file proyek asli (Final Artwork, video, kode program, atau folder kerja).",
+    requiredNote: "Sangat disarankan menyertakan bukti karya untuk verifikasi Guru & DUDI.",
+  },
+  REFLECTION: {
+    title: "Bukti Asistensi / Revisi & Jurnal Refleksi (Tahap Merefleksi)",
+    whatToAttach:
+      "Foto diskusi review/umpan balik bersama Instruktur DUDI atau Guru Pembimbing, foto catatan revisi pekerjaan, atau dokumen refleksi PDF/Word.",
+    uploadHint:
+      "Unggah foto kegiatan review/asistensi di DUDI atau foto catatan perbaikan (JPG/PNG/PDF/Word).",
+    linkHint:
+      "Tempel tautan Google Drive catatan evaluasi berkala atau log revisi hasil diskusi dengan instruktur.",
+    requiredNote: "Opsional apabila uraian refleksi pada jawaban sudah lengkap.",
+  },
+  PORTFOLIO_BUSINESS: {
+    title: "Bukti Alur Bisnis, Portofolio & Wirausaha (Tahap Akhir TP 3–4)",
+    whatToAttach:
+      "Foto/diagram alur kerja (workflow) layanan di DUDI, kolase karya terbaik selama PKL, atau berkas PDF/Word salindia presentasi laporan akhir & rancangan ide usaha mandiri.",
+    uploadHint:
+      "Unggah foto bagan alur kerja DUDI, kolase portofolio terbaik, atau berkas presentasi PDF/Word.",
+    linkHint:
+      "Tempel tautan Canva / Google Slides presentasi PKL, katalog portofolio daring, atau folder karya akhir.",
+    requiredNote: "Disarankan untuk bahan penilaian TP 3 & TP 4 serta ujian/presentasi akhir PKL.",
+  },
+};
+
 async function readTaskAttachmentFile(
   file: File
 ): Promise<{ dataUri: string; name: string; mime: string }> {
@@ -268,9 +366,9 @@ export default function StudentPortalPage() {
   const [tab, setTab] = useState<
     "overview" | "scores" | "modules" | "tasks" | "logbook" | "profile"
   >("overview");
-  const [taskSubTab, setTaskSubTab] = useState<
-    "JOB_SHEET" | "SELF_ASSESSMENT" | "REFLECTION" | "PORTFOLIO_BUSINESS"
-  >("JOB_SHEET");
+  const [taskSubTab, setTaskSubTab] =
+    useState<TaskDeliverableType>("SELF_ASSESSMENT");
+  const [evidenceMode, setEvidenceMode] = useState<"upload" | "link">("upload");
   const [savingTask, setSavingTask] = useState(false);
   const [taskFeedback, setTaskFeedback] = useState<{
     type: "ok" | "err";
@@ -284,6 +382,8 @@ export default function StudentPortalPage() {
   }>({ data: "", name: "", mime: "" });
   const [saEvidenceUrl, setSaEvidenceUrl] = useState("");
   const [reflEvidenceUrl, setReflEvidenceUrl] = useState("");
+  const [showCurrentProfilePin, setShowCurrentProfilePin] = useState(false);
+  const [showNewProfilePin, setShowNewProfilePin] = useState(false);
 
   const [profileForm, setProfileForm] = useState({
     phone: "",
@@ -543,9 +643,9 @@ export default function StudentPortalPage() {
         taskNumber: jobForm.taskNumber,
         title: jobForm.title,
         workDate: jobForm.workDate,
-        evidenceUrl: jobForm.evidenceUrl,
-        attachmentData: evidenceAttachment.data,
-        attachmentName: evidenceAttachment.name,
+        evidenceUrl: evidenceMode === "link" ? jobForm.evidenceUrl : "",
+        attachmentData: evidenceMode === "upload" ? evidenceAttachment.data : "",
+        attachmentName: evidenceMode === "upload" ? evidenceAttachment.name : "",
         payload: {
           briefSummary: jobForm.briefSummary,
           toolsUsed: jobForm.toolsUsed,
@@ -579,9 +679,9 @@ export default function StudentPortalPage() {
         taskNumber: 1,
         title: saTitle,
         workDate: saDate,
-        evidenceUrl: saEvidenceUrl,
-        attachmentData: evidenceAttachment.data,
-        attachmentName: evidenceAttachment.name,
+        evidenceUrl: evidenceMode === "link" ? saEvidenceUrl : "",
+        attachmentData: evidenceMode === "upload" ? evidenceAttachment.data : "",
+        attachmentName: evidenceMode === "upload" ? evidenceAttachment.name : "",
         payload: {
           moduleTitle,
           items: saItems,
@@ -602,9 +702,9 @@ export default function StudentPortalPage() {
         taskNumber: 1,
         title: reflTitle,
         workDate: reflDate,
-        evidenceUrl: reflEvidenceUrl,
-        attachmentData: evidenceAttachment.data,
-        attachmentName: evidenceAttachment.name,
+        evidenceUrl: evidenceMode === "link" ? reflEvidenceUrl : "",
+        attachmentData: evidenceMode === "upload" ? evidenceAttachment.data : "",
+        attachmentName: evidenceMode === "upload" ? evidenceAttachment.name : "",
         payload: {
           moduleTitle,
           answers: reflAnswers,
@@ -627,9 +727,9 @@ export default function StudentPortalPage() {
         taskNumber: 1,
         title: bizForm.title,
         workDate: bizForm.workDate,
-        evidenceUrl: bizForm.evidenceUrl,
-        attachmentData: evidenceAttachment.data,
-        attachmentName: evidenceAttachment.name,
+        evidenceUrl: evidenceMode === "link" ? bizForm.evidenceUrl : "",
+        attachmentData: evidenceMode === "upload" ? evidenceAttachment.data : "",
+        attachmentName: evidenceMode === "upload" ? evidenceAttachment.name : "",
         payload: {
           businessFlowObservation: bizForm.businessFlowObservation,
           teamAndSopNotes: bizForm.teamAndSopNotes,
@@ -750,6 +850,156 @@ export default function StudentPortalPage() {
         msg: err instanceof Error ? err.message : "Gagal memproses foto profil.",
       });
     }
+  }
+
+  function switchEvidenceMode(
+    nextMode: "upload" | "link",
+    clearUrl: () => void
+  ) {
+    setEvidenceMode(nextMode);
+    if (nextMode === "link") {
+      setEvidenceAttachment({ data: "", name: "", mime: "" });
+    } else {
+      clearUrl();
+    }
+  }
+
+  function renderEvidenceToggleBox(
+    taskType: TaskDeliverableType,
+    urlValue: string,
+    onUrlChange: (val: string) => void
+  ) {
+    const guide = TASK_EVIDENCE_GUIDE[taskType];
+    const isUpload = evidenceMode === "upload";
+    return (
+      <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-3.5 space-y-3">
+        {/* Explanation of what evidence is needed for this task */}
+        <div className="rounded-lg border border-sky-200/80 bg-white/90 px-3 py-2.5 space-y-1">
+          <p className="text-[11px] font-extrabold text-brand-950 flex items-center gap-1.5">
+            <Info className="w-3.5 h-3.5 text-sky-700 shrink-0" />
+            {guide.title}
+          </p>
+          <p className="text-[11px] text-ink leading-relaxed">
+            <strong>Bukti yang disertakan:</strong> {guide.whatToAttach}
+          </p>
+          <p className="text-[10.5px] font-semibold text-sky-900">
+            Status lampiran: {guide.requiredNote}
+          </p>
+        </div>
+
+        {/* Toggle Switch: Upload File/Foto vs Tautan URL */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold text-brand-950">
+            Metode Kirim Bukti:
+          </span>
+          <div className="inline-flex items-center gap-2">
+            <div
+              className="inline-flex items-center rounded-xl border border-line bg-white p-0.5 shadow-2xs"
+              role="group"
+              aria-label="Pilih metode lampiran bukti"
+            >
+              <button
+                type="button"
+                onClick={() => switchEvidenceMode("upload", () => onUrlChange(""))}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all ${
+                  isUpload
+                    ? "bg-brand-gradient text-white shadow-2xs"
+                    : "text-muted hover:text-brand-950"
+                }`}
+              >
+                <Upload className="w-3 h-3" />
+                Upload File / Foto
+              </button>
+              <button
+                type="button"
+                onClick={() => switchEvidenceMode("link", () => onUrlChange(""))}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all ${
+                  !isUpload
+                    ? "bg-brand-gradient text-white shadow-2xs"
+                    : "text-muted hover:text-brand-950"
+                }`}
+              >
+                <Link2 className="w-3 h-3" />
+                Tautan URL
+              </button>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!isUpload}
+              aria-label="Toggle switch antara Upload File atau Tautan URL"
+              onClick={() =>
+                switchEvidenceMode(isUpload ? "link" : "upload", () => onUrlChange(""))
+              }
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                isUpload ? "bg-emerald-600" : "bg-sky-700"
+              }`}
+              title={
+                isUpload
+                  ? "Mode aktif: Upload File / Foto (klik untuk pindah ke Tautan URL)"
+                  : "Mode aktif: Tautan URL (klik untuk pindah ke Upload File / Foto)"
+              }
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                  isUpload ? "translate-x-0" : "translate-x-5"
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+
+        {isUpload ? (
+          <div className="space-y-2 rounded-lg border border-dashed border-sky-300 bg-white/80 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] text-muted">{guide.uploadHint}</span>
+              <label className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 text-[11px] font-bold text-sky-950 cursor-pointer shrink-0">
+                <Upload className="w-3.5 h-3.5" />
+                Pilih File / Foto
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx"
+                  onChange={handlePickEvidenceFile}
+                  className="hidden"
+                />
+              </label>
+            </div>
+            {evidenceAttachment.data && (
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 text-[11px]">
+                <span className="truncate font-semibold text-emerald-950">
+                  {evidenceAttachment.name} (
+                  {evidenceAttachment.mime.startsWith("image/")
+                    ? "Foto -> otomatis masuk halaman Lampiran baru PDF & Word"
+                    : "Dokumen Lampiran"}
+                  )
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEvidenceAttachment({ data: "", name: "", mime: "" })
+                  }
+                  className="text-red-700 hover:bg-red-50 p-1 rounded shrink-0"
+                  title="Hapus berkas"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <input
+              type="url"
+              value={urlValue}
+              onChange={(e) => onUrlChange(e.target.value)}
+              placeholder="https://drive.google.com/... atau tautan portofolio"
+              className="w-full rounded-xl px-3 py-2 text-xs bg-white"
+            />
+            <p className="text-[10.5px] text-muted">{guide.linkHint}</p>
+          </div>
+        )}
+      </div>
+    );
   }
 
   if (checking) {
@@ -969,106 +1219,206 @@ export default function StudentPortalPage() {
 
         {/* TAB 1: OVERVIEW */}
         {tab === "overview" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-4 space-y-4">
-              <div className="rounded-2xl border border-line bg-white p-5 space-y-3 shadow-2xs">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
-                  Status Capaian PKL
-                </p>
-                <div className="flex items-end justify-between">
-                  <div>
-                    <p className="text-3xl font-extrabold font-mono text-brand-950 tabular-nums">
-                      {me.canShowScores
-                        ? formatScoreDisplay(me.finalScore, me.roundingMode)
-                        : "—"}
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-4 space-y-4">
+                <div className="rounded-2xl border border-line bg-white p-5 space-y-3 shadow-2xs">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
+                    Status Capaian PKL
+                  </p>
+                  <div className="flex items-end justify-between">
+                    <div>
+                      <p className="text-3xl font-extrabold font-mono text-brand-950 tabular-nums">
+                        {me.canShowScores
+                          ? formatScoreDisplay(me.finalScore, me.roundingMode)
+                          : "—"}
+                      </p>
+                      <p className="text-xs font-semibold text-muted mt-1">
+                        {me.isFinalized
+                          ? `Final · ${me.finalPredicate ?? "Selesai"}`
+                          : me.canShowScores
+                            ? `Nilai Sementara (${me.progress.overallAssessed}/${me.progress.overallTotal} TP)`
+                            : "Nilai ditampilkan setelah Rapor difinalisasi Guru"}
+                      </p>
+                    </div>
+                    <span className="rounded-xl bg-sky-50 border border-sky-200 px-3 py-1.5 text-xs font-mono font-bold text-sky-900">
+                      KKM {me.kkm}
+                    </span>
+                  </div>
+                  <div className="pt-2 border-t border-line text-xs space-y-1 text-muted">
+                    <p>
+                      Guru Pembimbing:{" "}
+                      <strong className="text-ink">{me.teacher.name}</strong>
                     </p>
-                    <p className="text-xs font-semibold text-muted mt-1">
-                      {me.isFinalized
-                        ? `Final · ${me.finalPredicate ?? "Selesai"}`
-                        : me.canShowScores
-                          ? `Nilai Sementara (${me.progress.overallAssessed}/${me.progress.overallTotal} TP)`
-                          : "Nilai ditampilkan setelah Rapor difinalisasi Guru"}
+                    <p>
+                      Konsentrasi:{" "}
+                      <strong className="text-ink">
+                        {me.student.concentration}
+                      </strong>
+                    </p>
+                    <p>
+                      Absensi S / I / A:{" "}
+                      <strong className="font-mono text-ink">
+                        {me.attendance.sickDays} / {me.attendance.permitDays} /{" "}
+                        {me.attendance.absentDays}
+                      </strong>{" "}
+                      hari
                     </p>
                   </div>
-                  <span className="rounded-xl bg-sky-50 border border-sky-200 px-3 py-1.5 text-xs font-mono font-bold text-sky-900">
-                    KKM {me.kkm}
-                  </span>
                 </div>
-                <div className="pt-2 border-t border-line text-xs space-y-1 text-muted">
-                  <p>
-                    Guru Pembimbing:{" "}
-                    <strong className="text-ink">{me.teacher.name}</strong>
-                  </p>
-                  <p>
-                    Konsentrasi:{" "}
-                    <strong className="text-ink">
-                      {me.student.concentration}
-                    </strong>
-                  </p>
-                  <p>
-                    Absensi S / I / A:{" "}
-                    <strong className="font-mono text-ink">
-                      {me.attendance.sickDays} / {me.attendance.permitDays} /{" "}
-                      {me.attendance.absentDays}
-                    </strong>{" "}
-                    hari
-                  </p>
-                </div>
+              </div>
+
+              <div className="lg:col-span-8 space-y-3">
+                <h2 className="text-sm font-extrabold text-brand-950 flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-brand-700" />
+                  Penempatan Dunia Kerja (DUDI)
+                </h2>
+                {me.placements.length === 0 ? (
+                  <div className="rounded-2xl border border-line bg-white p-6 text-xs text-muted">
+                    Belum ada penempatan DUDI yang tercatat. Hubungi Guru Pembimbing.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {me.placements.map((p) => (
+                      <div
+                        key={p.id}
+                        className="rounded-2xl border border-line bg-white p-5 space-y-2 shadow-2xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="rounded-full bg-brand-gradient text-white px-2.5 py-0.5 text-[10px] font-bold">
+                            Rotasi {p.rotationOrder}
+                          </span>
+                          <span className="text-[11px] font-semibold text-emerald-700">
+                            {p.status}
+                          </span>
+                        </div>
+                        <h3 className="text-base font-extrabold text-brand-950">
+                          {p.dudiName}
+                        </h3>
+                        {p.dudiAddress && (
+                          <p className="text-xs text-muted">{p.dudiAddress}</p>
+                        )}
+                        <div className="pt-2 border-t border-line text-xs space-y-1 text-muted">
+                          <p className="flex items-center gap-1.5">
+                            <UserCheck className="w-3.5 h-3.5 text-brand-700" />
+                            Instruktur:{" "}
+                            <strong className="text-ink">{p.instructorName}</strong>
+                          </p>
+                          <p className="flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5 text-brand-700" />
+                            {formatDateShortId(p.startDate)} –{" "}
+                            {formatDateShortId(p.endDate)}
+                          </p>
+                          {p.jobTitle && (
+                            <p>
+                              Posisi / Tugas:{" "}
+                              <strong className="text-ink">{p.jobTitle}</strong>
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="lg:col-span-8 space-y-3">
-              <h2 className="text-sm font-extrabold text-brand-950 flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-brand-700" />
-                Penempatan Dunia Kerja (DUDI)
-              </h2>
-              {me.placements.length === 0 ? (
-                <div className="rounded-2xl border border-line bg-white p-6 text-xs text-muted">
-                  Belum ada penempatan DUDI yang tercatat. Hubungi Guru Pembimbing.
+            {/* Panduan Urutan Pengerjaan Sesuai Panduan PKL 2026 */}
+            <div className="rounded-2xl border border-line bg-white p-5 space-y-3 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-extrabold text-brand-950 flex items-center gap-2">
+                    <ClipboardCheck className="w-4 h-4 text-brand-700" />
+                    Urutan Pengerjaan PKL Sesuai Panduan Resmi SMK 2026
+                  </h2>
+                  <p className="text-xs text-muted mt-0.5">
+                    Ikuti urutan langkah berikut mulai dari persiapan &amp; orientasi hingga laporan akhir PKL.
+                  </p>
                 </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {me.placements.map((p) => (
-                    <div
-                      key={p.id}
-                      className="rounded-2xl border border-line bg-white p-5 space-y-2 shadow-2xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-full bg-brand-gradient text-white px-2.5 py-0.5 text-[10px] font-bold">
-                          Rotasi {p.rotationOrder}
-                        </span>
-                        <span className="text-[11px] font-semibold text-emerald-700">
-                          {p.status}
-                        </span>
-                      </div>
-                      <h3 className="text-base font-extrabold text-brand-950">
-                        {p.dudiName}
-                      </h3>
-                      {p.dudiAddress && (
-                        <p className="text-xs text-muted">{p.dudiAddress}</p>
-                      )}
-                      <div className="pt-2 border-t border-line text-xs space-y-1 text-muted">
-                        <p className="flex items-center gap-1.5">
-                          <UserCheck className="w-3.5 h-3.5 text-brand-700" />
-                          Instruktur:{" "}
-                          <strong className="text-ink">{p.instructorName}</strong>
-                        </p>
-                        <p className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-brand-700" />
-                          {formatDateShortId(p.startDate)} –{" "}
-                          {formatDateShortId(p.endDate)}
-                        </p>
-                        {p.jobTitle && (
-                          <p>
-                            Posisi / Tugas:{" "}
-                            <strong className="text-ink">{p.jobTitle}</strong>
-                          </p>
-                        )}
-                      </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+                {[
+                  {
+                    no: "1",
+                    title: "Profil & TTD Elektronik",
+                    desc: "Lengkapi foto, TTD, & ganti PIN pribadi bila memakai PIN seragam.",
+                    done: Boolean(me.student.signatureUrl),
+                    action: () => setTab("profile"),
+                  },
+                  {
+                    no: "2",
+                    title: "Asesmen Mandiri (B/S)",
+                    desc: "Tahap Memahami: kerjakan pertama saat orientasi POS & K3LH DUDI.",
+                    done: me.submissions.some((s) => s.taskType === "SELF_ASSESSMENT"),
+                    action: () => {
+                      setTab("tasks");
+                      setTaskSubTab("SELF_ASSESSMENT");
+                    },
+                  },
+                  {
+                    no: "3",
+                    title: "Job Sheet & Jurnal Harian",
+                    desc: "Tahap Mengaplikasi: isi kegiatan harian & Job Sheet berbukti foto/link.",
+                    done:
+                      me.submissions.some((s) => s.taskType === "JOB_SHEET") ||
+                      me.logbooks.length > 0,
+                    action: () => {
+                      setTab("tasks");
+                      setTaskSubTab("JOB_SHEET");
+                    },
+                  },
+                  {
+                    no: "4",
+                    title: "Jurnal Refleksi Berkala",
+                    desc: "Tahap Merefleksi: evaluasi kendala, umpan balik, & peningkatan skil.",
+                    done: me.submissions.some((s) => s.taskType === "REFLECTION"),
+                    action: () => {
+                      setTab("tasks");
+                      setTaskSubTab("REFLECTION");
+                    },
+                  },
+                  {
+                    no: "5",
+                    title: "Alur Bisnis & Cetak PDF",
+                    desc: "Tahap Akhir (TP 3–4): observasi bisnis DUDI, wirausaha, & ekspor PDF/.doc.",
+                    done: me.submissions.some(
+                      (s) => s.taskType === "PORTFOLIO_BUSINESS"
+                    ),
+                    action: () => {
+                      setTab("tasks");
+                      setTaskSubTab("PORTFOLIO_BUSINESS");
+                    },
+                  },
+                ].map((step) => (
+                  <button
+                    key={step.no}
+                    type="button"
+                    onClick={step.action}
+                    className={`text-left rounded-xl border p-3 transition-all hover:border-brand-700/50 ${
+                      step.done
+                        ? "border-emerald-300 bg-emerald-50/50"
+                        : "border-line bg-canvas/40 hover:bg-sky-50/50"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1 mb-1">
+                      <span className="font-mono text-[10px] font-bold rounded-full bg-brand-900 text-white px-2 py-0.5">
+                        Langkah {step.no}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold ${
+                          step.done ? "text-emerald-700" : "text-muted"
+                        }`}
+                      >
+                        {step.done ? "Sudah ✓" : "Belum"}
+                      </span>
                     </div>
-                  ))}
-                </div>
-              )}
+                    <p className="font-bold text-brand-950">{step.title}</p>
+                    <p className="text-[11px] text-muted mt-0.5 leading-snug">
+                      {step.desc}
+                    </p>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -1231,7 +1581,9 @@ export default function StudentPortalPage() {
                   Tugas &amp; Lembar Kerja Murid Sesuai Panduan PKL 2026
                 </h2>
                 <p className="text-xs text-muted mt-0.5">
-                  Lengkapi Job Sheet (tertaut ke TP DUDI), Asesmen Mandiri (B/S), Jurnal Refleksi, dan Observasi Alur Bisnis &amp; Wirausaha, lalu ekspor ke PDF A4 atau Word (.doc).
+                  Urutan sesuai Panduan Resmi 2026: <strong>1. Asesmen Mandiri (Memahami)</strong> →{" "}
+                  <strong>2. Job Sheet (Mengaplikasi)</strong> → <strong>3. Jurnal Refleksi (Merefleksi)</strong> →{" "}
+                  <strong>4. Alur Bisnis &amp; Wirausaha (TP 3–4)</strong>.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1252,31 +1604,66 @@ export default function StudentPortalPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-1.5 bg-white/85 p-1.5 rounded-2xl border border-line w-fit">
-              {[
-                { id: "JOB_SHEET" as const, label: "A. Job Sheet (TP DUDI)" },
-                { id: "SELF_ASSESSMENT" as const, label: "B. Asesmen Mandiri (B/S)" },
-                { id: "REFLECTION" as const, label: "C. Jurnal Refleksi" },
-                { id: "PORTFOLIO_BUSINESS" as const, label: "D. Alur Bisnis & Wirausaha (TP 3–4)" },
-              ].map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => {
-                    setTaskSubTab(st.id);
-                    setTaskFeedback(null);
-                    setEvidenceAttachment({ data: "", name: "", mime: "" });
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                    taskSubTab === st.id
-                      ? "bg-brand-900 text-white"
-                      : "text-muted hover:text-brand-950 hover:bg-sky-50"
-                  }`}
-                >
-                  {st.label}
-                </button>
-              ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 bg-white/85 p-2 rounded-2xl border border-line">
+              {TASK_SEQUENCE.map((st) => {
+                const count = me.submissions.filter(
+                  (s) => s.taskType === st.id
+                ).length;
+                const active = taskSubTab === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => {
+                      setTaskSubTab(st.id);
+                      setTaskFeedback(null);
+                      setEvidenceAttachment({ data: "", name: "", mime: "" });
+                    }}
+                    className={`text-left px-3 py-2 rounded-xl border transition-all ${
+                      active
+                        ? "bg-brand-900 text-white border-brand-900 shadow-2xs"
+                        : "bg-white text-ink border-line/80 hover:border-brand-700/40 hover:bg-sky-50/70"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1 text-[10px] font-bold mb-0.5">
+                      <span className={active ? "text-emerald-300" : "text-brand-700"}>
+                        {st.phase}
+                      </span>
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 ${
+                          active
+                            ? "bg-white/15 text-white"
+                            : count > 0
+                              ? "bg-emerald-100 text-emerald-900"
+                              : "bg-slate-100 text-muted"
+                        }`}
+                      >
+                        {count > 0 ? `${count} ✓` : st.badge}
+                      </span>
+                    </div>
+                    <p className="text-xs font-extrabold leading-snug">{st.label}</p>
+                  </button>
+                );
+              })}
             </div>
+
+            {taskSubTab !== "SELF_ASSESSMENT" &&
+              !me.submissions.some((s) => s.taskType === "SELF_ASSESSMENT") && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
+                    Sesuai <strong>Panduan PKL SMK 2026</strong>, disarankan mengerjakan{" "}
+                    <strong>1. Asesmen Mandiri (B/S) — Tahap Memahami</strong> terlebih dahulu saat orientasi DUDI sebelum lanjut praktik.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTaskSubTab("SELF_ASSESSMENT")}
+                    className="rounded-lg bg-amber-200/80 hover:bg-amber-200 px-2.5 py-1 text-[11px] font-bold text-amber-950"
+                  >
+                    Buka Tahap 1 →
+                  </button>
+                </div>
+              )}
 
             {taskFeedback && (
               <div
@@ -1435,81 +1822,26 @@ export default function StudentPortalPage() {
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-semibold mb-1">
-                          Kendala &amp; Solusi (Opsional)
-                        </label>
-                        <input
-                          value={jobForm.challengesAndSolution}
-                          onChange={(e) =>
-                            setJobForm({
-                              ...jobForm,
-                              challengesAndSolution: e.target.value,
-                            })
-                          }
-                          placeholder="Jika ada revisi/kendala teknis..."
-                          className="w-full rounded-xl px-3 py-2 text-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold mb-1">
-                          Tautan Karya / Google Drive (Opsional)
-                        </label>
-                        <input
-                          type="url"
-                          value={jobForm.evidenceUrl}
-                          onChange={(e) =>
-                            setJobForm({ ...jobForm, evidenceUrl: e.target.value })
-                          }
-                          placeholder="https://drive.google.com/..."
-                          className="w-full rounded-xl px-3 py-2 text-xs"
-                        />
-                      </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        Kendala &amp; Solusi (Opsional)
+                      </label>
+                      <input
+                        value={jobForm.challengesAndSolution}
+                        onChange={(e) =>
+                          setJobForm({
+                            ...jobForm,
+                            challengesAndSolution: e.target.value,
+                          })
+                        }
+                        placeholder="Jika ada revisi/kendala teknis..."
+                        className="w-full rounded-xl px-3 py-2 text-xs"
+                      />
                     </div>
 
-                    <div className="rounded-xl border border-dashed border-sky-300 bg-sky-50/40 p-3 space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-brand-950">
-                          Upload Bukti Langsung (Foto Kegiatan / PDF / Word — Opsional)
-                        </span>
-                        <label className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-900 cursor-pointer">
-                          <Upload className="w-3.5 h-3.5" />
-                          Pilih File / Foto
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx"
-                            onChange={handlePickEvidenceFile}
-                            className="hidden"
-                          />
-                        </label>
-                      </div>
-                      {evidenceAttachment.data ? (
-                        <div className="flex items-center justify-between gap-2 rounded-lg bg-white border border-line px-2.5 py-1.5 text-[11px]">
-                          <span className="truncate font-semibold text-emerald-900">
-                            {evidenceAttachment.name} (
-                            {evidenceAttachment.mime.startsWith("image/")
-                              ? "Foto -> otomatis masuk Lampiran halaman baru PDF/Word"
-                              : "Dokumen"}
-                            )
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setEvidenceAttachment({ data: "", name: "", mime: "" })
-                            }
-                            className="text-red-700 hover:bg-red-50 p-1 rounded"
-                            title="Hapus lampiran ini"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <p className="text-[10.5px] text-muted">
-                          Foto akan dicetak rapi pada lembar Lampiran tersendiri di PDF &amp; Word; dokumen PDF/Word dicantumkan link unduhnya.
-                        </p>
-                      )}
-                    </div>
+                    {renderEvidenceToggleBox("JOB_SHEET", jobForm.evidenceUrl, (val) =>
+                      setJobForm({ ...jobForm, evidenceUrl: val })
+                    )}
 
                     <button
                       type="submit"
@@ -1598,51 +1930,7 @@ export default function StudentPortalPage() {
                       ))}
                     </div>
 
-                    <div className="rounded-xl border border-line bg-canvas/40 p-3 space-y-2">
-                      <div>
-                        <label className="block text-xs font-semibold mb-1">
-                          Tautan Bukti Tambahan (Opsional)
-                        </label>
-                        <input
-                          type="url"
-                          value={saEvidenceUrl}
-                          onChange={(e) => setSaEvidenceUrl(e.target.value)}
-                          placeholder="https://..."
-                          className="w-full rounded-xl px-3 py-2 text-xs bg-white"
-                        />
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-brand-950">
-                          Upload Foto / File Bukti (Opsional)
-                        </span>
-                        <label className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-900 cursor-pointer">
-                          <Upload className="w-3.5 h-3.5" />
-                          Pilih File / Foto
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx"
-                            onChange={handlePickEvidenceFile}
-                            className="hidden"
-                          />
-                        </label>
-                      </div>
-                      {evidenceAttachment.data && (
-                        <div className="flex items-center justify-between gap-2 rounded-lg bg-white border border-line px-2.5 py-1 text-[11px]">
-                          <span className="truncate font-semibold text-emerald-900">
-                            {evidenceAttachment.name}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setEvidenceAttachment({ data: "", name: "", mime: "" })
-                            }
-                            className="text-red-700 p-0.5"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                    {renderEvidenceToggleBox("SELF_ASSESSMENT", saEvidenceUrl, setSaEvidenceUrl)}
 
                     <button
                       type="submit"
@@ -1711,51 +1999,7 @@ export default function StudentPortalPage() {
                       ))}
                     </div>
 
-                    <div className="rounded-xl border border-line bg-canvas/40 p-3 space-y-2">
-                      <div>
-                        <label className="block text-xs font-semibold mb-1">
-                          Tautan Bukti Refleksi (Opsional)
-                        </label>
-                        <input
-                          type="url"
-                          value={reflEvidenceUrl}
-                          onChange={(e) => setReflEvidenceUrl(e.target.value)}
-                          placeholder="https://..."
-                          className="w-full rounded-xl px-3 py-2 text-xs bg-white"
-                        />
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-brand-950">
-                          Upload Foto / File Bukti (Opsional)
-                        </span>
-                        <label className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-900 cursor-pointer">
-                          <Upload className="w-3.5 h-3.5" />
-                          Pilih File / Foto
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx"
-                            onChange={handlePickEvidenceFile}
-                            className="hidden"
-                          />
-                        </label>
-                      </div>
-                      {evidenceAttachment.data && (
-                        <div className="flex items-center justify-between gap-2 rounded-lg bg-white border border-line px-2.5 py-1 text-[11px]">
-                          <span className="truncate font-semibold text-emerald-900">
-                            {evidenceAttachment.name}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setEvidenceAttachment({ data: "", name: "", mime: "" })
-                            }
-                            className="text-red-700 p-0.5"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                    {renderEvidenceToggleBox("REFLECTION", reflEvidenceUrl, setReflEvidenceUrl)}
 
                     <button
                       type="submit"
@@ -1861,77 +2105,30 @@ export default function StudentPortalPage() {
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-semibold mb-1">
-                          4. Gagasan Peluang Usaha / Karier Mandiri *
-                        </label>
-                        <input
-                          required
-                          minLength={5}
-                          value={bizForm.entrepreneurshipIdea}
-                          onChange={(e) =>
-                            setBizForm({
-                              ...bizForm,
-                              entrepreneurshipIdea: e.target.value,
-                            })
-                          }
-                          placeholder="Ide usaha atau jasa mandiri yang relevan..."
-                          className="w-full rounded-xl px-3 py-2 text-xs"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold mb-1">
-                          Tautan Slide/Portofolio (Opsional)
-                        </label>
-                        <input
-                          type="url"
-                          value={bizForm.evidenceUrl}
-                          onChange={(e) =>
-                            setBizForm({
-                              ...bizForm,
-                              evidenceUrl: e.target.value,
-                            })
-                          }
-                          placeholder="https://..."
-                          className="w-full rounded-xl px-3 py-2 text-xs"
-                        />
-                      </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        4. Gagasan Peluang Usaha / Karier Mandiri *
+                      </label>
+                      <input
+                        required
+                        minLength={5}
+                        value={bizForm.entrepreneurshipIdea}
+                        onChange={(e) =>
+                          setBizForm({
+                            ...bizForm,
+                            entrepreneurshipIdea: e.target.value,
+                          })
+                        }
+                        placeholder="Ide usaha atau jasa mandiri yang relevan..."
+                        className="w-full rounded-xl px-3 py-2 text-xs"
+                      />
                     </div>
 
-                    <div className="rounded-xl border border-dashed border-sky-300 bg-sky-50/40 p-3 space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-brand-950">
-                          Upload Foto Kegiatan / Berkas Lampiran (Opsional)
-                        </span>
-                        <label className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white hover:bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-900 cursor-pointer">
-                          <Upload className="w-3.5 h-3.5" />
-                          Pilih File / Foto
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx"
-                            onChange={handlePickEvidenceFile}
-                            className="hidden"
-                          />
-                        </label>
-                      </div>
-                      {evidenceAttachment.data && (
-                        <div className="flex items-center justify-between gap-2 rounded-lg bg-white border border-line px-2.5 py-1 text-[11px]">
-                          <span className="truncate font-semibold text-emerald-900">
-                            {evidenceAttachment.name}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setEvidenceAttachment({ data: "", name: "", mime: "" })
-                            }
-                            className="text-red-700 p-0.5"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                    {renderEvidenceToggleBox(
+                      "PORTFOLIO_BUSINESS",
+                      bizForm.evidenceUrl,
+                      (val) => setBizForm({ ...bizForm, evidenceUrl: val })
+                    )}
 
                     <button
                       type="submit"
@@ -1953,7 +2150,7 @@ export default function StudentPortalPage() {
                 </h3>
                 {me.submissions.length === 0 ? (
                   <div className="rounded-2xl border border-line bg-white p-8 text-center text-xs text-muted">
-                    Belum ada kiriman tugas. Pilih salah satu jenis tugas (Job Sheet, Asesmen Mandiri, Refleksi, atau Alur Bisnis) di sebelah kiri untuk mulai mengisi.
+                    Belum ada kiriman tugas. Mulai dari <strong>1. Asesmen Mandiri (B/S)</strong> saat orientasi awal, lalu lanjut ke <strong>2. Job Sheet</strong>, <strong>3. Jurnal Refleksi</strong>, dan <strong>4. Alur Bisnis</strong>.
                   </div>
                 ) : (
                   me.submissions.map((sub) => (
@@ -2073,6 +2270,9 @@ export default function StudentPortalPage() {
                 <Plus className="w-4 h-4 text-brand-700" />
                 Catat Jurnal Kegiatan Harian PKL
               </h2>
+              <p className="text-[11px] text-muted bg-canvas/60 border border-line rounded-xl px-3 py-2 leading-relaxed">
+                <strong>Catatan Bukti Foto:</strong> Rekap Jurnal Harian otomatis masuk halaman Lampiran PDF/Word jika sudah terisi. Bila ingin menyertakan foto kegiatan/produk ke halaman Lampiran Foto, unggah pada menu <strong>4. Tugas &amp; Lembar Kerja → 2. Job Sheet (TP DUDI)</strong>.
+              </p>
               {feedback && (
                 <div
                   className={`rounded-xl border px-3 py-2 text-xs font-semibold flex items-center gap-2 ${
@@ -2347,47 +2547,80 @@ export default function StudentPortalPage() {
               </div>
 
               <div className="pt-2 border-t border-line space-y-2">
-                <p className="text-xs font-bold text-brand-950">
-                  Ganti PIN 6-Digit Portal (Opsional)
-                </p>
+                <div>
+                  <p className="text-xs font-bold text-brand-950">
+                    Ganti PIN 6-Digit Portal (Opsional)
+                  </p>
+                  <p className="text-[11px] text-muted">
+                    Jika Guru/Admin memberikan PIN awal yang sama untuk semua murid, segera ganti dengan PIN pribadi 6-digit Anda di sini.
+                  </p>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold mb-1">
                       PIN Saat Ini
                     </label>
-                    <input
-                      type="password"
-                      inputMode="numeric"
-                      maxLength={6}
-                      value={profileForm.currentPin}
-                      onChange={(e) =>
-                        setProfileForm({
-                          ...profileForm,
-                          currentPin: e.target.value.replace(/\D/g, "").slice(0, 6),
-                        })
-                      }
-                      placeholder="6 digit lama"
-                      className="w-full rounded-xl px-3 py-2 text-xs font-mono"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showCurrentProfilePin ? "text" : "password"}
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={profileForm.currentPin}
+                        onChange={(e) =>
+                          setProfileForm({
+                            ...profileForm,
+                            currentPin: e.target.value.replace(/\D/g, "").slice(0, 6),
+                          })
+                        }
+                        placeholder="6 digit lama"
+                        className="w-full rounded-xl pl-3 pr-9 py-2 text-xs font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowCurrentProfilePin((v) => !v)}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-brand-950"
+                        aria-label="Tampilkan atau sembunyikan PIN saat ini"
+                      >
+                        {showCurrentProfilePin ? (
+                          <EyeOff className="w-3.5 h-3.5" />
+                        ) : (
+                          <Eye className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold mb-1">
                       PIN Baru (6-Digit)
                     </label>
-                    <input
-                      type="password"
-                      inputMode="numeric"
-                      maxLength={6}
-                      value={profileForm.newPin}
-                      onChange={(e) =>
-                        setProfileForm({
-                          ...profileForm,
-                          newPin: e.target.value.replace(/\D/g, "").slice(0, 6),
-                        })
-                      }
-                      placeholder="6 digit baru"
-                      className="w-full rounded-xl px-3 py-2 text-xs font-mono"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showNewProfilePin ? "text" : "password"}
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={profileForm.newPin}
+                        onChange={(e) =>
+                          setProfileForm({
+                            ...profileForm,
+                            newPin: e.target.value.replace(/\D/g, "").slice(0, 6),
+                          })
+                        }
+                        placeholder="6 digit baru"
+                        className="w-full rounded-xl pl-3 pr-9 py-2 text-xs font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewProfilePin((v) => !v)}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-brand-950"
+                        aria-label="Tampilkan atau sembunyikan PIN baru"
+                      >
+                        {showNewProfilePin ? (
+                          <EyeOff className="w-3.5 h-3.5" />
+                        ) : (
+                          <Eye className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>

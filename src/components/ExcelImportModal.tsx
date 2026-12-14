@@ -43,6 +43,7 @@ interface ExcelImportModalProps {
   isAdminScope: boolean;
   teacherOptions: TeacherOption[];
   defaultTeacherId: string;
+  allowDefaultStudentPin?: boolean;
   onSuccess: (summaryMessage: string) => void | Promise<void>;
 }
 
@@ -60,12 +61,14 @@ export function ExcelImportModal({
   isAdminScope,
   teacherOptions,
   defaultTeacherId,
+  allowDefaultStudentPin = false,
   onSuccess,
 }: ExcelImportModalProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [mode, setMode] = useState<"skip" | "upsert">("skip");
   const [ownerTeacherId, setOwnerTeacherId] = useState(defaultTeacherId);
+  const [defaultPortalPin, setDefaultPortalPin] = useState("");
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
@@ -73,6 +76,7 @@ export function ExcelImportModal({
   useEffect(() => {
     if (open) {
       setOwnerTeacherId(defaultTeacherId);
+      setDefaultPortalPin("");
     }
   }, [open, defaultTeacherId]);
 
@@ -121,6 +125,14 @@ export function ExcelImportModal({
       fd.append("mode", mode);
       if (isAdminScope && (ownerTeacherId || defaultTeacherId)) {
         fd.append("teacherId", ownerTeacherId || defaultTeacherId);
+      }
+      if (allowDefaultStudentPin && defaultPortalPin.trim()) {
+        if (!/^\d{6}$/.test(defaultPortalPin.trim())) {
+          setError("PIN Awal Seragam harus tepat 6 digit angka (atau kosongkan).");
+          setUploading(false);
+          return;
+        }
+        fd.append("defaultPortalPin", defaultPortalPin.trim());
       }
 
       const res = await fetch(importUrl, { method: "POST", body: fd });
@@ -253,6 +265,29 @@ export function ExcelImportModal({
                   </option>
                 ))}
               </select>
+            </div>
+          )}
+
+          {/* Optional Uniform Initial Student Portal PIN */}
+          {allowDefaultStudentPin && (
+            <div className="rounded-xl border border-line bg-canvas/50 p-3 space-y-1.5">
+              <label className="block text-xs font-bold text-brand-950">
+                PIN Portal Awal Seragam (6-Digit, Opsional)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={defaultPortalPin}
+                onChange={(e) =>
+                  setDefaultPortalPin(e.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                placeholder="Kosongkan = acak per murid, atau ketik mis. 123456"
+                className="w-full rounded-xl bg-white px-3 py-2 text-xs font-mono tracking-widest"
+              />
+              <p className="text-[11px] text-muted">
+                Dipakai bila kolom PIN di Excel kosong agar semua murid hasil impor memakai PIN awal yang sama (murid bisa menggantinya sendiri nanti).
+              </p>
             </div>
           )}
 

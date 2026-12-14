@@ -7,6 +7,7 @@ import {
   Check,
   Copy,
   CreditCard,
+  Edit3,
   ExternalLink,
   Eye,
   EyeOff,
@@ -14,11 +15,13 @@ import {
   Filter,
   Globe,
   GraduationCap,
+  KeyRound,
   Lock,
   Printer,
   RotateCcw,
   Search,
   ShieldAlert,
+  X,
 } from "lucide-react";
 import type { AdminPortalDirectoryPayload } from "@/lib/admin-portals";
 import { buildFullPortalUrl, resolveEffectiveOrigin } from "@/lib/portal-url";
@@ -51,6 +54,15 @@ export function PortalDirectoryClient({
 
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [editingStudentPinId, setEditingStudentPinId] = useState<string | null>(null);
+  const [inlinePinDraft, setInlinePinDraft] = useState("");
+  const [savingInlinePin, setSavingInlinePin] = useState(false);
+
+  const [bulkPinOpen, setBulkPinOpen] = useState(false);
+  const [bulkPinMode, setBulkPinMode] = useState<"CUSTOM" | "RANDOM">("CUSTOM");
+  const [bulkPinValue, setBulkPinValue] = useState("123456");
+  const [bulkPinSaving, setBulkPinSaving] = useState(false);
+  const [pinNotice, setPinNotice] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
   const loadPortals = useCallback(async () => {
     setLoading(true);
@@ -132,6 +144,69 @@ export function PortalDirectoryClient({
 
   function toggleReveal(id: string) {
     setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
+  async function handleSaveInlineStudentPin(studentId: string) {
+    if (!/^\d{6}$/.test(inlinePinDraft.trim())) {
+      setPinNotice({ type: "err", msg: "PIN Portal Murid wajib tepat 6 digit angka." });
+      return;
+    }
+    setSavingInlinePin(true);
+    setPinNotice(null);
+    try {
+      const res = await fetch(`/api/students/${studentId}/portal-pin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pinCode: inlinePinDraft.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPinNotice({ type: "err", msg: data.error ?? "Gagal mengubah PIN murid." });
+        return;
+      }
+      setEditingStudentPinId(null);
+      setInlinePinDraft("");
+      setPinNotice({
+        type: "ok",
+        msg: `PIN Portal NIS ${data.nis} berhasil diatur ke ${data.portalPin}.`,
+      });
+      await loadPortals();
+    } finally {
+      setSavingInlinePin(false);
+    }
+  }
+
+  async function handleBulkPinSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (bulkPinMode === "CUSTOM" && !/^\d{6}$/.test(bulkPinValue.trim())) {
+      setPinNotice({ type: "err", msg: "PIN seragam wajib tepat 6 digit angka." });
+      return;
+    }
+    setBulkPinSaving(true);
+    setPinNotice(null);
+    try {
+      const targetIds = students.map((s) => s.id);
+      const res = await fetch("/api/students/bulk-pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: bulkPinMode,
+          ...(bulkPinMode === "CUSTOM" ? { pinCode: bulkPinValue.trim() } : {}),
+          ...(targetIds.length > 0 ? { studentIds: targetIds } : {}),
+          ...(isAdmin && teacherId ? { teacherId } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPinNotice({ type: "err", msg: data.error ?? "Gagal mengatur PIN massal." });
+        return;
+      }
+      setBulkPinOpen(false);
+      setPinNotice({ type: "ok", msg: data.message });
+      await loadPortals();
+    } finally {
+      setBulkPinSaving(false);
+    }
   }
 
   if (error) {
@@ -395,33 +470,64 @@ export function PortalDirectoryClient({
         </div>
       </div>
 
-      {/* Portal Tabs */}
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setActiveTab("students")}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold border transition-all ${
-            activeTab === "students"
-              ? "bg-brand-gradient text-white border-transparent shadow-sm"
-              : "bg-white text-muted border-line hover:text-brand-950"
-          }`}
-        >
-          <GraduationCap className="w-4 h-4" />
-          Akun Portal Murid ({students.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("dudis")}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold border transition-all ${
-            activeTab === "dudis"
-              ? "bg-brand-gradient text-white border-transparent shadow-sm"
-              : "bg-white text-muted border-line hover:text-brand-950"
-          }`}
-        >
-          <Building2 className="w-4 h-4" />
-          Akun Portal Mitra DUDI ({dudis.length})
-        </button>
+      {/* Portal Tabs & Quick Bulk PIN */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab("students")}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold border transition-all ${
+              activeTab === "students"
+                ? "bg-brand-gradient text-white border-transparent shadow-sm"
+                : "bg-white text-muted border-line hover:text-brand-950"
+            }`}
+          >
+            <GraduationCap className="w-4 h-4" />
+            Akun Portal Murid ({students.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("dudis")}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold border transition-all ${
+              activeTab === "dudis"
+                ? "bg-brand-gradient text-white border-transparent shadow-sm"
+                : "bg-white text-muted border-line hover:text-brand-950"
+            }`}
+          >
+            <Building2 className="w-4 h-4" />
+            Akun Portal Mitra DUDI ({dudis.length})
+          </button>
+        </div>
+
+        {activeTab === "students" && students.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setPinNotice(null);
+              setBulkPinOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-950 px-3.5 py-2 text-xs font-bold shadow-2xs"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            Samakan / Atur PIN ({students.length} Murid)
+          </button>
+        )}
       </div>
+
+      {pinNotice && (
+        <div
+          className={`rounded-xl border px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between gap-2 ${
+            pinNotice.type === "ok"
+              ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+              : "bg-red-50 border-red-200 text-red-900"
+          }`}
+        >
+          <span>{pinNotice.msg}</span>
+          <button type="button" onClick={() => setPinNotice(null)}>
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {loading && !payload ? (
         <div className="rounded-2xl border border-line bg-white p-8 text-center text-xs text-muted">
@@ -497,40 +603,90 @@ export function PortalDirectoryClient({
                           )}
                         </td>
                         <td className="px-3.5 py-3">
-                          <div className="flex items-center gap-1.5">
-                            <code className="rounded-lg bg-slate-100 border border-line px-2 py-1 font-mono font-bold text-brand-950 tracking-wider">
-                              {shown ? s.portalPin || "—" : "••••••"}
-                            </code>
-                            <button
-                              type="button"
-                              onClick={() => toggleReveal(`st:${s.id}`)}
-                              className="p-1 rounded hover:bg-slate-100 text-muted"
-                              title={shown ? "Sembunyikan PIN" : "Tampilkan PIN"}
-                            >
-                              {shown ? (
-                                <EyeOff className="w-3.5 h-3.5" />
-                              ) : (
-                                <Eye className="w-3.5 h-3.5" />
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                copyText(
-                                  `st:${s.id}`,
-                                  `Portal Murid PKL\nURL: ${muridPortalFullUrl}\nNIS: ${s.nis}\nPIN: ${s.portalPin}`
-                                )
-                              }
-                              className="p-1 rounded hover:bg-slate-100 text-muted"
-                              title="Salin NIS + PIN Murid"
-                            >
-                              {copiedId === `st:${s.id}` ? (
-                                <Check className="w-3.5 h-3.5 text-emerald-700" />
-                              ) : (
-                                <Copy className="w-3.5 h-3.5" />
-                              )}
-                            </button>
-                          </div>
+                          {editingStudentPinId === s.id ? (
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={6}
+                                value={inlinePinDraft}
+                                onChange={(e) =>
+                                  setInlinePinDraft(
+                                    e.target.value.replace(/\D/g, "").slice(0, 6)
+                                  )
+                                }
+                                placeholder="6 digit"
+                                className="w-20 rounded-lg border border-sky-400 bg-white px-2 py-1 text-xs font-mono tracking-wider"
+                              />
+                              <button
+                                type="button"
+                                disabled={
+                                  savingInlinePin || inlinePinDraft.trim().length !== 6
+                                }
+                                onClick={() => handleSaveInlineStudentPin(s.id)}
+                                className="rounded-lg bg-brand-900 text-white px-2 py-1 text-[10px] font-bold disabled:opacity-50"
+                              >
+                                Simpan
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingStudentPinId(null);
+                                  setInlinePinDraft("");
+                                }}
+                                className="p-1 rounded text-muted hover:text-ink"
+                                title="Batal"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1.5">
+                              <code className="rounded-lg bg-slate-100 border border-line px-2 py-1 font-mono font-bold text-brand-950 tracking-wider">
+                                {shown ? s.portalPin || "—" : "••••••"}
+                              </code>
+                              <button
+                                type="button"
+                                onClick={() => toggleReveal(`st:${s.id}`)}
+                                className="p-1 rounded hover:bg-slate-100 text-muted"
+                                title={shown ? "Sembunyikan PIN" : "Tampilkan PIN"}
+                              >
+                                {shown ? (
+                                  <EyeOff className="w-3.5 h-3.5" />
+                                ) : (
+                                  <Eye className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingStudentPinId(s.id);
+                                  setInlinePinDraft(s.portalPin || "");
+                                }}
+                                className="p-1 rounded hover:bg-sky-50 text-sky-800"
+                                title="Ubah PIN Murid ini"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  copyText(
+                                    `st:${s.id}`,
+                                    `Portal Murid PKL\nURL: ${muridPortalFullUrl}\nNIS: ${s.nis}\nPIN: ${s.portalPin}`
+                                  )
+                                }
+                                className="p-1 rounded hover:bg-slate-100 text-muted"
+                                title="Salin NIS + PIN Murid"
+                              >
+                                {copiedId === `st:${s.id}` ? (
+                                  <Check className="w-3.5 h-3.5 text-emerald-700" />
+                                ) : (
+                                  <Copy className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            </div>
+                          )}
                         </td>
                         <td className="px-3.5 py-3 text-center">
                           <p className="font-bold text-ink">
@@ -729,6 +885,105 @@ export function PortalDirectoryClient({
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {bulkPinOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-line max-w-md w-full overflow-hidden shadow-2xl">
+            <div className="h-1.5 w-full bg-accent-strip" />
+            <form onSubmit={handleBulkPinSubmit} className="p-6 space-y-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-extrabold text-brand-950 flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-brand-700" />
+                    Samakan / Atur PIN Portal Murid
+                  </h2>
+                  <p className="text-[11px] text-muted mt-0.5">
+                    Berlaku untuk {students.length} murid pada filter aktif saat ini.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBulkPinOpen(false)}
+                  className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-slate-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBulkPinMode("CUSTOM")}
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold ${
+                    bulkPinMode === "CUSTOM"
+                      ? "bg-brand-900 text-white border-brand-900"
+                      : "bg-white text-muted border-line hover:text-ink"
+                  }`}
+                >
+                  Samakan PIN (Kustom)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBulkPinMode("RANDOM")}
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold ${
+                    bulkPinMode === "RANDOM"
+                      ? "bg-brand-900 text-white border-brand-900"
+                      : "bg-white text-muted border-line hover:text-ink"
+                  }`}
+                >
+                  Acak Berbeda Semua
+                </button>
+              </div>
+
+              {bulkPinMode === "CUSTOM" ? (
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-brand-950">
+                    PIN Seragam 6-Digit *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={bulkPinValue}
+                    onChange={(e) =>
+                      setBulkPinValue(e.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                    placeholder="Contoh: 123456"
+                    className="w-full rounded-xl border border-line px-3 py-2 text-sm font-mono tracking-widest"
+                  />
+                  <p className="text-[11px] text-muted leading-relaxed">
+                    Murid masuk memakai <strong>NIS masing-masing</strong> + PIN awal ini, dan dapat mengganti PIN pribadinya sendiri di menu <strong>6. Profil &amp; TTD</strong> Portal Murid.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-muted bg-canvas border border-line rounded-xl p-3">
+                  Setiap murid pada filter ini akan diberi PIN 6-digit acak yang berbeda.
+                </p>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-line">
+                <button
+                  type="button"
+                  onClick={() => setBulkPinOpen(false)}
+                  className="rounded-xl border border-line px-4 py-2 text-xs font-semibold hover:bg-slate-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={bulkPinSaving}
+                  className="rounded-xl bg-brand-gradient text-white px-4 py-2 text-xs font-bold shadow-xs disabled:opacity-60"
+                >
+                  {bulkPinSaving
+                    ? "Menerapkan..."
+                    : `Terapkan ke ${students.length} Murid`}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

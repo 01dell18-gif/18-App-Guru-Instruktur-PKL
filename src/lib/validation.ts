@@ -209,6 +209,14 @@ export const studentCreateSchema = z.object({
     .trim()
     .min(2, "Konsentrasi keahlian wajib diisi")
     .max(160),
+  portalPin: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, "PIN Portal Murid harus tepat 6 digit angka.")
+      .optional()
+  ),
   teacherId: z.string().min(1).optional(),
 });
 

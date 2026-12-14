@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { requireTeacherApi } from "@/lib/auth";
+import { encryptPin, generatePinCode, requireTeacherApi } from "@/lib/auth";
 import { getAllStudentConsolidations } from "@/lib/consolidation";
 import { studentCreateSchema } from "@/lib/validation";
 import { recordAuditLog } from "@/lib/audit";
@@ -54,7 +54,8 @@ export async function POST(req: Request) {
       );
     }
 
-    const { teacherId: requestedOwnerId, ...studentData } = parsed.data;
+    const { teacherId: requestedOwnerId, portalPin: rawPortalPin, ...studentData } =
+      parsed.data;
     let ownerTeacherId = teacher.id;
     if (teacher.role === "ADMIN" && requestedOwnerId) {
       const targetTeacher = await prisma.teacher.findUnique({
@@ -70,9 +71,12 @@ export async function POST(req: Request) {
       ownerTeacherId = targetTeacher.id;
     }
 
+    const plainPortalPin = rawPortalPin ?? generatePinCode();
     const student = await prisma.student.create({
       data: {
         ...studentData,
+        portalPin: encryptPin(plainPortalPin),
+        portalPinVersion: 1,
         teacherId: ownerTeacherId,
         attendanceAndFinalNote: {
           create: { sickDays: 0, permitDays: 0, absentDays: 0 },
@@ -88,10 +92,12 @@ export async function POST(req: Request) {
       action: "CREATE_STUDENT",
       entityType: "Student",
       entityId: student.id,
-      summary: `Murid "${student.name}" (NIS ${student.nis}, ${student.className}) ditambahkan.`,
+      summary: `Murid "${student.name}" (NIS ${student.nis}, ${student.className}) ditambahkan${
+        rawPortalPin ? " dengan PIN Portal khusus" : ""
+      }.`,
     });
 
-    return NextResponse.json({ student }, { status: 201 });
+    return NextResponse.json({ student, portalPin: plainPortalPin }, { status: 201 });
   } catch (err) {
     if (
       err instanceof Prisma.PrismaClientKnownRequestError &&
