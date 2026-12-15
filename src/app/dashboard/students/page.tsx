@@ -707,8 +707,8 @@ export default function StudentsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Blue -> Teal -> Green Hero Header */}
-      <div className="rounded-2xl bg-hero-banner p-6 text-white shadow-md flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      {/* Blue -> Teal -> Green Flat Hero Header */}
+      <div className="rounded-2xl bg-hero-banner p-4 sm:p-6 text-white flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-1">
           <p className="text-[11px] font-bold uppercase tracking-wider text-sky-100/90">
             {isAdminScope

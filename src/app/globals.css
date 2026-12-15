@@ -26,6 +26,7 @@
   body {
     background-color: var(--color-canvas);
     color: var(--color-ink);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -75,74 +76,219 @@ textarea::placeholder {
   color: #7c97a4;
 }
 
-/* Signature Blue -> White -> Green ambient page backdrop */
+/* Flat Minimalist Blue -> White -> Green ambient page backdrop (mobile-safe, zero fixed repaint lag) */
 .bg-app-gradient {
-  background-color: #f2f9fb;
-  background-image:
-    radial-gradient(ellipse 65% 48% at 0% 0%, rgba(14, 165, 233, 0.16), transparent 65%),
-    radial-gradient(ellipse 58% 46% at 100% 100%, rgba(16, 185, 129, 0.17), transparent 65%),
-    linear-gradient(135deg, #e7f4fd 0%, #f9fdfe 46%, #ffffff 60%, #e6f9f0 100%);
-  background-attachment: fixed;
+  background-color: #f3f9fb;
+  background-image: linear-gradient(180deg, #eef7fc 0%, #f7fbfc 52%, #effaf5 100%);
 }
 
-/* Dotted Blue -> White -> Green canvas for Hero, Login, and DUDI PIN Gate */
+/* Flat Minimalist subtle grid canvas for Hero, Login, and DUDI PIN Gate */
 .bg-dot-subtle {
-  background-color: #eef8fc;
+  background-color: #f1f8fc;
   background-image:
-    radial-gradient(rgba(13, 148, 136, 0.16) 1px, transparent 1px),
-    radial-gradient(ellipse 70% 52% at 8% 0%, rgba(2, 132, 199, 0.18), transparent 62%),
-    radial-gradient(ellipse 65% 50% at 95% 95%, rgba(5, 150, 105, 0.18), transparent 62%),
-    linear-gradient(135deg, #e3f2fd 0%, #ffffff 50%, #e4f8ef 100%);
-  background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
+    radial-gradient(rgba(13, 148, 136, 0.14) 1px, transparent 1px),
+    linear-gradient(155deg, #e7f4fc 0%, #f9fdfe 50%, #e9f9f1 100%);
+  background-size: 22px 22px, 100% 100%;
 }
 
-/* Vertical frosted Blue -> White -> Emerald sidebar */
+/* Flat Minimalist vertical sidebar surface */
 .bg-sidebar-gradient {
-  background: linear-gradient(180deg, #ebf6ff 0%, #ffffff 48%, #ecfdf5 100%);
+  background: linear-gradient(180deg, #f3faff 0%, #ffffff 48%, #f1fcf7 100%);
 }
 
-/* Rich Blue -> Teal -> Green accent gradient for primary buttons & badges */
+/* Flat crisp Blue -> Teal -> Green accent for primary buttons & badges */
 .bg-brand-gradient {
-  background: linear-gradient(135deg, #0369a1 0%, #0d9488 56%, #059669 100%);
+  background: linear-gradient(135deg, #0284c7 0%, #0d9488 58%, #059669 100%);
 }
 
 .bg-brand-gradient:hover:not(:disabled) {
-  background: linear-gradient(135deg, #0284c7 0%, #0f766e 54%, #047857 100%);
+  background: linear-gradient(135deg, #0369a1 0%, #0f766e 56%, #047857 100%);
 }
 
-/* Soft horizontal accent bar */
+/* Flat horizontal accent bar */
 .bg-accent-strip {
-  background: linear-gradient(90deg, #0284c7 0%, #0d9488 50%, #10b981 100%);
+  background: linear-gradient(90deg, #0284c7 0%, #0d9488 52%, #10b981 100%);
 }
 
-/* Hero banner gradient (Deep Ocean Blue -> Teal -> Emerald) */
+/* Flat Duotone Hero banner gradient (Deep Ocean Blue -> Teal -> Emerald, no heavy blur/shadow) */
 .bg-hero-banner {
-  background:
-    radial-gradient(circle at 92% 18%, rgba(167, 243, 208, 0.24), transparent 44%),
-    radial-gradient(circle at 10% 100%, rgba(125, 211, 252, 0.22), transparent 45%),
-    linear-gradient(125deg, #075985 0%, #0b7a8a 52%, #047857 100%);
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(120deg, #075985 0%, #0d9488 60%, #059669 100%);
 }
 
-/* Soft pastel blue-white-green gradient card header/highlight */
+/* Flat pastel blue-white-green highlight card */
 .bg-soft-gradient {
-  background: linear-gradient(135deg, #eff8ff 0%, #ffffff 55%, #ecfdf5 100%);
+  background: linear-gradient(135deg, #f1f8fe 0%, #ffffff 56%, #eefcf5 100%);
 }
 
-/* Frosted white card with crisp blue-teal lift */
+/* Minimalist Flat Card surface (crisp hairline border, zero heavy glass shadow) */
 .card-glass {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(8px);
-  box-shadow:
-    0 6px 22px -10px rgba(3, 105, 161, 0.14),
-    0 1px 3px rgba(5, 150, 105, 0.06);
+  background: #ffffff;
+  border-color: var(--color-line);
+  transition:
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease;
 }
 
 /* Text gradient accent for display headings */
 .text-brand-gradient {
-  background: linear-gradient(120deg, #0369a1 0%, #0d9488 55%, #059669 100%);
+  background: linear-gradient(120deg, #0284c7 0%, #0d9488 55%, #059669 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* === Minimalist Morph Animations === */
+@keyframes morphBlob {
+  0%,
+  100% {
+    border-radius: 42% 58% 64% 36% / 44% 38% 62% 56%;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    border-radius: 62% 38% 45% 55% / 56% 52% 48% 44%;
+    transform: translate3d(6px, -6px, 0) scale(1.04);
+  }
+  66% {
+    border-radius: 38% 62% 56% 44% / 36% 64% 36% 64%;
+    transform: translate3d(-4px, 4px, 0) scale(0.98);
+  }
+}
+
+@keyframes morphViewIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes morphSheetUp {
+  0% {
+    opacity: 0;
+    border-radius: 36px 36px 0 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  100% {
+    opacity: 1;
+    border-radius: 24px 24px 0 0;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes morphPop {
+  0% {
+    transform: scale(0.9);
+  }
+  55% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.morph-view {
+  animation: morphViewIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.morph-card {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease;
+}
+
+.morph-card:hover {
+  border-color: #7ea6b5;
+}
+
+.morph-btn {
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.morph-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.morph-pill {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease,
+    color 180ms ease,
+    border-color 200ms ease;
+}
+
+.morph-pill-active {
+  animation: morphPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.morph-accordion {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
+}
+
+.morph-accordion[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.morph-accordion > div {
+  overflow: hidden;
+}
+
+.morph-sheet {
+  animation: morphSheetUp 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.morph-orb {
+  animation: morphBlob 10s ease-in-out infinite;
+  will-change: border-radius, transform;
+}
+
+.safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .morph-view,
+  .morph-pill-active,
+  .morph-sheet,
+  .morph-orb {
+    animation: none !important;
+  }
+  .morph-card,
+  .morph-btn,
+  .morph-pill,
+  .morph-accordion {
+    transition: none !important;
+  }
 }
 
 /* Official A4 print styling for Daftar Nilai Akhir & Lembar Observasi PKL */

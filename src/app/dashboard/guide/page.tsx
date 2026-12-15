@@ -47,15 +47,15 @@ export default function DashboardGuidePage() {
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2 bg-white/80 p-1.5 rounded-xl border border-line w-fit">
+      <div className="flex items-center gap-2 bg-white p-1.5 rounded-xl border border-line w-full sm:w-fit overflow-x-auto no-scrollbar">
         {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setRoleTab(t.id)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 morph-pill ${
               roleTab === t.id
-                ? "bg-brand-gradient text-white shadow-xs"
+                ? "bg-brand-gradient text-white"
                 : "text-muted hover:text-brand-950 hover:bg-sky-50"
             }`}
           >

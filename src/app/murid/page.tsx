@@ -21,6 +21,7 @@ import {
   Link2,
   Lock,
   LogOut,
+  Menu,
   MessageSquareText,
   Plus,
   Printer,
@@ -35,6 +36,10 @@ import {
 import { RoleGuidePanel } from "@/components/RoleGuidePanel";
 import { BrandLogo } from "@/components/BrandImages";
 import { SignaturePadField } from "@/components/SignaturePadField";
+import {
+  MobileBottomNav,
+  MobileMorphSheet,
+} from "@/components/MobileBottomNav";
 import { formatDateId, formatDateShortId, toIsoDateInput } from "@/lib/format";
 import { formatScoreDisplay } from "@/lib/scoring";
 
@@ -366,6 +371,7 @@ export default function StudentPortalPage() {
   const [tab, setTab] = useState<
     "overview" | "scores" | "modules" | "tasks" | "logbook" | "profile"
   >("overview");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [taskSubTab, setTaskSubTab] =
     useState<TaskDeliverableType>("SELF_ASSESSMENT");
   const [evidenceMode, setEvidenceMode] = useState<"upload" | "link">("upload");
@@ -1115,10 +1121,10 @@ export default function StudentPortalPage() {
   }
 
   return (
-    <div className="min-h-screen bg-app-gradient pb-12">
-      <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-line shadow-2xs">
+    <div className="min-h-screen bg-app-gradient pb-24 lg:pb-12">
+      <header className="sticky top-0 z-20 bg-white border-b border-line">
         <div className="h-[3px] w-full bg-accent-strip" />
-        <div className="w-full px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             {me.student.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -1174,11 +1180,11 @@ export default function StudentPortalPage() {
         </div>
       </header>
 
-      <main className="w-full px-4 sm:px-6 lg:px-8 pt-6 space-y-5">
+      <main className="w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5">
         <RoleGuidePanel role="STUDENT" compact defaultCollapsed />
 
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap gap-1.5 bg-white/85 p-1.5 rounded-2xl border border-line w-fit">
+        {/* Desktop Navigation Tabs */}
+        <div className="hidden lg:flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-line w-fit">
           {[
             { id: "overview" as const, label: "1. Ringkasan & DUDI" },
             {
@@ -1206,9 +1212,9 @@ export default function StudentPortalPage() {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold morph-pill ${
                 tab === t.id
-                  ? "bg-brand-gradient text-white shadow-2xs"
+                  ? "bg-brand-gradient text-white"
                   : "text-muted hover:text-brand-950 hover:bg-sky-50"
               }`}
             >
@@ -1216,6 +1222,38 @@ export default function StudentPortalPage() {
             </button>
           ))}
         </div>
+
+        {/* Mobile Quick Active Section Strip */}
+        <div className="lg:hidden flex items-center justify-between gap-2 rounded-2xl border border-line bg-white px-3.5 py-2.5">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-brand-700">
+              Menu Aktif Portal Murid
+            </p>
+            <p className="text-xs font-extrabold text-brand-950 truncate">
+              {tab === "overview"
+                ? "1. Ringkasan & Penempatan DUDI"
+                : tab === "scores"
+                  ? `2. Target TP & Nilai (${me.rows.length} TP)`
+                  : tab === "modules"
+                    ? `3. Modul & Job Sheet (${me.modules.length})`
+                    : tab === "tasks"
+                      ? `4. Tugas & Lembar Kerja (${me.submissions.length})`
+                      : tab === "logbook"
+                        ? `5. Jurnal Harian (${me.logbooks.length})`
+                        : "6. Profil, PIN & TTD Elektronik"}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className="inline-flex items-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-900 morph-btn shrink-0"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            Modul / Cetak
+          </button>
+        </div>
+
+        <div key={tab} className="morph-view">
 
         {/* TAB 1: OVERVIEW */}
         {tab === "overview" && (
@@ -2653,7 +2691,153 @@ export default function StudentPortalPage() {
             </div>
           </form>
         )}
+        </div>
       </main>
+
+      {/* Mobile Bottom Navigation Bar — Portal Murid */}
+      <MobileBottomNav
+        ariaLabel="Navigasi bawah Portal Murid"
+        items={[
+          {
+            id: "overview",
+            label: "Ringkas",
+            icon: Building2,
+            active: tab === "overview",
+            onClick: () => {
+              setTab("overview");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            },
+          },
+          {
+            id: "scores",
+            label: "Nilai",
+            icon: ClipboardCheck,
+            badge: me.rows.length > 0 ? me.rows.length : undefined,
+            active: tab === "scores",
+            onClick: () => {
+              setTab("scores");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            },
+          },
+          {
+            id: "tasks",
+            label: "Tugas",
+            icon: Briefcase,
+            badge: me.submissions.length,
+            badgeTone: "emerald",
+            active: tab === "tasks",
+            onClick: () => {
+              setTab("tasks");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            },
+          },
+          {
+            id: "logbook",
+            label: "Jurnal",
+            icon: Calendar,
+            badge: me.logbooks.length,
+            active: tab === "logbook",
+            onClick: () => {
+              setTab("logbook");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            },
+          },
+          {
+            id: "more",
+            label: "Lainnya",
+            icon: Menu,
+            active: mobileMenuOpen || tab === "modules" || tab === "profile",
+            onClick: () => setMobileMenuOpen(true),
+          },
+        ]}
+      />
+
+      {/* Mobile Morph Sheet — Modul, Profil, Cetak PDF/Word & Keluar */}
+      <MobileMorphSheet
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        title="Menu Lainnya — Portal Murid"
+        subtitle={`${me.student.name} (NIS ${me.student.nis})`}
+      >
+        <div className="grid grid-cols-1 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setTab("modules");
+              setMobileMenuOpen(false);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-xs font-bold morph-btn ${
+              tab === "modules"
+                ? "bg-sky-50 border-sky-300 text-brand-950"
+                : "bg-white border-line text-ink"
+            }`}
+          >
+            <span className="inline-flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-brand-700" />
+              3. Modul Ajar &amp; Panduan Job Sheet
+            </span>
+            <span className="rounded-full bg-sky-100 text-sky-900 px-2 py-0.5 text-[10px]">
+              {me.modules.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setTab("profile");
+              setMobileMenuOpen(false);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-xs font-bold morph-btn ${
+              tab === "profile"
+                ? "bg-sky-50 border-sky-300 text-brand-950"
+                : "bg-white border-line text-ink"
+            }`}
+          >
+            <span className="inline-flex items-center gap-2">
+              <User className="w-4 h-4 text-brand-700" />
+              6. Profil, Ganti PIN &amp; TTD Elektronik
+            </span>
+          </button>
+        </div>
+
+        <div className="pt-2 border-t border-line space-y-2">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+            Unduh / Cetak Portofolio Tugas
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              href="/murid/report"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 py-2.5 text-xs font-bold text-brand-950 morph-btn"
+            >
+              <Printer className="w-4 h-4" />
+              Cetak PDF A4
+            </Link>
+            <a
+              href="/api/student-portal/export-word"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 py-2.5 text-xs font-bold text-sky-900 morph-btn"
+            >
+              <FileDown className="w-4 h-4" />
+              Unduh .doc
+            </a>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            handleLogout();
+          }}
+          className="w-full flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 py-2.5 text-xs font-bold text-red-800 morph-btn"
+        >
+          <LogOut className="w-4 h-4" />
+          Keluar dari Portal Murid
+        </button>
+      </MobileMorphSheet>
     </div>
   );
 }

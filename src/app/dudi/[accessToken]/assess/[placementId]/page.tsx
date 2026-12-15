@@ -539,9 +539,9 @@ export default function DudiAssessPlacementPage({
     : [1];
 
   return (
-    <div className="min-h-screen bg-app-gradient pb-36">
-      {/* Sticky Top Header */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md text-ink border-b border-line shadow-2xs">
+    <div className="min-h-screen bg-app-gradient pb-48 lg:pb-28">
+      {/* Flat Sticky Top Header */}
+      <header className="sticky top-0 z-30 bg-white text-ink border-b border-line">
         <div className="h-[3px] w-full bg-accent-strip" />
         <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-3">
           <Link
@@ -1055,7 +1055,10 @@ export default function DudiAssessPlacementPage({
                 </div>
 
                 {/* Isolated per-DUDI Final Note (safe for TRS!) */}
-                <div className="rounded-2xl border border-line bg-white p-4 space-y-2.5">
+                <div
+                  id="dudi-final-note-card"
+                  className="rounded-2xl border border-line bg-white p-4 space-y-2.5"
+                >
                   <div>
                     <label className="block text-xs font-bold text-ink">
                       Catatan Akhir Instruktur — {dudi.name} (Rotasi{" "}
@@ -1094,48 +1097,100 @@ export default function DudiAssessPlacementPage({
         )}
       </main>
 
-      {/* Sticky Bottom Real-Time Score & Save Bar */}
+      {/* Sticky Bottom Flat Morph Mobile Action Dock & Save Bar */}
       {activeLo && (
-        <div className="fixed bottom-0 inset-x-0 z-30 border-t border-line bg-white/95 backdrop-blur-xs shadow-[0_-4px_16px_rgba(15,61,62,0.08)]">
-          <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`text-2xl font-extrabold font-mono tabular-nums leading-none ${
-                    !allAnswered
-                      ? "text-amber-700"
-                      : liveEval?.needsFollowUp
-                        ? "text-red-700"
-                        : "text-emerald-800"
+        <div className="fixed bottom-0 inset-x-0 z-30 border-t border-line bg-white safe-bottom">
+          {/* Baris pintasan TP cepat untuk mobile */}
+          <div className="lg:hidden px-3 pt-2 pb-1.5 border-b border-line/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {objectives.map((lo, idx) => {
+              const isAct = lo.id === activeLoId;
+              return (
+                <button
+                  key={lo.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveLoId(lo.id);
+                    const nextTask =
+                      lo.tasks.length > 0
+                        ? lo.tasks[lo.tasks.length - 1].taskNumber
+                        : 1;
+                    setActiveTaskNum(nextTask);
+                    hydrateTask(lo, nextTask, isFinalized);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold shrink-0 morph-pill ${
+                    isAct
+                      ? "bg-brand-gradient text-white morph-pill-active"
+                      : "border border-line bg-canvas text-ink hover:bg-sky-50"
                   }`}
                 >
-                  {allAnswered
-                    ? formatScoreDisplay(liveScore, config.roundingMode)
-                    : "—"}
-                </span>
-                {allAnswered ? (
-                  <StatusBadge
-                    predicate={liveEval?.predicate}
-                    needsFollowUp={liveEval?.needsFollowUp}
-                    severity={liveEval?.severity}
-                    compact
-                  />
-                ) : (
-                  <span className="inline-flex items-center rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                    Sisa {liveUnansweredCount} belum diisi
+                  TP {idx + 1}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => {
+                document
+                  .getElementById("dudi-final-note-card")
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" });
+              }}
+              className="px-3 py-1 rounded-full border border-line bg-canvas hover:bg-sky-50 text-[11px] font-bold text-ink shrink-0 morph-btn inline-flex items-center gap-1"
+            >
+              <MessageSquarePlus className="w-3 h-3 text-brand-700" />
+              Catatan
+            </button>
+          </div>
+
+          <div className="w-full px-3 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Link
+                href={`/dudi/${accessToken}`}
+                className="lg:hidden p-2 rounded-xl border border-line bg-canvas hover:bg-sky-50 text-ink morph-btn shrink-0"
+                aria-label="Kembali ke daftar murid"
+                title="Daftar Murid"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </Link>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`text-2xl font-extrabold font-mono tabular-nums leading-none ${
+                      !allAnswered
+                        ? "text-amber-700"
+                        : liveEval?.needsFollowUp
+                          ? "text-red-700"
+                          : "text-emerald-800"
+                    }`}
+                  >
+                    {allAnswered
+                      ? formatScoreDisplay(liveScore, config.roundingMode)
+                      : "—"}
                   </span>
-                )}
+                  {allAnswered ? (
+                    <StatusBadge
+                      predicate={liveEval?.predicate}
+                      needsFollowUp={liveEval?.needsFollowUp}
+                      severity={liveEval?.severity}
+                      compact
+                    />
+                  ) : (
+                    <span className="inline-flex items-center rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                      Sisa {liveUnansweredCount}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-muted mt-0.5 tabular-nums truncate">
+                  Tugas {activeTaskNum} · <strong>{livePassed}</strong> Ya ·{" "}
+                  <strong>
+                    {liveAnsweredCount}/{liveTotal}
+                  </strong>
+                  {dirty && !isFinalized ? " · Draf lokal" : ""}
+                </p>
               </div>
-              <p className="text-[11px] text-muted mt-0.5 tabular-nums">
-                Tugas {activeTaskNum} · <strong>{livePassed}</strong> Ya · Terisi{" "}
-                <strong>
-                  {liveAnsweredCount}/{liveTotal}
-                </strong>
-                {dirty && !isFinalized ? " · Draf tersimpan lokal" : ""}
-              </p>
             </div>
             {isFinalized ? (
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-100 text-emerald-900 px-4 py-3 text-xs font-bold shrink-0">
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-100 text-emerald-900 px-4 py-2.5 text-xs font-bold shrink-0">
                 <Lock className="w-4 h-4" />
                 Terkunci
               </span>
@@ -1144,7 +1199,7 @@ export default function DudiAssessPlacementPage({
                 type="button"
                 onClick={handleSaveAssessment}
                 disabled={saving}
-                className={`inline-flex items-center gap-2 rounded-xl active:scale-[0.98] text-white px-5 py-3 text-sm font-extrabold shadow-sm transition-all shrink-0 disabled:opacity-60 ${
+                className={`inline-flex items-center gap-1.5 rounded-xl morph-btn text-white px-4 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-extrabold shrink-0 disabled:opacity-60 ${
                   allAnswered
                     ? "bg-brand-gradient"
                     : "bg-amber-600 hover:bg-amber-700"

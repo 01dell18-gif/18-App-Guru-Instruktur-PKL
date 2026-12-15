@@ -6,12 +6,15 @@ import {
   AlertCircle,
   AlertTriangle,
   ChevronRight,
+  Clock,
+  HelpCircle,
   KeyRound,
   Lock,
   LogOut,
   Repeat2,
   ShieldCheck,
   Smartphone,
+  Users,
 } from "lucide-react";
 import { formatDateShortId } from "@/lib/format";
 import {
@@ -22,6 +25,10 @@ import {
 import { FollowUpAlertBadge, StatusBadge } from "@/components/StatusBadge";
 import { BrandLogo } from "@/components/BrandImages";
 import { RoleGuidePanel } from "@/components/RoleGuidePanel";
+import {
+  MobileBottomNav,
+  MobileMorphSheet,
+} from "@/components/MobileBottomNav";
 
 interface DudiInfo {
   name: string;
@@ -78,6 +85,8 @@ export default function DudiPortalPage({
   const [config, setConfig] = useState<ScoringConfig | null>(null);
   const [students, setStudents] = useState<DudiStudentCard[]>([]);
   const [objectivesCount, setObjectivesCount] = useState(0);
+  const [studentFilter, setStudentFilter] = useState<"ALL" | "PENDING" | "BELOW">("ALL");
+  const [guideSheetOpen, setGuideSheetOpen] = useState(false);
 
   const loadStudents = useCallback(async () => {
     const res = await fetch(`/api/dudi/${accessToken}/students`, {
@@ -288,13 +297,19 @@ export default function DudiPortalPage({
   }
 
   const belowCount = students.filter((s) => s.hasBelowPassingTp).length;
+  const pendingCount = students.filter((s) => s.progressPercent < 100).length;
+  const visibleStudents = students.filter((s) => {
+    if (studentFilter === "PENDING") return s.progressPercent < 100;
+    if (studentFilter === "BELOW") return s.hasBelowPassingTp;
+    return true;
+  });
 
   // AUTHENTICATED MOBILE-FIRST STUDENT LIST
   return (
-    <div className="min-h-screen bg-app-gradient pb-10">
-      <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md text-ink border-b border-line shadow-2xs">
+    <div className="min-h-screen bg-app-gradient pb-24 lg:pb-10">
+      <header className="sticky top-0 z-20 bg-white text-ink border-b border-line">
         <div className="h-[3px] w-full bg-accent-strip" />
-        <div className="w-full px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <BrandLogo
               logoUrl={info.logoUrl}
@@ -376,19 +391,44 @@ export default function DudiPortalPage({
           </div>
         )}
 
+        {/* Quick Filter Bar */}
+        {students.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-line bg-white p-1.5 w-fit">
+            {[
+              { id: "ALL" as const, label: `Semua (${students.length})` },
+              { id: "PENDING" as const, label: `Belum Selesai (${pendingCount})` },
+              { id: "BELOW" as const, label: `Perlu Bimbingan (${belowCount})` },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setStudentFilter(f.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold morph-pill ${
+                  studentFilter === f.id
+                    ? "bg-brand-gradient text-white"
+                    : "text-muted hover:bg-sky-50 hover:text-brand-950"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Student Cards */}
-        {students.length === 0 ? (
+        {visibleStudents.length === 0 ? (
           <div className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">
-            Belum ada murid yang ditempatkan di {info.name}. Hubungi Guru
-            Pembimbing ({info.teacherName}).
+            {students.length === 0
+              ? `Belum ada murid yang ditempatkan di ${info.name}. Hubungi Guru Pembimbing (${info.teacherName}).`
+              : "Tidak ada murid yang cocok dengan filter status ini."}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {students.map((item) => (
+          <div key={studentFilter} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 morph-view">
+            {visibleStudents.map((item) => (
               <Link
                 key={item.placementId}
                 href={`/dudi/${accessToken}/assess/${item.placementId}`}
-                className={`block rounded-2xl border bg-white p-4 shadow-xs active:scale-[0.99] transition-all hover:border-brand-700/60 ${
+                className={`block rounded-2xl border bg-white p-4 morph-card active:scale-[0.985] ${
                   item.hasBelowPassingTp ? "border-red-300" : "border-line"
                 }`}
               >
@@ -492,6 +532,86 @@ export default function DudiPortalPage({
           </div>
         )}
       </main>
+
+      {/* Mobile Bottom Navigation Bar — Portal Instruktur DUDI */}
+      <MobileBottomNav
+        ariaLabel="Navigasi bawah Portal Instruktur DUDI"
+        items={[
+          {
+            id: "all",
+            label: "Murid",
+            icon: Users,
+            badge: students.length,
+            active: studentFilter === "ALL" && !guideSheetOpen,
+            onClick: () => setStudentFilter("ALL"),
+          },
+          {
+            id: "pending",
+            label: "Belum",
+            icon: Clock,
+            badge: pendingCount > 0 ? pendingCount : undefined,
+            active: studentFilter === "PENDING" && !guideSheetOpen,
+            onClick: () => setStudentFilter("PENDING"),
+          },
+          {
+            id: "below",
+            label: "BK",
+            icon: AlertTriangle,
+            badge: belowCount > 0 ? belowCount : undefined,
+            badgeTone: belowCount > 0 ? "danger" : "default",
+            active: studentFilter === "BELOW" && !guideSheetOpen,
+            onClick: () => setStudentFilter("BELOW"),
+          },
+          {
+            id: "guide",
+            label: "Panduan",
+            icon: HelpCircle,
+            active: guideSheetOpen,
+            onClick: () => setGuideSheetOpen(true),
+          },
+          {
+            id: "lock",
+            label: "Kunci",
+            icon: Lock,
+            onClick: handleLogout,
+          },
+        ]}
+      />
+
+      <MobileMorphSheet
+        open={guideSheetOpen}
+        onClose={() => setGuideSheetOpen(false)}
+        title={`Info & Panduan — ${info.name}`}
+        subtitle={`Pembimbing Sekolah: ${info.teacherName}`}
+      >
+        <div className="rounded-xl border border-line bg-canvas p-3.5 text-xs space-y-1">
+          <p>
+            <strong>Sekolah:</strong> {info.schoolName}
+          </p>
+          <p>
+            <strong>Guru Pembimbing:</strong> {info.teacherName}
+          </p>
+          <p>
+            <strong>Instruktur DUDI:</strong> {info.instructorName}
+          </p>
+          <p>
+            <strong>KKM Sekolah:</strong>{" "}
+            <span className="font-mono font-bold">{config?.minPassingScore ?? 70}</span>
+          </p>
+        </div>
+        <RoleGuidePanel role="INSTRUCTOR" compact={false} />
+        <button
+          type="button"
+          onClick={() => {
+            setGuideSheetOpen(false);
+            handleLogout();
+          }}
+          className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 py-2.5 text-xs font-bold text-red-800 morph-btn"
+        >
+          <LogOut className="w-4 h-4" />
+          Kunci Sesi Portal DUDI
+        </button>
+      </MobileMorphSheet>
     </div>
   );
 }

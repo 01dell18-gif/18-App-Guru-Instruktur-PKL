@@ -662,13 +662,13 @@ export default function StudentDetailPage({
       )}
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-line pb-2">
+      <div className="flex items-center gap-2 border-b border-line pb-2 overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => setTab("consolidation")}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 morph-pill ${
             tab === "consolidation"
-              ? "bg-brand-gradient text-white shadow-2xs"
+              ? "bg-brand-gradient text-white"
               : "text-muted hover:bg-white hover:text-brand-950"
           }`}
         >
@@ -677,9 +677,9 @@ export default function StudentDetailPage({
         <button
           type="button"
           onClick={() => setTab("teacher-assess")}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 morph-pill ${
             tab === "teacher-assess"
-              ? "bg-brand-gradient text-white shadow-2xs"
+              ? "bg-brand-gradient text-white"
               : "text-muted hover:bg-white hover:text-brand-950"
           }`}
         >
@@ -689,9 +689,9 @@ export default function StudentDetailPage({
         <button
           type="button"
           onClick={() => setTab("attendance")}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 morph-pill ${
             tab === "attendance"
-              ? "bg-brand-gradient text-white shadow-2xs"
+              ? "bg-brand-gradient text-white"
               : "text-muted hover:bg-white hover:text-brand-950"
           }`}
         >

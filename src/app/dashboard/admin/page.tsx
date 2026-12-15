@@ -634,13 +634,13 @@ export default function AdminPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-line pb-2">
+      <div className="flex items-center gap-2 border-b border-line pb-2 overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => setTab("accounts")}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 morph-pill ${
             tab === "accounts"
-              ? "bg-brand-gradient text-white shadow-2xs"
+              ? "bg-brand-gradient text-white"
               : "text-muted hover:bg-white hover:text-brand-950"
           }`}
         >
@@ -649,9 +649,9 @@ export default function AdminPage() {
         <button
           type="button"
           onClick={() => setTab("recap")}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 morph-pill ${
             tab === "recap"
-              ? "bg-brand-gradient text-white shadow-2xs"
+              ? "bg-brand-gradient text-white"
               : "text-muted hover:bg-white hover:text-brand-950"
           }`}
         >
@@ -660,9 +660,9 @@ export default function AdminPage() {
         <button
           type="button"
           onClick={() => setTab("audit")}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+          className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 morph-pill ${
             tab === "audit"
-              ? "bg-brand-gradient text-white shadow-2xs"
+              ? "bg-brand-gradient text-white"
               : "text-muted hover:bg-white hover:text-brand-950"
           }`}
         >

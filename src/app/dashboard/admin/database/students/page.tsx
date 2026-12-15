@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import {
   CheckSquare,
   Database,
@@ -384,8 +385,27 @@ export default function AdminDatabaseStudentsPage() {
   }
 
   return (
-    <div className="w-full space-y-6">
-      <div className="rounded-2xl bg-hero-banner text-white p-6 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div className="w-full space-y-5">
+      {/* Pintasan Tab Database di Mobile */}
+      <div className="lg:hidden grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-white p-1.5">
+        <span className="rounded-xl bg-brand-gradient text-white py-2 text-center text-xs font-bold">
+          Data Murid
+        </span>
+        <Link
+          href="/dashboard/admin/database/teachers"
+          className="rounded-xl py-2 text-center text-xs font-semibold text-muted hover:bg-sky-50 morph-btn"
+        >
+          Data Guru
+        </Link>
+        <Link
+          href="/dashboard/admin/database/dudi"
+          className="rounded-xl py-2 text-center text-xs font-semibold text-muted hover:bg-sky-50 morph-btn"
+        >
+          Data Dudi
+        </Link>
+      </div>
+
+      <div className="rounded-2xl bg-hero-banner text-white p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-sky-100">
             Database Induk Sekolah · Khusus Admin

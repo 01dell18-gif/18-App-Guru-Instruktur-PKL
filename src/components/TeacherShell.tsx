@@ -24,6 +24,11 @@ import {
   Database,
 } from "lucide-react";
 import { BrandLogo } from "./BrandImages";
+import {
+  MobileBottomNav,
+  MobileMorphSheet,
+  type MobileNavActionItem,
+} from "./MobileBottomNav";
 
 interface TeacherShellProps {
   teacher: {
@@ -74,6 +79,7 @@ export function TeacherShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const isAdmin = teacher.role === "ADMIN";
@@ -213,12 +219,92 @@ export function TeacherShell({
 
   const dashboardActive = isRouteActive(pathname, "/dashboard", true);
 
+  const mobileBottomItems = useMemo<MobileNavActionItem[]>(() => {
+    if (isAdmin) {
+      return [
+        {
+          id: "home",
+          label: "Beranda",
+          icon: LayoutDashboard,
+          href: "/dashboard",
+          active: dashboardActive,
+        },
+        {
+          id: "teachers",
+          label: "Guru",
+          icon: ShieldCheck,
+          href: "/dashboard/admin",
+          active: isRouteActive(pathname, "/dashboard/admin", true),
+        },
+        {
+          id: "database",
+          label: "Database",
+          icon: Database,
+          href: "/dashboard/admin/database/students",
+          active: pathname.startsWith("/dashboard/admin/database"),
+        },
+        {
+          id: "portals",
+          label: "Portal",
+          icon: Globe,
+          href: "/dashboard/admin/portals",
+          active: isRouteActive(pathname, "/dashboard/admin/portals"),
+        },
+        {
+          id: "more",
+          label: "Menu",
+          icon: Menu,
+          active: mobileSheetOpen,
+          onClick: () => setMobileSheetOpen(true),
+        },
+      ];
+    }
+
+    return [
+      {
+        id: "home",
+        label: "Beranda",
+        icon: LayoutDashboard,
+        href: "/dashboard",
+        active: dashboardActive,
+      },
+      {
+        id: "students",
+        label: "Murid",
+        icon: Users,
+        href: "/dashboard/students",
+        active: isRouteActive(pathname, "/dashboard/students"),
+      },
+      {
+        id: "dudi",
+        label: "DUDI",
+        icon: Building2,
+        href: "/dashboard/dudi",
+        active: isRouteActive(pathname, "/dashboard/dudi"),
+      },
+      {
+        id: "rubrics",
+        label: "Rubrik",
+        icon: ClipboardList,
+        href: "/dashboard/rubrics",
+        active: isRouteActive(pathname, "/dashboard/rubrics"),
+      },
+      {
+        id: "more",
+        label: "Menu",
+        icon: Menu,
+        active: mobileSheetOpen,
+        onClick: () => setMobileSheetOpen(true),
+      },
+    ];
+  }, [isAdmin, pathname, dashboardActive, mobileSheetOpen]);
+
   return (
     <div className="min-h-screen bg-app-gradient flex flex-col lg:flex-row">
-      {/* Frosted Mobile Topbar with Blue-Green Accent Strip */}
-      <header className="lg:hidden sticky top-0 z-30 bg-white/90 backdrop-blur-md text-ink border-b border-line shadow-2xs">
+      {/* Flat Minimalist Mobile Topbar */}
+      <header className="lg:hidden sticky top-0 z-30 bg-white text-ink border-b border-line">
         <div className="h-[3px] w-full bg-accent-strip" />
-        <div className="flex items-center justify-between px-4 py-3">
+        <div className="flex items-center justify-between px-3.5 py-2.5">
           <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
             <BrandLogo
               logoUrl={logoUrl}
@@ -227,36 +313,60 @@ export function TeacherShell({
               iconClass="w-4 h-4"
             />
             <div className="truncate">
-              <p className="text-sm font-bold leading-tight truncate text-brand-950">
+              <p className="text-sm font-extrabold leading-tight truncate text-brand-950">
                 SIM-Nilai PKL
               </p>
-              <p className="text-[11px] text-muted truncate">
-                Panduan SMK 2026
+              <p className="text-[10.5px] font-medium text-muted truncate">
+                {isAdmin ? "Administrator Sekolah" : "Guru Pembimbing"}
               </p>
             </div>
           </Link>
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            className="p-2 rounded-xl border border-line bg-white hover:bg-sky-50 text-ink"
-            aria-label="Toggle menu navigasi"
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Link
+              href="/dashboard/profile"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-canvas hover:bg-sky-50 px-2 py-1.5 morph-btn"
+              title="Profil Saya"
+              aria-label="Buka Profil Saya"
+            >
+              {teacher.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={teacher.avatarUrl}
+                  alt={teacher.name}
+                  className="w-6 h-6 rounded-lg object-cover border border-line bg-white"
+                />
+              ) : (
+                <span className="w-6 h-6 rounded-lg bg-brand-gradient text-white flex items-center justify-center text-[11px] font-extrabold">
+                  {teacher.name.trim().charAt(0).toUpperCase() || "G"}
+                </span>
+              )}
+              <span className="hidden xs:inline text-xs font-bold text-brand-950 max-w-[96px] truncate">
+                {teacher.name.split(" ")[0]}
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileSheetOpen(true)}
+              className="p-2 rounded-xl border border-line bg-white hover:bg-sky-50 text-ink morph-btn"
+              aria-label="Buka semua menu"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Mobile Drawer Overlay */}
       {mobileOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-40 bg-slate-950/35 backdrop-blur-[2px]"
+          className="lg:hidden fixed inset-0 z-40 bg-slate-950/35"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
-      {/* Blue -> White -> Emerald Frosted Sidebar */}
+      {/* Flat Minimalist Blue -> White -> Emerald Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 lg:z-10 h-screen w-64 bg-sidebar-gradient text-ink flex flex-col border-r border-line shadow-[4px_0_24px_-16px_rgba(3,105,161,0.22)] transition-transform duration-200 ${
+        className={`fixed lg:sticky top-0 left-0 z-50 lg:z-10 h-screen w-64 bg-sidebar-gradient text-ink flex flex-col border-r border-line transition-transform duration-200 ${
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
@@ -360,37 +470,39 @@ export function TeacherShell({
                     />
                   </button>
 
-                  {isOpen && (
-                    <div className="px-2 pb-2 pt-0.5 ml-3 pl-2.5 border-l-2 border-sky-200/80 space-y-1">
-                      {group.items.map((item) => {
-                        const ItemIcon = item.icon;
-                        const active = isRouteActive(
-                          pathname,
-                          item.href,
-                          item.exact
-                        );
-                        return (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            onClick={() => setMobileOpen(false)}
-                            className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[12.5px] transition-all ${
-                              active
-                                ? "bg-brand-gradient text-white font-semibold shadow-2xs"
-                                : "text-muted hover:bg-white/90 hover:text-brand-950 font-medium"
-                            }`}
-                          >
-                            <ItemIcon
-                              className={`w-3.5 h-3.5 shrink-0 ${
-                                active ? "text-white" : "text-brand-700"
+                  <div className="morph-accordion" data-open={isOpen ? "true" : "false"}>
+                    <div>
+                      <div className="px-2 pb-2 pt-0.5 ml-3 pl-2.5 border-l-2 border-sky-200/80 space-y-1">
+                        {group.items.map((item) => {
+                          const ItemIcon = item.icon;
+                          const active = isRouteActive(
+                            pathname,
+                            item.href,
+                            item.exact
+                          );
+                          return (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              onClick={() => setMobileOpen(false)}
+                              className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[12.5px] morph-pill ${
+                                active
+                                  ? "bg-brand-gradient text-white font-semibold"
+                                  : "text-muted hover:bg-white hover:text-brand-950 font-medium"
                               }`}
-                            />
-                            <span className="truncate">{item.label}</span>
-                          </Link>
-                        );
-                      })}
+                            >
+                              <ItemIcon
+                                className={`w-3.5 h-3.5 shrink-0 ${
+                                  active ? "text-white" : "text-brand-700"
+                                }`}
+                              />
+                              <span className="truncate">{item.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}
@@ -445,8 +557,107 @@ export function TeacherShell({
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <main className="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-7">{children}</main>
+        <main className="flex-1 min-w-0 w-full p-3.5 sm:p-6 lg:p-7 pb-24 lg:pb-7">
+          <div key={pathname} className="morph-view">
+            {children}
+          </div>
+        </main>
       </div>
+
+      {/* Flat Morph Mobile Bottom Navigation Bar */}
+      <MobileBottomNav
+        items={mobileBottomItems}
+        ariaLabel={
+          isAdmin ? "Navigasi bawah Administrator" : "Navigasi bawah Guru Pembimbing"
+        }
+      />
+
+      {/* Mobile Morph Menu Sheet (Seluruh Menu & Keluar Sesi) */}
+      <MobileMorphSheet
+        open={mobileSheetOpen}
+        onClose={() => setMobileSheetOpen(false)}
+        title={isAdmin ? "Menu Administrator Sekolah" : "Menu Guru Pembimbing"}
+        subtitle={teacher.name}
+      >
+        <div className="space-y-4">
+          <Link
+            href="/dashboard"
+            onClick={() => setMobileSheetOpen(false)}
+            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl border text-xs font-bold morph-btn ${
+              dashboardActive
+                ? "bg-brand-gradient text-white border-transparent"
+                : "bg-canvas text-brand-950 border-line"
+            }`}
+          >
+            <LayoutDashboard className="w-4 h-4 shrink-0" />
+            <span>Dashboard Utama</span>
+          </Link>
+
+          {navGroups.map((group) => {
+            const GroupIcon = group.icon;
+            return (
+              <div key={group.id} className="space-y-2">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-muted flex items-center gap-1.5 px-1">
+                  <GroupIcon className="w-3.5 h-3.5 text-brand-700" />
+                  {group.label}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {group.items.map((item) => {
+                    const ItemIcon = item.icon;
+                    const active = isRouteActive(
+                      pathname,
+                      item.href,
+                      item.exact
+                    );
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileSheetOpen(false)}
+                        className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs morph-btn ${
+                          active
+                            ? "bg-sky-50 border-sky-300 text-brand-950 font-bold"
+                            : "bg-white border-line text-ink hover:bg-canvas font-semibold"
+                        }`}
+                      >
+                        <ItemIcon
+                          className={`w-4 h-4 shrink-0 ${
+                            active ? "text-brand-800" : "text-brand-700"
+                          }`}
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+
+          <div className="pt-2 border-t border-line flex items-center justify-between gap-3">
+            <Link
+              href="/dashboard/profile"
+              onClick={() => setMobileSheetOpen(false)}
+              className="flex-1 flex items-center gap-2.5 rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-bold text-brand-950 morph-btn"
+            >
+              <User className="w-4 h-4 text-brand-700 shrink-0" />
+              <span className="truncate">Profil &amp; TTD Saya</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileSheetOpen(false);
+                handleLogout();
+              }}
+              disabled={loggingOut}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 px-3.5 py-2 text-xs font-bold text-red-800 morph-btn shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              {loggingOut ? "Keluar..." : "Keluar"}
+            </button>
+          </div>
+        </div>
+      </MobileMorphSheet>
     </div>
   );
 }

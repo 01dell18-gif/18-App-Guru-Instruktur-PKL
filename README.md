@@ -24,6 +24,14 @@ Sistem Informasi Manajemen **Perencanaan Pembelajaran, Pemantauan Tugas, & Penil
 4. **Murid Peserta PKL (`/murid`)**
    - Masuk memakai **NIS + PIN 6-Digit**, lihat DUDI & target 4 TP, baca Modul Ajar (tanpa kunci jawaban `expectedAnswer`), kerjakan **Tugas & Lembar Kerja Panduan 2026** sesuai urutan resmi (`1. Asesmen Mandiri B/S → 2. Job Sheet → 3. Jurnal Refleksi → 4. Alur Bisnis & Wirausaha`) dilengkapi **Toggle Switch** (`Upload File/Foto` ⇄ `Tautan URL`) dan penjelasan bukti pada tiap tugas, isi **Jurnal Harian**, atur **Profil, ganti PIN pribadi & TTD Elektronik**, lalu ekspor **PDF A4 & Word (`.doc`)** (foto bukti tampil di lembar Lampiran baru; rekap jurnal otomatis disembunyikan bila kosong).
 
+### Desain Minimalis Flat + Morph & Mode Mobile Responsif (Semua Peran)
+- **Tampilan Flat Design Minimalis Biru–Hijau–Putih** dengan transisi & micro-animasi **Morph** (kartu, tombol, pill tab, accordion sidebar, & bottom sheet drawer), mendukung aksesibilitas `prefers-reduced-motion`.
+- **Navigasi Bawah Mobile (*Bottom Navigation Bar*) khusus tiap peran** (`lg:hidden`, ramah jempol dengan indikator aktif morph & *safe-area*):
+  - **Admin**: `Beranda · Guru · Database · Portal · Menu` (+ sub-tab Database mobile).
+  - **Guru Pembimbing**: `Beranda · Murid · DUDI · Rubrik · Menu`.
+  - **Instruktur DUDI**: Filter cepat `Murid · Belum · BK · Panduan · Kunci` serta *Mobile Action Dock* (`TP 1..n · Catatan · Simpan`) di halaman observasi `0/1`.
+  - **Murid PKL**: `Ringkas · Nilai · Tugas · Jurnal · Lainnya` (Modul, Profil & TTD, Cetak PDF, Unduh `.doc`, Keluar).
+
 ### Kualitas Ekspor Dokumen Resmi
 - **PDF A4 (`@media print`)**: Kop Surat terintegrasi, TTD Digital Guru + Instruktur + Murid (+ Kepala Sekolah opsional), kartu potong kredensial Portal Murid & DUDI, serta Lampiran foto pada halaman tersendiri.
 - **Microsoft Word (`.doc`)**: Font resmi **Arial Narrow 12pt**, layout `WordSection1`, tabel proporsional, Kop Surat & TTD Digital tersemat **Base64 offline**, serta lampiran foto/jurnal konsisten 1:1 dengan PDF.

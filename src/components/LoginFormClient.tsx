@@ -41,19 +41,35 @@ export function LoginFormClient({ logoUrl }: { logoUrl?: string | null }) {
   }
 
   return (
-    <div className="min-h-screen bg-dot-subtle flex flex-col justify-center px-4 py-12">
-      <div className="max-w-md w-full mx-auto space-y-6">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Kembali ke Beranda
-        </Link>
+    <div className="min-h-screen bg-dot-subtle relative overflow-hidden flex flex-col justify-center px-4 py-10">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 bg-sky-200/35 morph-orb"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 bg-emerald-200/35 morph-orb"
+      />
+      <div className="relative max-w-md w-full mx-auto space-y-6 morph-view">
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Kembali ke Beranda
+          </Link>
+          <Link
+            href="/murid"
+            className="text-xs font-bold text-brand-800 hover:underline"
+          >
+            Portal Murid →
+          </Link>
+        </div>
 
         <div className="rounded-2xl border border-line card-glass overflow-hidden">
           <div className="h-1.5 w-full bg-accent-strip" />
-          <div className="p-7 space-y-6">
+          <div className="p-6 sm:p-7 space-y-6">
             <div className="flex items-center gap-3">
               <BrandLogo
                 logoUrl={logoUrl}
@@ -149,7 +165,7 @@ export function LoginFormClient({ logoUrl }: { logoUrl?: string | null }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-xl bg-brand-gradient text-white py-2.5 text-sm font-bold shadow-sm transition-all disabled:opacity-60"
+                className="w-full rounded-xl bg-brand-gradient text-white py-2.5 text-sm font-bold morph-btn disabled:opacity-60"
               >
                 {loading ? "Memverifikasi..." : "Masuk ke Dashboard"}
               </button>
