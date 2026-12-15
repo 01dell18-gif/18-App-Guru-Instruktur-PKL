@@ -4,6 +4,7 @@ import type { StudentConsolidation } from "./consolidation";
 import type { getStudentPortfolioBundle } from "./student-deliverables";
 import type { AdminPortalDirectoryPayload } from "./admin-portals";
 import { buildFullPortalUrl, resolveEffectiveOrigin } from "./portal-url";
+import { generateQrDataUrl } from "./qr";
 import { formatDateId, formatDateShortId } from "./format";
 import { formatScoreDisplay, type ScoringConfig } from "./scoring";
 import {
@@ -1117,18 +1118,43 @@ export function buildStudentPortfolioWordHtml(
   });
 }
 
-export function buildAdminPortalsWordHtml(
+export async function buildAdminPortalsWordHtml(
   payload: AdminPortalDirectoryPayload,
   scope: "ALL" | "STUDENTS" | "DUDIS" = "ALL",
-  runtimeOriginBase = ""
-): string {
+  runtimeOriginBase = "",
+  options?: { mode?: "table" | "cards"; includeQr?: boolean }
+): Promise<string> {
   const e = escapeWordHtml;
   const { school, filters, students, dudis } = payload;
+  const mode: "table" | "cards" = options?.mode === "cards" ? "cards" : "table";
+  const includeQr = options?.includeQr !== false;
   const effectiveOrigin = resolveEffectiveOrigin(
     school.portalBaseUrl,
     runtimeOriginBase
   );
   const muridPortalUrl = buildFullPortalUrl(effectiveOrigin, "/murid");
+
+  const showStudents = scope === "ALL" || scope === "STUDENTS";
+  const showDudis = scope === "ALL" || scope === "DUDIS";
+
+  const muridQr =
+    includeQr && showStudents && mode === "cards"
+      ? await generateQrDataUrl(muridPortalUrl, 220)
+      : "";
+
+  const dudiQrMap: Record<string, string> = {};
+  if (includeQr && showDudis && dudis.length > 0) {
+    const entries = await Promise.all(
+      dudis.map(async (d) => {
+        const fullUrl = buildFullPortalUrl(effectiveOrigin, d.portalPath);
+        const qr = await generateQrDataUrl(fullUrl, 240);
+        return [d.id, qr] as const;
+      })
+    );
+    for (const [id, qr] of entries) {
+      dudiQrMap[id] = qr;
+    }
+  }
 
   const activeFilterParts: string[] = [];
   if (filters.teacherId) {
@@ -1167,40 +1193,146 @@ export function buildAdminPortalsWordHtml(
 
   const dudiRows =
     dudis.length === 0
-      ? `<tr><td colspan="8" style="text-align:center;">Tidak ada data akun Portal DUDI sesuai filter.</td></tr>`
+      ? `<tr><td colspan="${includeQr ? 9 : 8}" style="text-align:center;">Tidak ada data akun Portal DUDI sesuai filter.</td></tr>`
       : dudis
-          .map(
-            (d, i) => `
+          .map((d, i) => {
+            const dudiUrl = buildFullPortalUrl(effectiveOrigin, d.portalPath);
+            const qrUri = dudiQrMap[d.id] || "";
+            const qrCell = includeQr
+              ? `<td style="text-align:center;vertical-align:middle;padding:3pt;">${
+                  qrUri
+                    ? `<img src="${e(qrUri)}" width="64" height="64" alt="QR ${e(
+                        d.name
+                      )}" style="width:64px;height:64px;display:block;margin:0 auto;border:1pt solid #cbd5e1;padding:2pt;background:#ffffff;" />`
+                    : "-"
+                }</td>`
+              : "";
+            return `
           <tr>
             <td style="text-align:center;">${i + 1}.</td>
             <td><strong>${e(d.name)}</strong><br/><em>${e(d.concentration)}</em></td>
             <td>${e(d.instructorName)}${d.instructorContact ? `<br/>${e(d.instructorContact)}` : ""}</td>
             <td>${e(d.teacherName)}</td>
-            <td>${e(buildFullPortalUrl(effectiveOrigin, d.portalPath))}</td>
+            <td style="font-size:10.5pt;">${e(dudiUrl)}</td>
+            ${qrCell}
             <td style="text-align:center;"><strong>${e(d.accessPin || "-")}</strong></td>
             <td style="text-align:center;">${d.studentCount} Murid</td>
             <td style="text-align:center;">${d.objectiveCount} TP · ${d.assessmentCount} Nilai</td>
-          </tr>`
-          )
+          </tr>`;
+          })
           .join("");
 
-  const showStudents = scope === "ALL" || scope === "STUDENTS";
-  const showDudis = scope === "ALL" || scope === "DUDIS";
+  const pairIntoTwoColRows = <T,>(
+    items: T[],
+    renderCell: (item: T) => string
+  ): string => {
+    const rows: string[] = [];
+    for (let i = 0; i < items.length; i += 2) {
+      const left = renderCell(items[i]);
+      const right =
+        i + 1 < items.length
+          ? renderCell(items[i + 1])
+          : `<td style="width:50%;border:none;">&nbsp;</td>`;
+      rows.push(`<tr class="avoid-break">${left}${right}</tr>`);
+    }
+    return rows.join("");
+  };
+
+  const renderStudentCardsSection = () => {
+    if (!showStudents) return "";
+    if (students.length === 0) {
+      return `<h2>Kartu Akses Portal Murid (0 Kartu)</h2>
+      <p style="font-style:italic;">Tidak ada data akun Portal Murid sesuai filter.</p>`;
+    }
+    const rowsHtml = pairIntoTwoColRows(students, (s) => {
+      const qrCell =
+        includeQr && muridQr
+          ? `<td style="width:74pt;border:none;text-align:center;vertical-align:middle;background:#ffffff;padding:3pt;">
+               <img src="${e(muridQr)}" width="64" height="64" alt="QR Portal Murid" style="width:64px;height:64px;display:block;margin:0 auto;border:1pt solid #cbd5e1;background:#ffffff;padding:2px;" />
+               <div style="font-size:8.5pt;font-weight:bold;margin-top:2pt;">Scan Portal</div>
+             </td>`
+          : "";
+      return `
+      <td style="width:50%;border:1.5pt dashed #334155;padding:7pt;vertical-align:top;background:#ffffff;">
+        <div style="border-bottom:1pt solid #cbd5e1;padding-bottom:3pt;margin-bottom:4pt;">
+          <strong style="font-size:11.5pt;">KARTU PORTAL MURID PKL</strong>
+          <span style="float:right;font-size:10.5pt;">${e(s.className)}</span>
+        </div>
+        <div style="font-size:11pt;"><strong>Nama:</strong> ${e(s.name)}</div>
+        <div style="font-size:11pt;"><strong>Konsentrasi:</strong> ${e(s.concentration)}</div>
+        <div style="font-size:11pt;"><strong>DUDI:</strong> ${e(s.rotationSummary)}</div>
+        <div style="font-size:11pt;margin-bottom:4pt;"><strong>Pembimbing:</strong> ${e(s.teacherName)}</div>
+        <table style="width:100%;border-collapse:collapse;margin:2pt 0 0;border:1pt solid #94a3b8;background:#f1f5f9;">
+          <tr>
+            <td style="border:none;padding:4pt 5pt;vertical-align:middle;font-size:10pt;">
+              <div>URL: <strong>${e(muridPortalUrl)}</strong></div>
+              <div>NIS: <strong>${e(s.nis)}</strong> &nbsp;·&nbsp; PIN: <strong>${e(s.portalPin || "-")}</strong></div>
+            </td>
+            ${qrCell}
+          </tr>
+        </table>
+      </td>`;
+    });
+    return `<h2>Kartu Akses Portal Murid (${students.length} Kartu — Gunting Sesuai Garis Putus)</h2>
+    <table style="width:100%;border-collapse:separate;border-spacing:6pt;table-layout:fixed;">
+      <tbody>${rowsHtml}</tbody>
+    </table>`;
+  };
+
+  const renderDudiCardsSection = () => {
+    if (!showDudis) return "";
+    if (dudis.length === 0) {
+      return `<h2${showStudents ? ' class="page-break"' : ""}>Kartu Akses Portal Instruktur DUDI (0 Mitra)</h2>
+      <p style="font-style:italic;">Tidak ada data akun Portal Mitra DUDI sesuai filter.</p>`;
+    }
+    const rowsHtml = pairIntoTwoColRows(dudis, (d) => {
+      const dudiUrl = buildFullPortalUrl(effectiveOrigin, d.portalPath);
+      const qrUri = dudiQrMap[d.id] || "";
+      const qrCell =
+        includeQr && qrUri
+          ? `<td style="width:86pt;border:none;text-align:center;vertical-align:middle;background:#ffffff;padding:3pt;">
+               <img src="${e(qrUri)}" width="78" height="78" alt="QR Magic Link ${e(
+              d.name
+            )}" style="width:78px;height:78px;display:block;margin:0 auto;border:1pt solid #cbd5e1;background:#ffffff;padding:2px;" />
+               <div style="font-size:8.5pt;font-weight:bold;margin-top:2pt;">Scan Magic Link</div>
+             </td>`
+          : "";
+      return `
+      <td style="width:50%;border:1.5pt dashed #334155;padding:7pt;vertical-align:top;background:#ffffff;">
+        <div style="border-bottom:1pt solid #cbd5e1;padding-bottom:3pt;margin-bottom:4pt;">
+          <strong style="font-size:11.5pt;">KARTU PORTAL INSTRUKTUR DUDI</strong>
+          <span style="float:right;font-size:10.5pt;">${d.studentCount} Murid</span>
+        </div>
+        <div style="font-size:11pt;"><strong>Mitra DUDI:</strong> ${e(d.name)}</div>
+        <div style="font-size:11pt;"><strong>Instruktur:</strong> ${e(d.instructorName)}</div>
+        <div style="font-size:11pt;margin-bottom:4pt;"><strong>Guru Pembimbing:</strong> ${e(d.teacherName)}</div>
+        <table style="width:100%;border-collapse:collapse;margin:2pt 0 0;border:1pt solid #94a3b8;background:#f1f5f9;">
+          <tr>
+            <td style="border:none;padding:4pt 5pt;vertical-align:middle;font-size:10pt;">
+              <div style="font-weight:bold;font-size:9.5pt;">Magic Link Portal DUDI:</div>
+              <div style="font-weight:bold;word-break:break-all;margin:2pt 0;">${e(dudiUrl)}</div>
+              <div>PIN Akses 6-Digit: <strong>${e(d.accessPin || "-")}</strong></div>
+            </td>
+            ${qrCell}
+          </tr>
+        </table>
+      </td>`;
+    });
+    return `<h2${showStudents ? ' class="page-break"' : ""}>Kartu Akses Portal Instruktur DUDI (${dudis.length} Mitra)</h2>
+    <table style="width:100%;border-collapse:separate;border-spacing:6pt;table-layout:fixed;">
+      <tbody>${rowsHtml}</tbody>
+    </table>`;
+  };
+
   const printedDateLabel = formatDateId(payload.generatedAt);
+  const isLandscape = mode === "table";
 
-  const bodyHtml = `
-    ${renderWordLetterheadHtml({
-      letterheadUrl: school.letterheadUrl,
-      schoolName: school.name,
-      schoolAddress: school.address,
-      title: "Daftar Akun & Kredensial Portal Murid dan Mitra DUDI",
-      subtitle: `Tahun Ajaran ${school.academicYear} · Filter: ${filterSummary}`,
-      landscape: true,
-    })}
-
-    ${
-      showStudents
-        ? `<h2>A. Akun Portal Murid (${students.length} Murid) — Akses: ${e(muridPortalUrl)}</h2>
+  const contentSections =
+    mode === "cards"
+      ? `${renderStudentCardsSection()}${renderDudiCardsSection()}`
+      : `${
+          showStudents
+            ? `<h2>A. Akun Portal Murid (${students.length} Murid) — Akses: ${e(muridPortalUrl)}</h2>
           <table>
             <thead>
               <tr>
@@ -1216,29 +1348,44 @@ export function buildAdminPortalsWordHtml(
             </thead>
             <tbody>${studentRows}</tbody>
           </table>`
-        : ""
-    }
-
-    ${
-      showDudis
-        ? `<h2${showStudents ? ' class="page-break"' : ""}>B. Akun Portal Mitra DUDI (${dudis.length} Mitra) — Magic Link + PIN 6-Digit</h2>
+            : ""
+        }
+        ${
+          showDudis
+            ? `<h2${showStudents ? ' class="page-break"' : ""}>B. Akun Portal Mitra DUDI (${dudis.length} Mitra) — Magic Link + PIN 6-Digit</h2>
           <table>
             <thead>
               <tr>
                 <th style="width:4%;">No</th>
-                <th style="width:18%;">Nama Mitra DUDI &amp; Konsentrasi</th>
-                <th style="width:15%;">Instruktur &amp; Kontak</th>
-                <th style="width:14%;">Guru Pembimbing</th>
-                <th style="width:19%;">Magic Link Portal</th>
-                <th style="width:8%;">PIN</th>
-                <th style="width:9%;">Murid</th>
-                <th style="width:13%;">Rubrik &amp; Nilai</th>
+                <th style="width:${includeQr ? "17%" : "18%"};">Nama Mitra DUDI &amp; Konsentrasi</th>
+                <th style="width:${includeQr ? "14%" : "15%"};">Instruktur &amp; Kontak</th>
+                <th style="width:${includeQr ? "13%" : "14%"};">Guru Pembimbing</th>
+                <th style="width:${includeQr ? "18%" : "19%"};">Magic Link Portal</th>
+                ${includeQr ? `<th style="width:9%;text-align:center;">QR Akses</th>` : ""}
+                <th style="width:${includeQr ? "7%" : "8%"};">PIN</th>
+                <th style="width:${includeQr ? "7%" : "9%"};">Murid</th>
+                <th style="width:${includeQr ? "11%" : "13%"};">Rubrik &amp; Nilai</th>
               </tr>
             </thead>
             <tbody>${dudiRows}</tbody>
           </table>`
-        : ""
-    }
+            : ""
+        }`;
+
+  const bodyHtml = `
+    ${renderWordLetterheadHtml({
+      letterheadUrl: school.letterheadUrl,
+      schoolName: school.name,
+      schoolAddress: school.address,
+      title:
+        mode === "cards"
+          ? "Kartu Akses Akun Portal Murid & Mitra DUDI"
+          : "Daftar Akun & Kredensial Portal Murid dan Mitra DUDI",
+      subtitle: `Tahun Ajaran ${school.academicYear} · Filter: ${filterSummary}`,
+      landscape: isLandscape,
+    })}
+
+    ${contentSections}
 
     <div class="avoid-break" style="margin-top:12pt;">
       <p style="text-align:right;margin-bottom:4pt;">${e(school.cityName)}, ${e(printedDateLabel)}</p>
@@ -1257,8 +1404,11 @@ export function buildAdminPortalsWordHtml(
   `;
 
   return wrapWordHtmlDocument({
-    title: `Daftar Portal Murid & DUDI - ${school.name}`,
+    title:
+      mode === "cards"
+        ? `Kartu Portal Murid & DUDI - ${school.name}`
+        : `Daftar Portal Murid & DUDI - ${school.name}`,
     bodyHtml,
-    landscape: true,
+    landscape: isLandscape,
   });
 }

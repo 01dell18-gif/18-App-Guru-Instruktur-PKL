@@ -33,7 +33,7 @@ Sistem Informasi Manajemen **Perencanaan Pembelajaran, Pemantauan Tugas, & Penil
   - **Murid PKL**: `Ringkas · Nilai · Tugas · Jurnal · Lainnya` (Modul, Profil & TTD, Cetak PDF, Unduh `.doc`, Keluar).
 
 ### Kualitas Ekspor Dokumen Resmi
-- **PDF A4 (`@media print`)**: Kop Surat terintegrasi, TTD Digital Guru + Instruktur + Murid (+ Kepala Sekolah opsional), kartu potong kredensial Portal Murid & DUDI, serta Lampiran foto pada halaman tersendiri.
+- **PDF A4 (`@media print`)**: Kop Surat terintegrasi, TTD Digital Guru + Instruktur + Murid (+ Kepala Sekolah opsional), kartu potong kredensial Portal Murid & Magic Link DUDI lengkap dengan **QR Code offline otomatis** (juga pada Tabel Rekap & Word `.doc`), serta Lampiran foto pada halaman tersendiri.
 - **Microsoft Word (`.doc`)**: Font resmi **Arial Narrow 12pt**, layout `WordSection1`, tabel proporsional, Kop Surat & TTD Digital tersemat **Base64 offline**, serta lampiran foto/jurnal konsisten 1:1 dengan PDF.
 
 ---

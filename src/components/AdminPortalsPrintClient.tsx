@@ -8,12 +8,14 @@ import {
   FileDown,
   Globe,
   Printer,
+  QrCode,
   Table2,
 } from "lucide-react";
 import type { AdminPortalDirectoryPayload } from "@/lib/admin-portals";
 import { BRANDING_DISABLED_VALUE, isBrandingDisabled } from "@/lib/branding";
 import { formatDateId } from "@/lib/format";
 import { buildFullPortalUrl, resolveEffectiveOrigin } from "@/lib/portal-url";
+import { generateQrDataUrl } from "@/lib/qr";
 import { PrintLetterhead } from "./BrandImages";
 
 type PrintMode = "table" | "cards";
@@ -39,6 +41,10 @@ export function AdminPortalsPrintClient({
   const [useImageKop, setUseImageKop] = useState(
     !isBrandingDisabled(payload.school.letterheadUrl)
   );
+  const [showQr, setShowQr] = useState(true);
+  const [dudiQrMap, setDudiQrMap] = useState<Record<string, string>>({});
+  const [muridQr, setMuridQr] = useState("");
+  const [qrLoading, setQrLoading] = useState(false);
   const [browserOrigin, setBrowserOrigin] = useState(originBase);
   const [customDomain, setCustomDomain] = useState(
     payload.school.portalBaseUrl || ""
@@ -58,6 +64,41 @@ export function AdminPortalsPrintClient({
   const { school, filters, filterOptions, students, dudis } = payload;
   const showStudents = scope === "ALL" || scope === "STUDENTS";
   const showDudis = scope === "ALL" || scope === "DUDIS";
+
+  const printedDateLabel = formatDateId(payload.generatedAt);
+  const muridFullUrl = buildFullPortalUrl(effectiveOrigin, "/murid");
+
+  useEffect(() => {
+    if (!showQr) {
+      setQrLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setQrLoading(true);
+
+    void (async () => {
+      const [nextMuridQr, dudiEntries] = await Promise.all([
+        generateQrDataUrl(muridFullUrl, 220),
+        Promise.all(
+          dudis.map(async (d) => {
+            const fullUrl = buildFullPortalUrl(effectiveOrigin, d.portalPath);
+            const dataUrl = await generateQrDataUrl(fullUrl, 240);
+            return [d.id, dataUrl] as const;
+          })
+        ),
+      ]);
+
+      if (cancelled) return;
+      setMuridQr(nextMuridQr);
+      setDudiQrMap(Object.fromEntries(dudiEntries));
+      setQrLoading(false);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveOrigin, muridFullUrl, dudis, showQr]);
 
   const activeFilterParts: string[] = [];
   if (filters.teacherId) {
@@ -89,10 +130,9 @@ export function AdminPortalsPrintClient({
     wordParams.set("status", filters.status);
   if (filters.q) wordParams.set("q", filters.q);
   wordParams.set("scope", scope);
+  wordParams.set("mode", mode);
+  wordParams.set("qr", showQr ? "1" : "0");
   if (effectiveOrigin) wordParams.set("origin", effectiveOrigin);
-
-  const printedDateLabel = formatDateId(payload.generatedAt);
-  const muridFullUrl = buildFullPortalUrl(effectiveOrigin, "/murid");
 
   return (
     <div className="min-h-screen bg-slate-100 pb-12 print:bg-white print:pb-0">
@@ -181,6 +221,20 @@ export function AdminPortalsPrintClient({
               </label>
             )}
 
+            <label
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink bg-canvas border border-line rounded-lg px-2.5 py-1.5 cursor-pointer select-none"
+              title="Sertakan QR Code otomatis pada Magic Link DUDI & Kartu Portal"
+            >
+              <input
+                type="checkbox"
+                checked={showQr}
+                onChange={(e) => setShowQr(e.target.checked)}
+                className="rounded"
+              />
+              <QrCode className="w-3.5 h-3.5 text-brand-700" />
+              QR Code
+            </label>
+
             <a
               href={`${wordApiBase}?${wordParams.toString()}`}
               className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 px-3.5 py-2 text-xs font-bold transition-colors"
@@ -191,11 +245,12 @@ export function AdminPortalsPrintClient({
 
             <button
               type="button"
+              disabled={showQr && qrLoading}
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand-gradient text-white px-4 py-2 text-xs font-bold shadow-sm"
+              className="inline-flex items-center gap-2 rounded-xl bg-brand-gradient text-white px-4 py-2 text-xs font-bold shadow-sm disabled:opacity-60"
             >
               <Printer className="w-4 h-4" />
-              Cetak / Simpan PDF
+              {showQr && qrLoading ? "Menyiapkan QR..." : "Cetak / Simpan PDF"}
             </button>
           </div>
         </div>
@@ -329,6 +384,11 @@ export function AdminPortalsPrintClient({
                       <th className="border border-slate-900 px-2 py-1 w-48 text-left">
                         Magic Link Portal
                       </th>
+                      {showQr && (
+                        <th className="border border-slate-900 px-1.5 py-1 w-[22mm] text-center">
+                          QR Akses
+                        </th>
+                      )}
                       <th className="border border-slate-900 px-2 py-1 w-20 text-center">
                         PIN
                       </th>
@@ -344,7 +404,7 @@ export function AdminPortalsPrintClient({
                     {dudis.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={8}
+                          colSpan={showQr ? 9 : 8}
                           className="border border-slate-900 px-2 py-3 text-center italic text-slate-500"
                         >
                           Tidak ada data akun Portal Mitra DUDI sesuai filter.
@@ -380,6 +440,21 @@ export function AdminPortalsPrintClient({
                           <td className="border border-slate-900 px-2 py-1 font-mono text-[7.4pt] break-all">
                             {buildFullPortalUrl(effectiveOrigin, d.portalPath)}
                           </td>
+                          {showQr && (
+                            <td className="border border-slate-900 p-1 text-center align-middle">
+                              {dudiQrMap[d.id] ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={dudiQrMap[d.id]}
+                                  alt={`QR ${d.name}`}
+                                  className="w-[17mm] h-[17mm] mx-auto block border border-slate-300 bg-white p-[0.5mm]"
+                                  style={{ imageRendering: "pixelated" }}
+                                />
+                              ) : (
+                                <span className="text-[7pt] text-slate-400">...</span>
+                              )}
+                            </td>
+                          )}
                           <td className="border border-slate-900 px-2 py-1 text-center font-mono font-bold tracking-wider">
                             {d.accessPin || "—"}
                           </td>
@@ -430,14 +505,30 @@ export function AdminPortalsPrintClient({
                       <p>
                         <strong>Pembimbing:</strong> {s.teacherName}
                       </p>
-                      <div className="bg-slate-100 border border-slate-400 px-2.5 py-1.5 mt-1 font-mono text-[8pt] space-y-0.5">
-                        <p className="break-all">
-                          URL: <strong>{muridFullUrl}</strong>
-                        </p>
-                        <p className="flex flex-wrap justify-between gap-2">
-                          <span>NIS: <strong>{s.nis}</strong></span>
-                          <span>PIN: <strong>{s.portalPin || "—"}</strong></span>
-                        </p>
+                      <div className="bg-slate-100 border border-slate-400 px-2.5 py-1.5 mt-1 flex items-center justify-between gap-2.5">
+                        <div className="min-w-0 flex-1 font-mono text-[7.8pt] space-y-0.5">
+                          <p className="break-all">
+                            URL: <strong>{muridFullUrl}</strong>
+                          </p>
+                          <p className="flex flex-wrap justify-between gap-2">
+                            <span>NIS: <strong>{s.nis}</strong></span>
+                            <span>PIN: <strong>{s.portalPin || "—"}</strong></span>
+                          </p>
+                        </div>
+                        {showQr && muridQr && (
+                          <div className="shrink-0 flex flex-col items-center bg-white border border-slate-300 p-1">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={muridQr}
+                              alt="QR Portal Murid"
+                              className="w-[17mm] h-[17mm] block"
+                              style={{ imageRendering: "pixelated" }}
+                            />
+                            <span className="text-[5.8pt] font-sans font-semibold text-slate-600 mt-0.5 leading-none">
+                              Scan Portal
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -471,16 +562,35 @@ export function AdminPortalsPrintClient({
                       <p>
                         <strong>Guru Pembimbing:</strong> {d.teacherName}
                       </p>
-                      <div className="bg-slate-100 border border-slate-400 px-2.5 py-1.5 mt-1 font-mono text-[8pt] space-y-0.5">
-                        <p className="text-[7.2pt] text-slate-600 font-sans font-semibold">
-                          Magic Link Portal DUDI:
-                        </p>
-                        <p className="break-all font-bold">
-                          {buildFullPortalUrl(effectiveOrigin, d.portalPath)}
-                        </p>
-                        <p>
-                          PIN Akses 6-Digit: <strong>{d.accessPin || "—"}</strong>
-                        </p>
+                      <div className="bg-slate-100 border border-slate-400 px-2.5 py-1.5 mt-1 flex items-center justify-between gap-2.5">
+                        <div className="min-w-0 flex-1 font-mono text-[7.6pt] space-y-0.5">
+                          <p className="text-[7pt] text-slate-600 font-sans font-semibold">
+                            Magic Link Portal DUDI:
+                          </p>
+                          <p className="break-all font-bold leading-snug">
+                            {buildFullPortalUrl(effectiveOrigin, d.portalPath)}
+                          </p>
+                          <p>
+                            PIN Akses 6-Digit:{" "}
+                            <strong className="text-[8.5pt] tracking-wider">
+                              {d.accessPin || "—"}
+                            </strong>
+                          </p>
+                        </div>
+                        {showQr && dudiQrMap[d.id] && (
+                          <div className="shrink-0 flex flex-col items-center bg-white border border-slate-300 p-1">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={dudiQrMap[d.id]}
+                              alt={`QR Magic Link ${d.name}`}
+                              className="w-[21mm] h-[21mm] block"
+                              style={{ imageRendering: "pixelated" }}
+                            />
+                            <span className="text-[6pt] font-sans font-semibold text-slate-600 mt-0.5 leading-none">
+                              Scan Magic Link
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}

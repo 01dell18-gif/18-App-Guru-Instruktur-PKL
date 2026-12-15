@@ -27,7 +27,17 @@ export async function GET(req: Request) {
     explicitOrigin.trim() ||
     resolveRequestOriginFromHeaders(req.headers, req.url);
 
-  const html = buildAdminPortalsWordHtml(payload, scope, requestOrigin);
+  const mode =
+    (url.searchParams.get("mode") ?? "table").toLowerCase() === "cards"
+      ? "cards"
+      : "table";
+  const includeQr = url.searchParams.get("qr") !== "0";
+
+  const html = await buildAdminPortalsWordHtml(payload, scope, requestOrigin, {
+    mode,
+    includeQr,
+  });
+  const prefix = mode === "cards" ? "Kartu_Akses" : "Daftar_Akun";
   const suffix =
     scope === "STUDENTS"
       ? "Portal_Murid"
@@ -39,7 +49,7 @@ export async function GET(req: Request) {
     status: 200,
     headers: {
       "Content-Type": "application/msword; charset=utf-8",
-      "Content-Disposition": `attachment; filename="Daftar_Akun_${suffix}.doc"`,
+      "Content-Disposition": `attachment; filename="${prefix}_${suffix}.doc"`,
       "Cache-Control": "no-store",
     },
   });
